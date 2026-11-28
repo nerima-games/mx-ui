@@ -1,5 +1,15 @@
 # @nerima-games/mx-ui
 
+## 0.11.1
+
+### Patch Changes
+
+- Pin `@nerima-games/mc-sim` 0.12.0, `@nerima-games/mc-render` 0.15.0 and `@nerima-games/mc-audio` 0.7.0. No public API change.
+
+- Update mc-kernel to 0.19.0, mc-render to 0.15.1, and mc-sim to 0.13.0, and classify map, copper block, and slime ball in the creative inventory. Override transitive mc-kernel dependencies to 0.19.0 to keep item types consistent; remove the override when dependencies upgrade to 0.19.0.
+
+- Give the four pause-menu buttons a raised ground (`--mx-ui-surface-raised`) so their light label is readable. `data-pause-action` values are unchanged.
+
 ## 0.11.0
 
 ### Minor Changes
