@@ -28,16 +28,6 @@ const readyState = (
 })
 
 describe('enchanting table controller', () => {
-  it('reports items unsupported by mc-sim', () => {
-    for (const itemId of ['map', 'copper_block', 'slime_ball'] as const) {
-      const result = enchantingOffers(readyState({ item: { itemId, count: 1 } }))
-      expect(Result.isFailure(result)).toBe(true)
-      if (Result.isFailure(result)) {
-        expect(result.failure).toMatchObject({ _tag: 'ItemValidationFailure', field: 'item', value: itemId })
-      }
-    }
-  })
-
   it('returns offers from the sim API as a typed Result and projects its costs', () => {
     const result = enchantingOffers(readyState())
     expect(Result.isSuccess(result)).toBe(true)

@@ -130,16 +130,6 @@ const generateOffersForItem = (
   item: EnchantableItem,
 ): Result.Result<EnchantmentTableOffers, EnchantingOffersFailure> => {
   const { itemId, count } = item
-  if (itemId === 'map' || itemId === 'copper_block' || itemId === 'slime_ball') {
-    return Result.fail({
-      _tag: 'ItemValidationFailure',
-      kind: 'InputError',
-      reason: 'invalid-value',
-      field: 'item',
-      message: 'Item is not supported by mc-sim',
-      value: itemId,
-    })
-  }
   const stack = itemStack(itemId, count)
   if (Result.isFailure(stack)) {
     return Result.fail(stack.failure)
