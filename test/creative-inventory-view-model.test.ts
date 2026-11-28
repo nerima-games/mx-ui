@@ -24,6 +24,12 @@ describe('creative inventory view model', () => {
     expect(assigned.slice().sort()).toStrictEqual([...ITEM_TYPES].sort())
   })
 
+  it('places new kernel items in their creative categories', () => {
+    expect(itemIdsOf('', 'equipment')).toContain('map')
+    expect(itemIdsOf('', 'building')).toContain('copper_block')
+    expect(itemIdsOf('', 'materials')).toContain('slime_ball')
+  })
+
   it('exposes bilingual kernel display names for every catalog item', () => {
     const model = creativeInventoryViewModel(CreativeSearchQuerySchema.make(''), 'all')
     for (const item of model.items) {
