@@ -13,6 +13,7 @@ import {
   createPauseMenuView,
   type PauseMenuCallbacks,
 } from '../src/application/pause-menu-view'
+import { PALETTE_VAR } from '../src/application/palette-css'
 import { emptyModalStack, type ModalStack } from '../src/domain/modal-stack'
 import type { DomElement, DomElementFactory, DomInputElement, DomInteractiveElement } from '../src/application/dom-surface'
 import { fakeDocument, fakeElement, FakeInteractiveElement, type FakeDocument, type FakeElement } from './fake-dom'
@@ -149,6 +150,23 @@ describe('operable pause menu', () => {
     expect(mounted.root.find('data-testid', 'pause-overlay')?.attributes.get('aria-modal')).toBe('true')
     expect(mounted.root.find('data-testid', 'pause-overlay')?.attributes.has('hidden')).toBe(false)
     expect(mounted.root.listenersInTree()).toStrictEqual(['click', 'click', 'click', 'click'])
+  })
+
+  it('REGRESSION: every pause button paints its own raised ground, so the light label is readable', () => {
+    const mounted = mount()
+    mounted.view.render(pauseMenuViewModel(['pause']))
+
+    const buttons = accessibleButtons(mounted.root)
+    expect(buttons.map((button) => button.attributes.get('data-pause-action'))).toStrictEqual([
+      'resume',
+      'settings',
+      'save-and-quit',
+      'close-settings',
+    ])
+    for (const button of buttons) {
+      expect(button.style.properties.get('background-color')).toBe(PALETTE_VAR.surfaceRaised)
+      expect(button.style.properties.get('color')).toBe(PALETTE_VAR.ink)
+    }
   })
 
   it('opens settings above pause, returns focus on close, and Escape pops the same top modal', () => {

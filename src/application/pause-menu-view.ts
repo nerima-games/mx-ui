@@ -96,6 +96,12 @@ const setOptionalTestId = (button: DomInteractiveElement, testId: string | undef
   }
 }
 
+// The label colour alone left the host's light default button ground under it.
+const paintButton = (button: DomInteractiveElement): void => {
+  button.style.setProperty('background-color', PALETTE_VAR.surfaceRaised)
+  button.style.setProperty('color', PALETTE_VAR.ink)
+}
+
 const createButton = (context: MountContext, { action, labelKey, parent, testId }: ButtonOptions): DomInteractiveElement => {
   const button = context.factory.createElement('button')
   setLocalizedAttribute(button, 'aria-label', labelKey)
@@ -103,7 +109,7 @@ const createButton = (context: MountContext, { action, labelKey, parent, testId 
   button.setAttribute('data-pause-action', action)
   setOptionalTestId(button, testId)
   button.setAttribute('type', 'button')
-  button.style.setProperty('color', PALETTE_VAR.ink)
+  paintButton(button)
   setLocalizedText(button, labelKey)
   parent.appendChild(button)
   return button
