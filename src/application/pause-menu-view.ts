@@ -103,6 +103,7 @@ const createButton = (context: MountContext, { action, labelKey, parent, testId 
   button.setAttribute('data-pause-action', action)
   setOptionalTestId(button, testId)
   button.setAttribute('type', 'button')
+  button.style.setProperty('background-color', PALETTE_VAR.surfaceRaised)
   button.style.setProperty('color', PALETTE_VAR.ink)
   setLocalizedText(button, labelKey)
   parent.appendChild(button)
