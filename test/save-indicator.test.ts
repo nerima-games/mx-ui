@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { COLOR_VISION_MODES } from '../src/domain/accessibility'
 import { COLLAPSE_SEPARATION, CRITICAL_PAIRS, STATUS_ALERT, STATUS_BUSY, STATUS_OK, relativeLuminance, separation, simulateColorVision, surveyPalette, type Rgb } from '../src/domain/palette'
-import { IDLE_SAVE_STATUS, saveStatusMessage } from '../src/domain/save-status'
+import { IDLE_SAVE_STATUS, saveStatus, saveStatusMessage } from '../src/domain/save-status'
 import { createSaveIndicator } from '../src/application/save-indicator'
 import { PALETTE_PROPERTY, PALETTE_VAR } from '../src/application/palette-css'
 import { fakeDocument, fakeElement } from './fake-dom'
 import { saveActions, saveFixture, saveTime } from '../apps/browser-harness/scenarios/save-status-fixture'
 
 describe('save indicator', () => {
+  it('preserves failure and retry details when constructing a save status', () => {
+    for (const state of ['failed', 'retrying'] as const) {
+      const input = saveFixture(state, 0)
+      if (input.state !== state) { throw new Error('unexpected fixture state') }
+      expect(saveStatus(input, saveTime(100))).toEqual(input)
+    }
+  })
   it('keeps failure and retry visible and expires recovery at five seconds', () => {
     expect(saveStatusMessage(IDLE_SAVE_STATUS, saveTime(100))).toBeUndefined()
     for (const state of ['failed', 'retrying'] as const) {
