@@ -1,0 +1,20 @@
+:root {
+  --screen-font-heading: "DotGothic16", "Noto Sans JP", "JetBrains Mono";
+  --screen-font-body: "Noto Sans JP", "DotGothic16", "JetBrains Mono";
+  --screen-font-mono: "JetBrains Mono", "Noto Sans JP", "DotGothic16";
+}
+@font-face {
+  font-family: "DotGothic16";
+  src: url("./DotGothic16-subset.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Noto Sans JP";
+  src: url("./NotoSansJP-subset.ttf") format("truetype");
+  font-weight: 400 700;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./JetBrainsMono.ttf") format("truetype");
+  font-weight: 400 600;
+}

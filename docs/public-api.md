@@ -1,5 +1,11 @@
 # 公開 API
 
+## Screen foundation
+
+The root export provides `createScreenButton`, `createScreenPanel`, `createScreenSlot`, `createScreenItemIcon`, `createScreenToggle`, `createScreenSlider`, `createScreenSegmented`, `createScreenProgress`, `createScreenReason`, `createScreenTooltip`, `createScreenToast`, `createScreenToastQueue`, `createScreenDialog`, and `createKeyCap`, with their corresponding update, focus, queue, and disposal operations. `createScreenSlot` returns the existing `SlotElement` and accepts `updateSlotElement`.
+
+Decode inputs with `ScreenIdentifierSchema`, `ScreenAssetSourceSchema`, `ScreenIndexSchema`, `ScreenNumberSchema`, and `UiMessageTextSchema`. `SCREEN_STRINGS` contains the specification's Japanese and English messages. `resolveUiScale` resolves `'auto'` from viewport dimensions or returns an explicit number; `makeUiMount` validates and applies the result. Import `@nerima-games/mx-ui/tokens.css` to apply screen tokens and button styles.
+
 ## 1. mx-ui には stage 登録とは別に mount 面が要る
 
 Registering a stage does not display the UI; the mc-compose host must:

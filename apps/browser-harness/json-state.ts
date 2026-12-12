@@ -52,7 +52,7 @@ const REQUIRED_NUMBER_KEYS = [
   'speed',
 ] as const
 
-const ALLOWED_KEYS = new Set<string>([...REQUIRED_KEYS, 'breakProgress'])
+const ALLOWED_KEYS = new Set<string>([...REQUIRED_KEYS, 'breakProgress', 'lang'])
 
 export type HarnessStateJsonErrorKind =
   | 'too-large'
@@ -187,6 +187,7 @@ const hasDuplicateTopLevelKeys = (input: string): boolean => {
 const toHarnessState = (record: Record<string, unknown>): HarnessUrlState => ({
   screen: record['screen'] as string,
   scenario: record['scenario'] as string,
+  ...(record['lang'] === 'en' || record['lang'] === 'ja' ? { lang: record['lang'] } : {}),
   layout: record['layout'] as LayoutMode,
   motion: record['motion'] as MotionPreference,
   cvd: record['cvd'] as ColorVisionMode,
@@ -211,6 +212,7 @@ export const serializeHarnessStateJson = (state: HarnessUrlState): string =>
     {
       screen: state.screen,
       scenario: state.scenario,
+      ...(state.lang === undefined ? {} : { lang: state.lang }),
       layout: state.layout,
       motion: state.motion,
       cvd: state.cvd,
@@ -270,6 +272,7 @@ export const parseHarnessStateJson = (
     !STRING_KEYS.every((key) => typeof value[key] === 'string') ||
     !REQUIRED_NUMBER_KEYS.every((key) => isFiniteNumber(value[key])) ||
     (hasOwn(value, 'breakProgress') && !isFiniteNumber(value['breakProgress'])) ||
+    (hasOwn(value, 'lang') && value['lang'] !== 'en' && value['lang'] !== 'ja') ||
     typeof value['playing'] !== 'boolean' ||
     typeof value['panel'] !== 'boolean'
   ) {

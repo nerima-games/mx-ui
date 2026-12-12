@@ -30,11 +30,14 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./assets/game-font.css": "./assets/game-font.css"
+    "./assets/game-font.css": "./assets/game-font.css",
+    "./tokens.css": "./src/application/tokens.css"
   },
   "files": [
     "dist",
     "assets",
+    "!assets/screen-fonts",
+    "src/application/tokens.css",
     "LICENSE",
     "README.md"
   ],

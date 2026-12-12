@@ -44,6 +44,7 @@ export type ParsedHarnessUrl = {
 const KNOWN_KEYS = new Set([
   'screen',
   'scenario',
+  'lang',
   'layout',
   'motion',
   'cvd',
@@ -181,6 +182,7 @@ export const parseHarnessUrl = (
   const issues: UrlIssue[] = []
   const { screen, scenario } = parseScenarioSelection(params, registry, issues)
 
+  const lang = parseEnum(params, 'lang', 'en', ['en', 'ja'], issues)
   const layout = parseEnum<LayoutMode>(params, 'layout', 'single', ['single', 'gallery'], issues)
   const motion = parseEnum(params, 'motion', 'full', ['full', 'reduced'], issues)
   const cvdValue = parseEnum(params, 'cvd', 'none', ['none', ...COLOR_VISION_MODES], issues)
@@ -235,6 +237,7 @@ export const parseHarnessUrl = (
   const state: HarnessUrlState = {
     screen,
     scenario,
+    ...(lang === 'en' && !params.has('lang') ? {} : { lang }),
     layout,
     motion,
     cvd,
@@ -259,6 +262,9 @@ export const serializeHarnessState = (state: HarnessUrlState): string => {
   const params = new URLSearchParams()
   params.set('screen', state.screen)
   params.set('scenario', state.scenario)
+  if (state.lang !== undefined) {
+    params.set('lang', state.lang)
+  }
   params.set('layout', state.layout)
   params.set('motion', state.motion)
   params.set('cvd', state.cvd === 'off' ? 'none' : state.cvd)

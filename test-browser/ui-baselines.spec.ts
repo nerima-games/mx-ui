@@ -3,10 +3,106 @@ import { DEFAULT_SETTINGS } from '@nerima-games/mc-sim'
 import { InputAction } from '@nerima-games/mc-kernel/domain/settings'
 import { Result } from 'effect'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 import { onboardingViewModel } from '../src/domain/onboarding-view-model'
 import { settingsViewModel, type SettingsViewModel } from '../src/domain/settings-view-model'
 import { TEST_BINDABLE_ACTIONS, TEST_DEFAULT_BINDINGS } from '../test/fixtures/settings-input'
 import { openHarness } from './harness'
+import { UI_MESSAGES } from '../src/domain/ui-language'
+import { SCREEN_STRINGS } from '../src/screens/strings'
+import { SCENARIO_REGISTRY } from '../apps/browser-harness/scenario-registry'
+import { parseHarnessUrl, serializeHarnessState } from '../apps/browser-harness/url-state'
+import { parseHarnessStateJson, serializeHarnessStateJson } from '../apps/browser-harness/json-state'
+
+const fontContains = (font: Buffer, code: number): boolean => {
+  const count = font.readUInt16BE(4)
+  let cmap = -1
+  for (let i = 0; i < count; i += 1) {
+    const entry = 12 + i * 16
+    if (font.toString('ascii', entry, entry + 4) === 'cmap') { cmap = font.readUInt32BE(entry + 8) }
+  }
+  if (cmap < 0) { throw new Error('Missing cmap') }
+  const subtables = font.readUInt16BE(cmap + 2)
+  for (let i = 0; i < subtables; i += 1) {
+    const offset = cmap + font.readUInt32BE(cmap + 4 + i * 8 + 4)
+    if (font.readUInt16BE(offset) === 4 && code <= 0xffff) {
+    const segments = font.readUInt16BE(offset + 6) / 2
+    const ends = offset + 14
+    const starts = ends + segments * 2 + 2
+    const deltas = starts + segments * 2
+    const ranges = deltas + segments * 2
+    for (let j = 0; j < segments; j += 1) {
+      if (code >= font.readUInt16BE(starts + j * 2) && code <= font.readUInt16BE(ends + j * 2)) {
+      const range = font.readUInt16BE(ranges + j * 2)
+      const glyph = range === 0 ? code : font.readUInt16BE(ranges + j * 2 + range + (code - font.readUInt16BE(starts + j * 2)) * 2)
+      return glyph !== 0 && (glyph + font.readInt16BE(deltas + j * 2) + 0x10000) % 0x10000 !== 0
+      }
+    }
+    }
+  }
+  return false
+}
+
+test('font stack covers specification strings and records missing glyphs', () => {
+  const base = new URL('../assets/screen-fonts/', import.meta.url)
+  const missing = JSON.parse(readFileSync(new URL('missing-glyphs.json', base), 'utf8')) as Record<string, string>
+  const names = ['DotGothic16-subset.ttf', 'NotoSansJP-subset.ttf', 'JetBrainsMono.ttf']
+  const fonts = names.map((name) => readFileSync(new URL(name, base)))
+  const chars = [...new Set(Object.values(SCREEN_STRINGS).flatMap((entry) => [...entry.ja, ...entry.en]))].sort((a, b) => a.codePointAt(0)! - b.codePointAt(0)!)
+  expect(chars.length).toBeGreaterThan(0)
+  for (const [i, font] of fonts.entries()) {
+    expect(chars.filter((char) => !fontContains(font, char.codePointAt(0)!)).join('')).toBe(missing[names[i]!])
+  }
+  expect(chars.filter((char) => !fonts.some((font) => fontContains(font, char.codePointAt(0)!)))).toEqual([])
+})
+
+test('screen font faces load in the browser', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('link[href*="screen-fonts/fonts.css"]').waitFor({ state: 'attached' })
+  const loaded = await page.evaluate(async () => Promise.all([
+    document.fonts.load('16px DotGothic16', 'あ'),
+    document.fonts.load('16px "Noto Sans JP"', 'あ'),
+    document.fonts.load('16px "JetBrains Mono"', '▸'),
+  ]))
+  expect(loaded.map((faces) => faces.length)).toEqual([1, 1, 1])
+})
+
+test('foundation scenario renders shared components', async ({ page }) => {
+  await page.goto('/?screen=foundation&scenario=components')
+  const canvas = page.getByRole('main')
+  await expect(canvas.getByTestId('panel-foundation')).toBeVisible()
+  await expect(canvas.getByTestId('btn-foundation-play')).toBeVisible()
+  await expect(canvas.getByTestId('panel-foundation')).toHaveCSS('border-top-color', 'rgb(10, 11, 14)')
+  await expect(canvas.getByTestId('btn-foundation-play')).toHaveCSS('box-shadow', 'rgb(63, 138, 42) 0px -5px 0px 0px inset, rgb(155, 224, 122) 0px 2px 0px 0px inset')
+  await expect(canvas.getByTestId('slot-hotbar-0')).toBeVisible()
+  await expect(canvas.getByRole('switch', { name: 'Music' })).toHaveAttribute('aria-checked', 'true')
+  await expect(canvas.getByRole('slider', { name: 'Volume' })).toHaveValue('50')
+  await expect(canvas.getByRole('radiogroup', { name: 'Difficulty' })).toBeVisible()
+  await expect(canvas.getByRole('progressbar', { name: 'Loading world' })).toHaveAttribute('aria-valuenow', '50')
+  await expect(canvas.getByRole('tooltip')).toHaveText('Start playing')
+  await expect(canvas.getByRole('alertdialog', { name: 'Leave world?' })).toBeVisible()
+  await expect(canvas.getByTestId('toast-saved')).toHaveText('World saved')
+  await expect(canvas.locator('[data-testid="panel-foundation"] > img')).toHaveJSProperty('naturalWidth', 16)
+})
+
+test('screen strings retain both dictionaries', () => {
+  expect(Object.keys(SCREEN_STRINGS)).toHaveLength(722)
+  expect(Object.values(SCREEN_STRINGS).every((entry) => entry.en.length > 0 && entry.ja.length > 0)).toBe(true)
+  expect(UI_MESSAGES['hud.armor']).toEqual({ en: 'Armor', ja: '防具' })
+  expect(SCREEN_STRINGS['hud.armor']).toEqual({ en: 'Armor {armor} / 20', ja: '防具 {armor} / 20' })
+})
+
+test('language survives URL and JSON state round trips', () => {
+  for (const lang of ['en', 'ja'] as const) {
+    const parsed = parseHarnessUrl(`?lang=${lang}`, SCENARIO_REGISTRY)
+    expect(parsed.issues).toEqual([])
+    expect(parsed.state.lang).toBe(lang)
+    expect(parseHarnessUrl(serializeHarnessState(parsed.state), SCENARIO_REGISTRY).state.lang).toBe(lang)
+    const restored = parseHarnessStateJson(serializeHarnessStateJson(parsed.state), SCENARIO_REGISTRY)
+    if (!restored.ok) { throw new Error(restored.error.message) }
+    expect(restored.state.lang).toBe(lang)
+  }
+})
 
 const debugOverlayViewModule = `/@fs${fileURLToPath(
   new URL('../src/application/debug-overlay-view.ts', import.meta.url),

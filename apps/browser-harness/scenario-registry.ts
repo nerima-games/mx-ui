@@ -1,5 +1,12 @@
 import { INVENTORY_SCENARIOS } from './mc-sim-scenarios'
 import { UI1_ITEM_SURFACE_SCENARIOS } from './scenarios/ui1-item-surfaces'
+import { FOUNDATION_SCENARIOS } from './scenarios/foundation'
+import { LANE_A_SCENARIOS } from './scenarios/lane-a'
+import { LANE_B_SCENARIOS } from './scenarios/lane-b'
+import { LANE_C_SCENARIOS } from './scenarios/lane-c'
+import { LANE_D1_SCENARIOS } from './scenarios/lane-d1'
+import { LANE_D2_SCENARIOS } from './scenarios/lane-d2'
+import { LANE_D3_SCENARIOS } from './scenarios/lane-d3'
 import { OVERLAY_SCENARIOS } from './scenarios/overlay'
 import { SESSION_SCENARIOS } from './scenarios/session'
 import { STATION_SCENARIOS } from './scenarios/stations'
@@ -9,6 +16,13 @@ import type { ScenarioDefinition, ScreenId, ScenarioId } from './scenario-types'
 
 export const SCENARIO_REGISTRY: ReadonlyArray<ScenarioDefinition> = [
   ...DEFAULT_SCREEN_SCENARIOS,
+  ...FOUNDATION_SCENARIOS,
+  ...LANE_A_SCENARIOS,
+  ...LANE_B_SCENARIOS,
+  ...LANE_C_SCENARIOS,
+  ...LANE_D1_SCENARIOS,
+  ...LANE_D2_SCENARIOS,
+  ...LANE_D3_SCENARIOS,
   ...OVERLAY_SCENARIOS,
   ...SESSION_SCENARIOS,
   ...INVENTORY_SCENARIOS,
