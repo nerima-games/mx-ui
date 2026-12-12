@@ -34,7 +34,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
   // `docs/testing.md` §4 3 is met by `apps/preview-screens/`, and a `dist/` here
   // would be a second, unshipped artefact for `pnpm check:deps` and
   // `package.json#files` to disagree about.
-  appType: 'mpa',
+  appType: 'spa',
 })
 
 export default config

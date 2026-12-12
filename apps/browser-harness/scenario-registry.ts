@@ -14,6 +14,8 @@ import { DEFAULT_SCREEN_SCENARIOS } from './screens'
 import { END_HUD_INSPECTOR_SCENARIOS } from './end-hud-inspector'
 import type { ScenarioDefinition, ScreenId, ScenarioId } from './scenario-types'
 
+// Screen paths use screen `Sxx` and the specification's state name as the scenario id.
+// Each screen must register exactly one scenario with `isDefault: true` for path and query selection.
 export const SCENARIO_REGISTRY: ReadonlyArray<ScenarioDefinition> = [
   ...DEFAULT_SCREEN_SCENARIOS,
   ...FOUNDATION_SCENARIOS,

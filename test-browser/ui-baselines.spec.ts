@@ -85,6 +85,60 @@ test('foundation scenario renders shared components', async ({ page }) => {
   await expect(canvas.locator('[data-testid="panel-foundation"] > img')).toHaveJSProperty('naturalWidth', 16)
 })
 
+test('screen paths select the same scenario as query URLs', async ({ page }) => {
+  await page.goto('/S07/default?lang=ja')
+  await expect(page.locator('script[type="module"][src="/main.ts"]')).toBeAttached()
+  await expect(page.getByRole('main').locator('[data-harness-host="pause"][data-harness-scenario="paused"]')).toBeAttached()
+  await page.goto('/?screen=pause&scenario=paused&lang=ja')
+  await expect(page.getByRole('main').locator('[data-harness-host="pause"][data-harness-scenario="paused"]')).toBeAttached()
+  await page.goto('/S01/default')
+  await expect(page.getByRole('main').locator('[data-harness-host="main-menu"][data-harness-scenario="default"]')).toBeAttached()
+})
+
+test('screen foundation layout changes only below 960px', async ({ page }) => {
+  await page.goto('/?screen=foundation&scenario=components')
+  const panel = page.getByRole('main').getByTestId('panel-foundation')
+  await expect(panel).toBeVisible()
+  await panel.evaluate((element) => {
+    const columns = document.createElement('div')
+    columns.setAttribute('data-screen-columns', '')
+    columns.append(document.createElement('div'), document.createElement('div'))
+    element.append(columns)
+  })
+  const checkViewport = async (width: number, height: number): Promise<void> => {
+    await page.setViewportSize({ width, height })
+    const layout = await panel.evaluate((element) => {
+      const columns = element.querySelector('[data-screen-columns]')
+      if (columns === null) { throw new Error('missing columns') }
+      const dialog = element.querySelector('[data-testid="dialog-confirm"]')
+      if (dialog === null) { throw new Error('missing dialog') }
+      const style = getComputedStyle(element)
+      const dialogStyle = getComputedStyle(dialog)
+      return {
+        columns: getComputedStyle(columns).gridTemplateColumns.split(' ').length,
+        margin: style.marginLeft,
+        dialogMargin: dialogStyle.marginLeft,
+        panelWidth: element.getBoundingClientRect().width,
+        panelParentWidth: element.parentElement?.clientWidth,
+        dialogWidth: dialog.getBoundingClientRect().width,
+        dialogParentWidth: dialog.parentElement?.clientWidth,
+      }
+    })
+    expect(layout.columns).toBe(width === 959 ? 1 : 2)
+    expect(layout.margin).toBe(width === 959 ? '16px' : '0px')
+    expect(layout.dialogMargin).toBe(width === 959 ? '16px' : '0px')
+    if (width === 959) {
+      expect(layout.panelWidth).toBe((layout.panelParentWidth ?? 0) - 32)
+      expect(layout.dialogWidth).toBe((layout.dialogParentWidth ?? 0) - 32)
+    }
+  }
+  await checkViewport(959, 599)
+  await checkViewport(960, 599)
+  await checkViewport(959, 600)
+  await checkViewport(960, 600)
+  await expect(panel.locator(':scope > img')).toHaveCSS('image-rendering', 'pixelated')
+})
+
 test('screen strings retain both dictionaries', () => {
   expect(Object.keys(SCREEN_STRINGS)).toHaveLength(722)
   expect(Object.values(SCREEN_STRINGS).every((entry) => entry.en.length > 0 && entry.ja.length > 0)).toBe(true)

@@ -84,7 +84,7 @@ const start = (): void => {
   document.head.append(tokenStyles)
   const factory: DomElementFactory = document
   const { hash, pathname, search } = window.location
-  const { state: initialState, issues: initialIssues } = parseHarnessUrl(search, SCENARIO_REGISTRY)
+  const { state: initialState, issues: initialIssues } = parseHarnessUrl(search, SCENARIO_REGISTRY, pathname)
   let state = initialState
   let issues: ReadonlyArray<UrlIssue> = initialIssues
   const mounts: MountedScenario[] = []
@@ -108,7 +108,11 @@ const start = (): void => {
   const matrix = addSvgFilter()
   const updateUrl = (): void => {
     const query = serializeHarnessState(state)
-    window.history.replaceState(null, '', `${pathname}${query}${hash}`)
+    const original = parseHarnessUrl('', SCENARIO_REGISTRY, pathname)
+    const samePath = original.issues.length === 0 && original.state.screen === state.screen && original.state.scenario === state.scenario
+    let nextPath = '/'
+    if (samePath) { nextPath = pathname }
+    window.history.replaceState(null, '', `${nextPath}${query}${hash}`)
   }
 
   const applyEnvironment = (): void => {
