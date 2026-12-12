@@ -96,15 +96,14 @@ const SCREEN_PATHS: Readonly<Record<string, Readonly<{ screen: string; scenario:
 }
 
 const pathSelection = (pathname: string, registry: ReadonlyArray<ScenarioDefinition>): Pick<HarnessUrlState, 'screen' | 'scenario'> | undefined => {
-  const mapped = SCREEN_PATHS[pathname]
-  if (mapped !== undefined) { return mapped }
   const match = /^\/(?<screen>S\d{2})\/(?<scenario>[A-Za-z][A-Za-z0-9]*)$/u.exec(pathname)
   const screen = match?.groups?.['screen']
   const scenario = match?.groups?.['scenario']
-  if (screen === undefined || scenario === undefined) { return undefined }
-  if (!SCREEN_STATES[screen]?.includes(scenario)) { return undefined }
-  if (registry.some((entry) => entry.screen === screen && entry.id === scenario)) { return { screen, scenario } }
-  return undefined
+  if (screen !== undefined && scenario !== undefined && SCREEN_STATES[screen]?.includes(scenario)
+    && registry.some((entry) => entry.screen === screen && entry.id === scenario)) {
+    return { screen, scenario }
+  }
+  return SCREEN_PATHS[pathname]
 }
 
 const KNOWN_KEYS = new Set([

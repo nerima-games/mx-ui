@@ -93,7 +93,6 @@ test('screen paths select the same scenario as query URLs', async ({ page }) => 
   await expect(page.getByRole('main').locator('[data-harness-host="pause"][data-harness-scenario="paused"]')).toBeAttached()
   await page.goto('/S01/default')
   await expect(page.getByRole('main').locator('[data-harness-host="main-menu"][data-harness-scenario="default"]')).toBeAttached()
-  await expect(page.getByRole('button', { name: /S01\/default compatibility alias/u })).toBeVisible()
 })
 
 test('screen foundation layout changes only below 960px', async ({ page }) => {
