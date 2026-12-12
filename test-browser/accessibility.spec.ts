@@ -518,6 +518,7 @@ type AccessibleRole =
   | 'button'
   | 'dialog'
   | 'group'
+  | 'meter'
   | 'navigation'
   | 'progressbar'
   | 'region'
@@ -577,6 +578,9 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
     ],
   },
   createCaptionView: { marker: 'captions', anchors: [{ role: 'status', root: true }] },
+  createCraftingTableView: { marker: 'crafting-table', anchors: [{ role: 'dialog', root: true }] },
+  createChestStorageContainerView: { marker: 'storage-container', anchors: [{ role: 'dialog', root: true }] },
+  createChestStorageMachineView: { marker: 'storage-machine', anchors: [{ role: 'dialog', root: true }] },
   createChatView: {
     marker: 'chat',
     anchors: [{ role: 'region', name: 'Chat', root: true }],
@@ -598,6 +602,7 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
       { role: 'navigation', name: 'Creative inventory' },
     ],
   },
+  createCreativeInventoryScreenView: { marker: 'creative-inventory-screen', anchors: [{ role: 'dialog', root: true }] },
   createDebugOverlayView: {
     marker: 'debug-overlay',
     anchors: [{ role: 'region', name: 'Debug overlay', root: true }],
@@ -614,6 +619,10 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
       { role: 'status', selector: 'furnace-status' },
     ],
   },
+  createFurnaceScreen: {
+    marker: 'inventory-work-screen',
+    anchors: [{ role: 'dialog', root: true }, { role: 'meter', name: 'Fuel remaining' }],
+  },
   createHudView: {
     marker: 'hud',
     anchors: [
@@ -626,6 +635,8 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
     marker: 'inventory',
     anchors: [{ role: 'status', selector: 'inventory-status' }],
   },
+  createInventoryScreen: { marker: 'inventory-screen', anchors: [{ role: 'dialog', root: true }] },
+  createInventoryWorkScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }] },
   createLoadingView: { marker: 'loading', anchors: [] },
   createMainMenuView: { marker: 'main-menu', anchors: [] },
   createOnboardingView: { marker: 'onboarding', anchors: [] },
@@ -702,8 +713,8 @@ const browserAccessibilityAudit = (
 ): Array<string> => {
   const validRoles = new Set([
     'alert', 'alertdialog', 'button', 'checkbox', 'combobox', 'dialog', 'group', 'img', 'list', 'listitem', 'main', 'navigation',
-    'log', 'menu', 'menuitem', 'note', 'option', 'progressbar', 'radio', 'radiogroup', 'region', 'slider',
-    'searchbox', 'status', 'switch', 'tab', 'tabpanel', 'textbox',
+    'log', 'menu', 'menuitem', 'meter', 'note', 'option', 'progressbar', 'radio', 'radiogroup', 'region', 'slider',
+    'searchbox', 'status', 'switch', 'tab', 'tablist', 'tabpanel', 'textbox',
     'tooltip',
   ])
   const namedRoles = new Set(['button', 'checkbox', 'combobox', 'radio', 'searchbox', 'slider', 'switch', 'tab', 'textbox'])

@@ -1,0 +1,36 @@
+import { type ChestStorageSnapshot, type ChestStorageViewModel, chestStorageViewModel } from './chest-storage-view-model.js'
+import type { ItemDisplayNameOptions } from './item-display-name.js'
+import type { UiLanguage } from './ui-language.js'
+
+export type ChestStorageMachineKind = 'hopper' | 'dispenser'
+export type ChestStorageMachineSnapshot = Omit<ChestStorageSnapshot, 'chestSlotCount'> & Readonly<{
+  kind: ChestStorageMachineKind
+  powered: boolean
+  detail: Readonly<Record<UiLanguage, string>>
+}>
+export type ChestStorageMachineViewModel = Readonly<{
+  kind: ChestStorageMachineKind
+  powered: boolean
+  detail: Readonly<Record<UiLanguage, string>>
+  storage: ChestStorageViewModel
+}>
+
+const HOPPER_SLOTS = 5
+const DISPENSER_SLOTS = 9
+
+const machineCapacity = (kind: ChestStorageMachineKind): typeof HOPPER_SLOTS | typeof DISPENSER_SLOTS => {
+  if (kind === 'hopper') {
+    return HOPPER_SLOTS
+  }
+  return DISPENSER_SLOTS
+}
+
+export const chestStorageMachineViewModel = (
+  snapshot: ChestStorageMachineSnapshot,
+  names?: ItemDisplayNameOptions,
+): ChestStorageMachineViewModel => ({
+  detail: snapshot.detail,
+  kind: snapshot.kind,
+  powered: snapshot.powered,
+  storage: chestStorageViewModel({ ...snapshot, chestSlotCount: machineCapacity(snapshot.kind) }, names),
+})

@@ -51,14 +51,21 @@ export type CreativeInventoryViewActions = Readonly<{
   readonly onSearchChange?: (query: CreativeSearchQuery) => void
   readonly onCategoryChange?: (category: CreativeItemCategoryFilter) => void
   readonly onTake?: (operation: CreativeTakeItemOperation) => void
+  readonly onTakeStack?: (operation: CreativeTakeItemOperation) => void
+  readonly onDragItem?: (operation: CreativeTakeItemOperation) => void
+  readonly onDragEnd?: () => void
 }>
 
 export type CreativeInventoryViewOptions = Readonly<{
   readonly displayNameResolver?: ItemDisplayNameResolver
   readonly iconResolver?: ItemIconResolver
+  readonly hideCategoryTabs?: boolean
+  readonly scrollItems?: boolean
 }>
 
 export type CreativeInventoryView = Readonly<{
+  readonly categoryBar: DomElement
+  readonly setCategoryHighlight: (category?: CreativeItemCategoryFilter) => void
   readonly root: DomElement
   readonly render: (model: CreativeInventoryViewModel) => void
   readonly setUiScale: (input: unknown) => ReturnType<typeof applyUiScale>
@@ -79,7 +86,7 @@ type ItemButton = Readonly<{
 }>
 
 const ALL_CATEGORY = 'all' as const
-const ITEM_GRID_COLUMNS = 9
+const ITEM_GRID_COLUMNS = 12
 const EMPTY_ITEM_COUNT = 0
 const FIRST_ARRAY_INDEX = 0
 const ICONLESS_LABEL_MAX_CODE_POINTS = 6
@@ -101,9 +108,15 @@ const CATEGORY_MESSAGE_KEY: Readonly<Record<CreativeItemCategoryFilter, UiMessag
   transportation: 'creative.category.transportation',
 }
 
+const identifyCreativeRoot = (root: DomElement): void => {
+  root.setAttribute('data-mx-ui', 'creative-inventory')
+  root.setAttribute('data-screen', 'S27')
+  root.setAttribute('data-screen-state', 'default')
+}
+
 const createCreativeRoot = (factory: DomElementFactory, parent: DomElement): DomElement => {
   const root = factory.createElement('section')
-  root.setAttribute('data-mx-ui', 'creative-inventory')
+  identifyCreativeRoot(root)
   inheritUiLanguage(parent, root)
   declarePalette(root)
   root.style.setProperty('background-color', PALETTE_VAR.surface)
@@ -307,7 +320,16 @@ const connectItemActions = (
   actions: CreativeInventoryViewActions | undefined,
 ): void => {
   // `item.itemId` is already a kernel `ItemType`, so the take intent needs no revalidation.
-  slot.root.addEventListener('click', () => actions?.onTake?.({ itemId: item.itemId, kind: 'take-item' }))
+  slot.root.addEventListener('click', (event) => {
+    const operation: CreativeTakeItemOperation = { itemId: item.itemId, kind: 'take-item' }
+    if ('shiftKey' in event && event.shiftKey === true && typeof actions?.onTakeStack === 'function') {
+      actions.onTakeStack(operation)
+    } else {
+      actions?.onTake?.(operation)
+    }
+  })
+  slot.root.addEventListener('dragstart', () => actions?.onDragItem?.({ itemId: item.itemId, kind: 'take-item' }))
+  slot.root.addEventListener('dragend', () => actions?.onDragEnd?.())
   slot.root.addEventListener('focus', () => setSlotKeyboardFocus(slot, true))
   slot.root.addEventListener('blur', () => setSlotKeyboardFocus(slot, false))
 }
@@ -316,6 +338,7 @@ const createItemButton = ({ factory, root, grid, actions, item, index }: CreateI
   const slot = createSlotElement(factory, index)
   slot.root.setAttribute('data-mx-ui', 'creative-item')
   slot.root.setAttribute('data-item-id', item.itemId)
+  slot.root.setAttribute('draggable', 'true')
   slot.root.setAttribute('data-category', item.category)
   inheritUiLanguage(root, slot.root)
   connectItemActions(slot, item, actions)
@@ -331,7 +354,7 @@ const createItemButtons = ({ factory, root, grid, actions, options }: CreateItem
 
 const renderCategoryButtons = (
   buttons: ReadonlyArray<CategoryButton>,
-  selected: CreativeItemCategoryFilter,
+  selected: CreativeItemCategoryFilter | undefined,
 ): void => {
   for (const { category, pressed, borderColor, borderWidth } of buttons) {
     const isSelected = category === selected
@@ -419,6 +442,7 @@ const renderItems = ({ buttons, model, root, options }: RenderItemsOptions): num
 }
 
 type CreativeViewParts = Readonly<{
+  readonly categoryBar: DomElement
   readonly categoryButtons: ReadonlyArray<CategoryButton>
   readonly grid: DomElement
   readonly noResults: ReturnType<typeof addNoResults>
@@ -426,14 +450,29 @@ type CreativeViewParts = Readonly<{
   readonly search: DomInputElement
 }>
 
-const createCreativeViewParts = (factory: DomElementFactory, parent: DomElement): CreativeViewParts => {
+const applyScreenOptions = (buttons: ReadonlyArray<CategoryButton>, grid: DomElement, options?: CreativeInventoryViewOptions): void => {
+  if (options?.hideCategoryTabs === true) {
+    for (const { category, root } of buttons) {
+      if (category !== ALL_CATEGORY) {
+        root.style.setProperty('display', 'none')
+      }
+    }
+  }
+  if (options?.scrollItems === true) {
+    grid.style.setProperty('max-height', '340px')
+    grid.style.setProperty('overflow-y', 'auto')
+  }
+}
+
+const createCreativeViewParts = (factory: DomElementFactory, parent: DomElement, options?: CreativeInventoryViewOptions): CreativeViewParts => {
   const root = createCreativeRoot(factory, parent)
   addTitle(factory, root)
   const search = addSearch(factory, root)
   const categoryBar = createCategoryBar(factory, root)
   const noResults = addNoResults(factory, root)
   const grid = createItemGrid(factory, root)
-  return { categoryButtons: categoryBar.buttons, grid, noResults, root, search }
+  applyScreenOptions(categoryBar.buttons, grid, options)
+  return { categoryBar: categoryBar.element, categoryButtons: categoryBar.buttons, grid, noResults, root, search }
 }
 
 type CreativeRenderState = {
@@ -488,7 +527,7 @@ export const createCreativeInventoryView = (
   ...viewOptions: readonly [actions?: CreativeInventoryViewActions, options?: CreativeInventoryViewOptions]
 ): CreativeInventoryView => {
   const [actions, options] = viewOptions
-  const parts = createCreativeViewParts(factory, parent)
+  const parts = createCreativeViewParts(factory, parent, options)
   const searchResolver = searchResolverFor(options?.displayNameResolver)
   const itemButtons = createItemButtons({
     actions,
@@ -509,8 +548,10 @@ export const createCreativeInventoryView = (
   render(state.currentModel)
 
   return {
+    categoryBar: parts.categoryBar,
     render,
     root: parts.root,
+    setCategoryHighlight: (category) => renderCategoryButtons(parts.categoryButtons, category),
     setUiScale: (input) => applyUiScale(parts.root.style, input),
   }
 }

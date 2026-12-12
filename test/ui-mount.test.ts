@@ -49,6 +49,8 @@ import { achievementEvent, untrustedAchievementEvent } from './helpers/achieveme
 import { fakeItemDisplayNameOptions } from './helpers/item-display-name'
 import { DEFAULT_UI_SETTINGS } from '../src/application/session-overlays'
 import { HudPresentationSnapshotSchema } from '../src/domain/hud-presentation'
+import { startUiQaObserver } from '../src/application/ui-qa'
+import { UiQaMillisecondsSchema } from '../src/domain/ui-qa'
 import { hudViewModel as projectHudViewModel } from '../src/domain/hud-view-model'
 import { UI_STAGE_IDS } from '../src/stages/stage-ids'
 import { FrameServicesLayer } from './frame-services'
@@ -61,6 +63,7 @@ import {
   asWorldTypeId,
 } from './helpers/ui3-brand-values'
 
+const millis = Schema.decodeUnknownSync(UiQaMillisecondsSchema)
 const testScopes: Array<Scope.Closeable> = []
 
 const makeUiMount = (options: UiMountOptions) => {
@@ -111,6 +114,25 @@ afterEach(async () => {
 })
 
 describe('UiMount', () => {
+  it('exposes inventory visibility to the UI QA observer', async () => {
+    const host = document.createElement('main')
+    document.body.appendChild(host)
+    const runtime = makeUiMount({ root: host })
+    const { observer } = startUiQaObserver({ root: host, clock: () => millis(0), nextFrame: () => undefined })
+    const unregister = observer.registerOverlaySource(runtime.inventoryOverlayTags)
+    expect(observer.read.overlayStack()).toEqual([])
+    await Effect.runPromise(runtime.start)
+    runtime.openInventory()
+    expect(observer.read.overlayStack()).toEqual(['inventory'])
+    runtime.closeInventory()
+    expect(observer.read.overlayStack()).toEqual([])
+    runtime.openInventory()
+    await Effect.runPromise(runtime.stop)
+    expect(observer.read.overlayStack()).toEqual([])
+    unregister()
+    observer.dispose()
+  })
+
   it('preserves auto scale through snapshots until an explicit settings update', async () => {
     vi.stubGlobal('innerWidth', 2560)
     vi.stubGlobal('innerHeight', 1440)

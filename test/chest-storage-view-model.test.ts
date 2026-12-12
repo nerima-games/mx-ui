@@ -96,6 +96,17 @@ describe('chestStorageViewModel', () => {
     expect(chestStorageCloseIntent()).toStrictEqual({ _tag: 'CloseRequested' })
   })
 
+  it('keeps every large chest slot addressable and rejects the next slot', () => {
+    const model = chestStorageViewModel({ ...EMPTY, chestSlotCount: 54 })
+    expect(model.chest).toHaveLength(54)
+    for (let slot = 0; slot < 54; slot += 1) {
+      expect(chestStorageSlotClickIntent({ region: 'chest', slot }, 54)).toEqual({
+        _tag: 'SlotClicked', target: { region: 'chest', slot },
+      })
+    }
+    expect(chestStorageSlotClickIntent({ region: 'chest', slot: 54 }, 54)).toBeUndefined()
+  })
+
   it('uses the active container capacity for chest slots', () => {
     const model = chestStorageViewModel({ ...EMPTY, chestSlotCount: 5 })
 

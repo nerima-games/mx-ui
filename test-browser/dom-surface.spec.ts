@@ -30,6 +30,13 @@ import { PALETTE_PROPERTY, PALETTE_TOKEN_NAMES, PALETTE_VALUE } from '../src/app
 import { DEFAULT_SCREEN_IDS } from '../apps/browser-harness/scenario-registry'
 import { openHarness } from './harness'
 
+const SCREEN_MARKERS: Readonly<Record<string, string>> = {
+  S08: 'inventory-screen', S09: 'crafting-table', S10: 'inventory-work-screen',
+  S17: 'storage-container', S21: 'inventory-work-screen', S22: 'inventory-work-screen',
+  S23: 'inventory-work-screen', S24: 'inventory-work-screen', S27: 'creative-inventory-screen',
+  S31: 'storage-machine',
+}
+
 test.describe('mx-ui mounts against a real Document', () => {
   test('every screen builds into the host it was handed, with no cast anywhere', async ({
     page,
@@ -56,7 +63,7 @@ test.describe('mx-ui mounts against a real Document', () => {
       DEFAULT_SCREEN_IDS.map((screen) => ({
         host: screen,
         children: 1,
-        root: screen === 'pause' || screen === 'session-overlays' ? 'pause-menu' : screen,
+        root: SCREEN_MARKERS[screen] ?? (screen === 'pause' || screen === 'session-overlays' ? 'pause-menu' : screen),
       })),
     )
   })

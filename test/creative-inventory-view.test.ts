@@ -212,11 +212,11 @@ describe('creative inventory view', () => {
     search.value = 'book'
     search.dispatch('input')
     expect(visibleFocusOrder(root)).toStrictEqual([
-      ['bookshelf', '0', '9'],
-      ['enchanted_book', '1', '9'],
-      ['book', '2', '9'],
-      ['written_book', '3', '9'],
-      ['writable_book', '4', '9'],
+      ['bookshelf', '0', '12'],
+      ['enchanted_book', '1', '12'],
+      ['book', '2', '12'],
+      ['written_book', '3', '12'],
+      ['writable_book', '4', '12'],
     ])
 
     const equipment = root.findAll('data-mx-ui', 'creative-category').find((button) =>
@@ -224,19 +224,19 @@ describe('creative inventory view', () => {
     )
     fakeElement(equipment).dispatch('click')
     expect(visibleFocusOrder(root)).toStrictEqual([
-      ['enchanted_book', '0', '9'],
-      ['book', '1', '9'],
-      ['written_book', '2', '9'],
-      ['writable_book', '3', '9'],
+      ['enchanted_book', '0', '12'],
+      ['book', '1', '12'],
+      ['written_book', '2', '12'],
+      ['writable_book', '3', '12'],
     ])
 
     search.value = 'stone'
     search.dispatch('input')
     expect(visibleFocusOrder(root)).toStrictEqual([
-      ['stone_pickaxe', '0', '9'],
-      ['stone_hoe', '1', '9'],
-      ['stone_shovel', '2', '9'],
-      ['stone_axe', '3', '9'],
+      ['stone_pickaxe', '0', '12'],
+      ['stone_hoe', '1', '12'],
+      ['stone_shovel', '2', '12'],
+      ['stone_axe', '3', '12'],
     ])
   })
 
@@ -266,7 +266,7 @@ describe('creative inventory view', () => {
     const stoneGrid = projectCreativeItems(root)
     creativeItemInDocument(stoneGrid, 'stone').focus()
     expect(moveFocused(stoneGrid, 'down')).toBe(true)
-    expect(focusedItemId()).toBe('stone_hoe')
+    expect(focusedItemId()).toBe('glowstone_dust')
 
     const redstone = root.findAll('data-mx-ui', 'creative-category').find((button) =>
       button.attributes.get('data-category') === 'redstone',

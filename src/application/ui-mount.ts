@@ -83,6 +83,7 @@ import type { FocusTarget } from '@nerima-games/mc-render'
 import { ScreenNumberSchema } from '../screens/values.js'
 import type { SettingsViewInputFailure } from './settings-view.js'
 import { UiMountError } from './ui-mount-error.js'
+import type { UiOverlay } from '../domain/ui-overlay.js'
 import type { UiQaSnapshot } from '../domain/ui-qa.js'
 import { applyUiLanguage } from './ui-localization.js'
 import { createUiModuleInstance } from './ui-module-instance.js'
@@ -150,6 +151,7 @@ export type UiMount = {
   >
   readonly stop: Effect.Effect<void, UiMountError | Schema.SchemaError>
   readonly current: () => UiMountedViews | undefined
+  readonly inventoryOverlayTags: () => ReadonlyArray<UiOverlay['_tag']>
   readonly updateHud: (model: HudViewModel) => void
   readonly updateCrosshair: (model: CrosshairViewModel | undefined) => void
   /** Apply a hit immediately; the next frame's updateCrosshair result owns expiry. */
@@ -1334,6 +1336,12 @@ export const makeUiMount = (options: UiMountOptions): UiMount => {
       return session.mounted
     },
     dragInventorySlot: inventoryOperations.dragInventorySlot,
+    inventoryOverlayTags: () => {
+      if (session.inventoryOpen) {
+        return ['inventory']
+      }
+      return []
+    },
     moveFocus: inventoryOperations.moveFocus,
     moveInventoryFocus: inventoryOperations.moveInventoryFocus,
     name: '@nerima-games/mx-ui',

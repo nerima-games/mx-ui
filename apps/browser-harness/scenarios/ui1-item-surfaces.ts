@@ -1,4 +1,6 @@
 import { createCreativeInventoryView } from '../../../src/application/creative-inventory-view'
+import { createCreativeInventoryScreenView } from '../../../src/application/creative-inventory-screen-view'
+import { creativeInventoryScreenModel } from '../../../src/domain/creative-inventory-screen-model'
 import { createRecipeBookView } from '../../../src/application/recipe-book-view'
 import {
   CreativeSearchQuerySchema,
@@ -40,6 +42,20 @@ const mountItemSurfaces = (context: ScenarioContext): ScenarioMount => {
 }
 
 export const UI1_ITEM_SURFACE_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  {
+    screen: 'S27', id: 'default', title: 'Creative inventory', surface: 'Creative inventory', isDefault: true,
+    mount: (context) => {
+      const model = creativeInventoryScreenModel(CreativeSearchQuerySchema.make(''))
+      const view = createCreativeInventoryScreenView(context.factory, context.host, {
+        onTake: (operation) => context.emitIntent({ ...operation, count: 1 }),
+        onTakeStack: (operation) => context.emitIntent({ ...operation, count: 64 }),
+        onDropToHotbar: (source, index) => context.emitIntent({ kind: 'drop-to-hotbar', source, index }),
+        onDiscard: (source) => context.emitIntent({ kind: 'discard', source }),
+      })
+      view.render(model)
+      return { root: view.root, setTime: noTime, dispose: noTime, viewModel: () => model }
+    },
+  },
   {
     id: UI1_ITEM_SURFACE_SCENARIO_ID,
     isDefault: false,

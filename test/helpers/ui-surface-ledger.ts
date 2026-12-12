@@ -207,6 +207,7 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'LOADING_MINIMUM_VISIBLE_SECS',
   'LOADING_STATES',
   'LANGUAGE_CHOICES',
+  'LARGE_CHEST_STORAGE_SLOT_COUNT',
   'MAIN_MENU_TITLE',
   'MAX_VISIBLE_CAPTIONS',
   'MENU_ACTION_LABEL',
@@ -287,6 +288,10 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'chestStorageCloseIntent',
   'chestStorageSlotClickIntent',
   'chestStorageViewModel',
+  'chestStorageMachineViewModel',
+  'CREATIVE_SCREEN_TABS',
+  'creativeScreenItemTab',
+  'creativeInventoryScreenModel',
   'classifyChatInput',
   'clearStyle',
   'closePauseSettings',
@@ -531,6 +536,24 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
     hasTimeInput: true,
   },
   {
+    surfaceId: 'createCraftingTableView',
+    classification: 'composite',
+    scenarioIds: ['S09/default'],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createChestStorageContainerView',
+    classification: 'visual',
+    scenarioIds: ['S17/chest', 'S17/ender', 'S17/shulker', 'chest-storage/large-chest'],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createChestStorageMachineView',
+    classification: 'visual',
+    scenarioIds: ['S31/hopper', 'S31/hopperPowered', 'S31/dispenser', 'S31/dispenserPowered'],
+    hasTimeInput: false,
+  },
+  {
     surfaceId: 'createChestStorageView',
     classification: 'visual',
     scenarioIds: [
@@ -550,9 +573,15 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
     hasTimeInput: false,
   },
   {
+    surfaceId: 'createCreativeInventoryScreenView',
+    classification: 'composite',
+    scenarioIds: ['S27/default'],
+    hasTimeInput: false,
+  },
+  {
     surfaceId: 'createCreativeInventoryView',
     classification: 'visual',
-    scenarioIds: ['inventory/ui1-item-surfaces'],
+    scenarioIds: ['inventory/ui1-item-surfaces', 'S27/default'],
     hasTimeInput: false,
   },
   {
@@ -623,6 +652,24 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
       'hud/hud-half-heart-low-hunger',
       'hud/hud-full-selected-hotbar',
     ],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createFurnaceScreen',
+    classification: 'composite',
+    scenarioIds: ['S10/default'],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createInventoryScreen',
+    classification: 'composite',
+    scenarioIds: ['S08/default'],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createInventoryWorkScreen',
+    classification: 'composite',
+    scenarioIds: ['S10/default', 'S21/default', 'S22/default', 'S23/default', 'S24/default'],
     hasTimeInput: false,
   },
   {
