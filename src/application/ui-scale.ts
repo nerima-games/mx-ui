@@ -1,7 +1,7 @@
+import { type UiScale, decodeUiScale } from '../domain/accessibility.js'
 import type { DomStyle } from './dom-surface.js'
 import { Result } from 'effect'
 import type { ScreenNumber } from '../screens/values.js'
-import { decodeUiScale } from '../domain/accessibility.js'
 
 export const UI_SCALE_PROPERTY = 'zoom' as const
 
@@ -12,7 +12,7 @@ const MAX_AUTO_SCALE = 1.4
 export const REFERENCE_WIDTH = 1280
 export const REFERENCE_HEIGHT = 720
 
-export const resolveUiScale = (preference: UiScalePreference, width: ScreenNumber, height: ScreenNumber): number => {
+export const resolveUiScale = (preference: UiScalePreference, width: ScreenNumber, height: ScreenNumber): UiScale => {
   if (preference === 'auto') {
     return Math.max(MIN_AUTO_SCALE, Math.min(MAX_AUTO_SCALE, width / REFERENCE_WIDTH, height / REFERENCE_HEIGHT))
   }
