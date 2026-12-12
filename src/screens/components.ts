@@ -2,6 +2,7 @@ import type { DomElement, DomElementFactory, DomInputElement, DomInteractiveElem
 import type { ScreenAssetSource, ScreenIdentifier, ScreenIndex, ScreenNumber } from './values.js'
 import { type SlotElement, createSlotElement } from '../application/slot-element.js'
 import type { UiMessageText } from '../domain/ui-language.js'
+import { addDescription } from './description.js'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost'
 export type ScreenButton = { readonly root: DomInteractiveElement }
@@ -11,6 +12,8 @@ export type ScreenProgress = { readonly root: DomElement; readonly steps: DomEle
 export type ScreenProgressStep = { readonly label: UiMessageText; readonly stateLabel: UiMessageText; readonly state: 'waiting' | 'active' | 'complete' | 'failed' }
 export type ScreenToastQueue = { readonly root: DomElement; readonly items: Array<DomElement> }
 export type ScreenDialog = { readonly root: DomElement; readonly safeButton: DomInteractiveElement }
+const PROGRESS_MIN = 0
+const PROGRESS_MAX = 100
 
 export const createScreenButton = (factory: DomElementFactory, { screen, name, text, variant }: { screen: ScreenIdentifier; name: ScreenIdentifier; text: UiMessageText; variant: ButtonVariant }): ScreenButton => {
   const root = factory.createElement('button')
@@ -45,6 +48,7 @@ export const createScreenPanel = (factory: DomElementFactory, screen: ScreenIden
 
 export const createScreenSlot = (factory: DomElementFactory, { region, index, hud }: { region: ScreenIdentifier; index: ScreenIndex; hud: boolean }): SlotElement => {
   const slot = createSlotElement(factory, index)
+  slot.root.setAttribute('aria-label', '空きスロット')
   slot.root.setAttribute('data-testid', `slot-${region}-${index}`)
   let size = '48px'
   if (hud) { size = '56px' }
@@ -122,7 +126,7 @@ export const createScreenSlider = (factory: DomElementFactory, { key, label, min
 }
 
 export const updateScreenProgress = (progress: ScreenProgress, now: ScreenNumber): void => {
-  progress.root.setAttribute('aria-valuenow', String(now))
+  progress.root.setAttribute('aria-valuenow', String(Math.max(PROGRESS_MIN, Math.min(PROGRESS_MAX, now))))
 }
 
 const configureProgress = (root: DomElement, screen: string, label: string): void => {
@@ -182,7 +186,7 @@ export const createScreenReason = (factory: DomElementFactory, target: DomElemen
   const root = factory.createElement('span')
   root.setAttribute('id', id)
   root.textContent = text
-  target.setAttribute('aria-describedby', id)
+  addDescription(target, id)
   return root
 }
 

@@ -1,0 +1,44 @@
+:root {
+  /* 地 */
+  --ui-ink: #0A0B0E;          /* 枠線・影 */
+  --ui-bg: #12141A;           /* スロット・入力欄の地 */
+  --ui-panel: #1C1F26;        /* パネル */
+  --ui-panel-raised: #2A2F3A; /* 副ボタン */
+  --ui-line: #3A404D;         /* パネルの内枠 */
+  --ui-line-strong: #4A5160;
+  --ui-scrim: rgba(8, 10, 14, 0.62);
+
+  /* 文字 */
+  --ui-text: #F2EFE6;
+  --ui-text-muted: #C9CDD4;   /* パネル上 10.3:1 */
+  --ui-text-subtle: #A9AEB8;  /* パネル上 7.4:1 — これより暗い灰色の文字は使わない */
+
+  /* 意味 */
+  --ui-accent: #6CC24A;       /* 主ボタン。上の文字は --ui-ink（8.9:1） */
+  --ui-accent-text: #8FD16E;  /* 暗い地の上の緑文字 */
+  --ui-warn: #F2A93B;         /* 注意・フォーカス枠。上の文字は --ui-ink */
+  --ui-warn-text: #F6C77A;
+  --ui-danger: #FF6B5E;       /* パネル上 5.9:1 */
+  --ui-danger-text: #FF8A80;
+  --ui-focus: #F2A93B;
+
+  /* 検証 UI 専用（ゲーム UI で使わない） */
+  --qa-bg: #0A1422; --qa-panel: #0E1C2E; --qa-line: #2A3A52;
+  --qa-accent: #5AA9FF; --qa-text: #E6EDF7; --qa-text-muted: #9FB3CC;
+
+  /* 形 */
+  --ui-border: 2px;
+  --ui-radius: 0;             /* 角丸は使わない */
+  --ui-bevel-primary: inset 0 -5px 0 #3F8A2A, inset 0 2px 0 #9BE07A;
+  --ui-bevel-secondary: inset 0 -4px 0 #1A1D24, inset 0 2px 0 #4A5160;
+
+  /* 余白（4 の倍数） */
+  --ui-space-1: 4px; --ui-space-2: 8px; --ui-space-3: 12px; --ui-space-4: 16px;
+  --ui-space-5: 20px; --ui-space-6: 24px; --ui-space-8: 32px;
+
+  /* 寸法 */
+  --ui-hit-min: 44px;         /* すべての押せる物の最小 */
+  --ui-slot: 48px;            /* 作業 UI のスロット */
+  --ui-slot-hud: 56px;        /* ホットバー */
+  --ui-scale: 1;              /* 設定の UI サイズ: 0.85 / 1 / 1.2 / 1.4 */
+}

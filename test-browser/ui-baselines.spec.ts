@@ -72,6 +72,8 @@ test('foundation scenario renders shared components', async ({ page }) => {
   const canvas = page.getByRole('main')
   await expect(canvas.getByTestId('panel-foundation')).toBeVisible()
   await expect(canvas.getByTestId('btn-foundation-play')).toBeVisible()
+  await expect(canvas.getByTestId('panel-foundation')).toHaveCSS('border-top-color', 'rgb(10, 11, 14)')
+  await expect(canvas.getByTestId('btn-foundation-play')).toHaveCSS('box-shadow', 'rgb(63, 138, 42) 0px -5px 0px 0px inset, rgb(155, 224, 122) 0px 2px 0px 0px inset')
   await expect(canvas.getByTestId('slot-hotbar-0')).toBeVisible()
   await expect(canvas.getByRole('switch', { name: 'Music' })).toHaveAttribute('aria-checked', 'true')
   await expect(canvas.getByRole('slider', { name: 'Volume' })).toHaveValue('50')

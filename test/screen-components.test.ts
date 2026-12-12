@@ -6,6 +6,9 @@ import { setScreenIdentity } from '../src/screens/screen-root'
 import { Schema } from 'effect'
 import { UiMessageTextSchema } from '../src/domain/ui-language'
 import { ScreenAssetSourceSchema, ScreenIdentifierSchema, ScreenIndexSchema, ScreenNumberSchema } from '../src/screens/values'
+import { setSlotButtonView, updateSlotElement } from '../src/application/slot-element'
+import { slotView } from '../src/domain/hud-view-model'
+import { fakeDocument, fakeElement } from './fake-dom'
 
 const identifier = Schema.decodeUnknownSync(ScreenIdentifierSchema)
 const message = Schema.decodeUnknownSync(UiMessageTextSchema)
@@ -26,6 +29,45 @@ const buttonElement = (value: unknown): HTMLButtonElement => {
 }
 
 describe('screen components', () => {
+  it('uses the shared slot projection and button attributes', () => {
+    const slot = createScreenSlot(document, { region: identifier('inventory'), index: indexValue(2), hud: false })
+    const root = buttonElement(slot.root)
+    expect(root.getAttribute('aria-label')).toBe('空きスロット')
+    expect(root.getAttribute('data-slot-index')).toBe('2')
+    const view = { ...slotView({ itemId: 'stone', count: 3 }, 2, 0), durabilityPercent: 60 }
+    updateSlotElement(slot, view)
+    setSlotButtonView(slot, { disabled: true, focused: false, label: 'Stone, 3', tabStop: false })
+    expect(root.disabled).toBe(true)
+    expect(root.querySelector('[data-mx-ui="slot-item"]')?.textContent).toBe('Stone')
+    expect(root.querySelector('[data-mx-ui="slot-count"]')?.textContent).toBe(view.countLabel)
+    expect(root.querySelector<HTMLElement>('[data-mx-ui="slot-durability-fill"]')?.style.width).toBe('60%')
+  })
+
+  it('retains both descriptions when a tooltip is disposed', () => {
+    const target = document.createElement('button')
+    target.setAttribute('aria-describedby', 'existing')
+    createScreenReason(document, target, { id: identifier('reason'), text: message('Unavailable') })
+    const tip = createScreenTooltip(document, target, { id: identifier('tip'), text: message('Details') })
+    expect(target.getAttribute('aria-describedby')).toBe('existing reason tip')
+    tip.dispose()
+    expect(target.getAttribute('aria-describedby')).toBe('existing reason')
+  })
+
+  it('adds a reason through the minimal DOM surface', () => {
+    const factory = fakeDocument()
+    const target = factory.createElement('button')
+    createScreenReason(factory, target, { id: identifier('reason'), text: message('Unavailable') })
+    expect(fakeElement(target).attributes.get('aria-describedby')).toBe('reason')
+  })
+
+  it('clamps out-of-range selections and progress', () => {
+    const group = createScreenSegmented(document, { key: identifier('mode'), label: message('Mode'), choices: ['One', 'Two', 'Three'].map((choice) => message(choice)), selected: indexValue(9) })
+    expect(element(group.options[2]).getAttribute('tabindex')).toBe('0')
+    const progress = createScreenProgress(document, { screen: identifier('load'), label: message('Loading'), now: numberValue(-1) })
+    expect(element(progress.root).getAttribute('aria-valuenow')).toBe('0')
+    updateScreenProgress(progress, numberValue(101))
+    expect(element(progress.root).getAttribute('aria-valuenow')).toBe('100')
+  })
   it('rejects invalid identifiers, asset sources, indices and numbers', () => {
     expect(() => identifier('')).toThrow()
     expect(() => asset('')).toThrow()
@@ -113,19 +155,23 @@ describe('screen components', () => {
   })
 
   it('moves segmented selection by click and arrow keys', () => {
-    const group = createScreenSegmented(document, { key: identifier('mode'), label: message('Mode'), choices: ['One', 'Two'].map((choice) => message(choice)), selected: indexValue(0) })
+    const group = createScreenSegmented(document, { key: identifier('mode'), label: message('Mode'), choices: ['One', 'Two', 'Three'].map((choice) => message(choice)), selected: indexValue(0) })
     const first = buttonElement(group.options[0])
     const second = buttonElement(group.options[1])
     document.body.appendChild(element(group.root))
     second.click()
     expect(second.getAttribute('aria-checked')).toBe('true')
-    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) {
+    for (const key of ['ArrowRight', 'ArrowDown']) {
       first.dispatchEvent(new KeyboardEvent('keydown', { key }))
       expect(second.getAttribute('aria-checked')).toBe('true')
     }
+    for (const key of ['ArrowLeft', 'ArrowUp']) {
+      first.dispatchEvent(new KeyboardEvent('keydown', { key }))
+      expect(element(group.options[2]).getAttribute('aria-checked')).toBe('true')
+    }
     first.dispatchEvent(new KeyboardEvent('keydown', { key: identifier('Tab') }))
     first.dispatchEvent(new Event('keydown'))
-    expect(second.getAttribute('aria-checked')).toBe('true')
+    expect(element(group.options[2]).getAttribute('aria-checked')).toBe('true')
   })
 
   it('keeps a tooltip visible while either focus or hover remains', () => {

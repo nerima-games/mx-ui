@@ -36,6 +36,7 @@
   "files": [
     "dist",
     "assets",
+    "!assets/screen-fonts",
     "src/application/tokens.css",
     "LICENSE",
     "README.md"

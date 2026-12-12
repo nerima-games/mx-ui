@@ -1,15 +1,18 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from '../application/dom-surface.js'
 import { type ScreenIdentifier, type ScreenIndex, ScreenIndexSchema } from './values.js'
+import { addDescription, removeDescription } from './description.js'
 import { Schema } from 'effect'
 import type { UiMessageText } from '../domain/ui-language.js'
 
 export type ScreenSegmented = { readonly root: DomElement; readonly options: ReadonlyArray<DomInteractiveElement> }
+const LAST_OFFSET = 1
 
 export const updateScreenSegmented = (segmented: ScreenSegmented, selected: ScreenIndex): void => {
+  const active = Math.min(selected, segmented.options.length - LAST_OFFSET)
   segmented.options.forEach((option, index) => {
-    option.setAttribute('aria-checked', String(index === selected))
+    option.setAttribute('aria-checked', String(index === active))
     let tabIndex = '-1'
-    if (index === selected) { tabIndex = '0' }
+    if (index === active) { tabIndex = '0' }
     option.setAttribute('tabindex', tabIndex)
   })
 }
@@ -57,7 +60,7 @@ export const createScreenSegmented = (factory: DomElementFactory, { key, label, 
 export type ScreenTooltip = { readonly root: DomElement; readonly dispose: () => void }
 
 const TOOLTIP_DELAY = 300
-const attachTooltip = (root: DomElement, target: DomInteractiveElement): (() => void) => {
+const attachTooltip = (root: DomElement, target: DomInteractiveElement, id: ScreenIdentifier): (() => void) => {
   const state: { timer: ReturnType<typeof setTimeout> | null; hovered: boolean; focused: boolean } = { focused: false, hovered: false, timer: null }
   const show = (): void => { if (state.timer === null) { state.timer = setTimeout(() => { state.timer = null; root.removeAttribute('hidden') }, TOOLTIP_DELAY) } }
   const hide = (): void => { if (state.timer !== null) { clearTimeout(state.timer) }; state.timer = null; root.setAttribute('hidden', '') }
@@ -71,7 +74,7 @@ const attachTooltip = (root: DomElement, target: DomInteractiveElement): (() => 
   return () => {
     hide()
     Object.entries(handlers).forEach(([event, handler]) => target.removeEventListener?.(event, handler))
-    target.removeAttribute('aria-describedby')
+    removeDescription(target, id)
   }
 }
 
@@ -82,6 +85,6 @@ export const createScreenTooltip = (factory: DomElementFactory, target: DomInter
   root.setAttribute('data-testid', 'tooltip')
   root.setAttribute('hidden', '')
   root.textContent = text
-  target.setAttribute('aria-describedby', id)
-  return { dispose: attachTooltip(root, target), root }
+  addDescription(target, id)
+  return { dispose: attachTooltip(root, target, id), root }
 }

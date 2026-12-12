@@ -194,6 +194,7 @@ type UiMountSession = {
   colorVisionController: ColorVisionFilterController | null
   applySettingsPreferences: (settings: SettingsSnapshot) => Result.Result<boolean, SettingsPreferenceFailure>
   settings: SettingsSnapshot
+  autoScale: boolean
   settingsFailure: InitialSettingsFailure | null
   language: UiLanguage
   debugSnapshot: DebugHudSnapshot
@@ -581,6 +582,7 @@ const createMountState = (options: UiMountOptions): Readonly<{
   const initialSettingsState = validatedInitialSettingsState(resolveInitialSettings(options))
   const session: UiMountSession = {
     applySettingsPreferences: noSettingsPreferenceApplication,
+    autoScale: options.uiScale === 'auto',
     colorVisionController: null,
     debugSnapshot: defaultWhenUndefined(options.initialDebugSnapshot, DEFAULT_DEBUG_HUD_SNAPSHOT),
     hudModel: hudViewModel(
@@ -874,6 +876,20 @@ const createInitialInventoryView = (context: BaseViewsContext): InventoryView =>
 }
 
 const screenNumber = Schema.decodeUnknownSync(ScreenNumberSchema)
+const resolveMountedScale = (root: HTMLElement, preference: UiScalePreference): number => resolveUiScale(
+  preference,
+  screenNumber(root.ownerDocument.defaultView?.innerWidth ?? REFERENCE_WIDTH),
+  screenNumber(root.ownerDocument.defaultView?.innerHeight ?? REFERENCE_HEIGHT),
+)
+const initialScalePreference = (context: BaseViewsContext): UiScalePreference => {
+  if (context.session.autoScale) { return 'auto' }
+  if (typeof context.options.uiScale === 'number') { return context.options.uiScale }
+  return context.session.settings.uiScale
+}
+const sessionScalePreference = (session: UiMountSession, settings: SettingsSnapshot): UiScalePreference => {
+  if (session.autoScale) { return 'auto' }
+  return settings.uiScale
+}
 
 const configureBasePreferences = (
   context: BaseViewsContext,
@@ -882,10 +898,8 @@ const configureBasePreferences = (
 ): Result.Result<Pick<ActiveUiMount, 'motionController' | 'colorVisionController'>, SettingsPreferenceFailure> =>
   Result.flatMap(configureMotionPreference(context, hud, crosshair), (motionController) =>
     Result.flatMap(configureColorVision(context), (colorVisionController) =>
-      Result.map(applySettingsScale(context.ownedRoot, resolveUiScale(
-        context.options.uiScale ?? context.session.settings.uiScale,
-        screenNumber(context.ownedRoot.ownerDocument.defaultView?.innerWidth ?? REFERENCE_WIDTH),
-        screenNumber(context.ownedRoot.ownerDocument.defaultView?.innerHeight ?? REFERENCE_HEIGHT),
+      Result.map(applySettingsScale(context.ownedRoot, resolveMountedScale(context.ownedRoot,
+        initialScalePreference(context),
       )), () => ({
         colorVisionController,
         motionController,
@@ -922,12 +936,17 @@ const applySettingsMotion = (
   motion: SettingsSnapshot['reducedMotion'],
 ): Result.Result<SettingsSnapshot['reducedMotion'], MotionPreferenceControllerFailure> => controller.update(motion)
 
-const createMountedSettingsPreferenceApplication = (
-  root: HTMLElement,
-  motionController: MotionPreferenceController,
-  colorVisionController: ColorVisionFilterController | null,
-): ((settings: SettingsSnapshot) => Result.Result<boolean, SettingsPreferenceFailure>) => (settings) =>
-  Result.flatMap(applySettingsScale(root, settings.uiScale), () =>
+const createMountedSettingsPreferenceApplication = ({
+  root, motionController, colorVisionController, session,
+}: {
+  root: HTMLElement
+  motionController: MotionPreferenceController
+  colorVisionController: ColorVisionFilterController | null
+  session: UiMountSession
+}): ((settings: SettingsSnapshot) => Result.Result<boolean, SettingsPreferenceFailure>) => (settings) =>
+  Result.flatMap(applySettingsScale(root, resolveMountedScale(root,
+    sessionScalePreference(session, settings),
+  )), () =>
     Result.flatMap(applySettingsColorVision(colorVisionController, settings.colorVisionCorrection), () =>
       Result.map(applySettingsMotion(motionController, settings.reducedMotion), () => true),
     ),
@@ -982,14 +1001,18 @@ const createSettingsOperations = (
     if (Result.isFailure(scale)) {
       return scale
     }
-    return Result.map(updateSettingsSnapshot({
+    const wasAuto = session.autoScale
+    session.autoScale = false
+    const result = updateSettingsSnapshot({
       ...session.settings,
       fovDegrees: settings.fieldOfView,
       masterVolume: settings.masterVolume,
       mouseSensitivity: settings.mouseSensitivity,
       renderDistance: settings.renderDistance,
       uiScale: scale.success,
-    }), () => scale.success)
+    })
+    if (Result.isFailure(result)) { session.autoScale = wasAuto }
+    return Result.map(result, () => scale.success)
   }
 
   const applyLanguageToMountedRoot = (
@@ -1347,11 +1370,12 @@ export const makeUiMount = (options: UiMountOptions): UiMount => {
           const mounted = yield* buildMountedViews()
           session.motionController = mounted.motionController
           session.colorVisionController = mounted.colorVisionController
-          session.applySettingsPreferences = createMountedSettingsPreferenceApplication(
-            mounted.views.root,
-            mounted.motionController,
-            mounted.colorVisionController,
-          )
+          session.applySettingsPreferences = createMountedSettingsPreferenceApplication({
+            colorVisionController: mounted.colorVisionController,
+            motionController: mounted.motionController,
+            root: mounted.views.root,
+            session,
+          })
           session.mounted = mounted.views
           yield* toastLifecycle.start(mounted.views)
           return createUiModuleInstance(uiModule.frameStages, toastLifecycle.read)

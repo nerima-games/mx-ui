@@ -111,7 +111,6 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'ScreenIdentifierSchema',
   'ScreenIndexSchema',
   'ScreenNumberSchema',
-  'UiScaleNumberSchema',
   'focusScreenDialog',
   'pushScreenToast',
   'resolveUiScale',

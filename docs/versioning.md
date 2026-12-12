@@ -78,8 +78,8 @@ changeset(`major` bump)を書く運びになる。
 
 1. `pnpm build` uses `tsconfig.release.json` to generate `dist/`
 2. `main`, `types`, and `exports["."]` point to `dist/index.js` and `dist/index.d.ts`, respectively
-3. `exports` publishes the root JavaScript and declarations plus `./assets/game-font.css`
-4. `files` includes `dist`, `assets`, `LICENSE`, and `README.md`. `assets` contains the stylesheet, font, and font license; `docs/` is excluded
+3. `exports` publishes the root JavaScript and declarations, `./assets/game-font.css`, and `./tokens.css`
+4. `files` includes `dist`, `assets`, `src/application/tokens.css`, `LICENSE`, and `README.md`. The test-only `assets/screen-fonts` directory and `docs/` are excluded
 5. `pnpm package:verify` checks the packed tarball's export targets and font assets, then installs it in a consumer and verifies the root API at runtime and during type checking
 6. The publish job in `.github/workflows/release.yaml` publishes to GitHub Packages
 

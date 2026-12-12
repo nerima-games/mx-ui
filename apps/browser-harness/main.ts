@@ -78,6 +78,10 @@ const start = (): void => {
   fontStyles.rel = 'stylesheet'
   fontStyles.href = new URL('../../assets/screen-fonts/fonts.css', import.meta.url).href
   document.head.append(fontStyles)
+  const tokenStyles = document.createElement('link')
+  tokenStyles.rel = 'stylesheet'
+  tokenStyles.href = new URL('../../src/application/tokens.css', import.meta.url).href
+  document.head.append(tokenStyles)
   const factory: DomElementFactory = document
   const { hash, pathname, search } = window.location
   const { state: initialState, issues: initialIssues } = parseHarnessUrl(search, SCENARIO_REGISTRY)

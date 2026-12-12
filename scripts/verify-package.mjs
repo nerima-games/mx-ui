@@ -153,6 +153,9 @@ try {
       .split("\n")
       .filter(Boolean),
   );
+  if ([...archiveEntries].some((entry) => entry.startsWith("package/assets/screen-fonts/"))) {
+    throw new Error("Package archive must exclude test-only screen fonts");
+  }
   for (const targetPath of targetPaths) {
     const archiveEntry = `package/${targetPath.replace(/^\.\//, "")}`;
     if (!archiveEntries.has(archiveEntry)) {
