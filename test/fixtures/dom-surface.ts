@@ -41,6 +41,7 @@ import {
   type DomAttributeTarget,
   type DomElement,
   type DomElementFactory,
+  type DomHoverElement,
   type DomNode,
   type DomStyle,
 } from '../../src/application/dom-surface'
@@ -57,6 +58,7 @@ export const documentMakesElements: DomElementFactory = browserDocument
 /** The return of `createElement`, and the host-supplied mount root. */
 export const elementIsWritable: DomElement = browserElement
 export const divIsWritable: DomElement = browserDiv
+export const elementSupportsHover: DomHoverElement = browserElement
 
 /**
  * The canvas, for the colour-vision attribute — and it must satisfy the NARROW

@@ -226,6 +226,7 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'PORTAL_EYE_SLOT_COUNT',
   'REBIND_CLEAR_KEYS',
   'REDUCED_MOTION_CHOICES',
+  'RECOVERED_VISIBLE_MS',
   'ROOT_ENTRIES',
   'ROOT_ENTRY_LABEL',
   'SAVED_VISIBLE_SECS',
@@ -245,6 +246,7 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'SLOT_TARGET_MIN_SIZE',
   'STATUS_ALERT',
   'STATUS_BUSY',
+  'STATUS_INFO',
   'STATUS_OK',
   'SURFACE',
   'SURFACE_RAISED',
@@ -470,6 +472,8 @@ const nonSurfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = nonSurfaceExportN
 // A true time input means that virtual time changes the mounted scenario's rendered input.
 // For achievement toasts, the harness selects the sequence state; the production view has no timer.
 const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
+  { surfaceId: 'createNotificationView', classification: 'visual', scenarioIds: ['d2/notifications-default', 'd2/notifications-system'], hasTimeInput: true },
+  { surfaceId: 'createDeathMarkerView', classification: 'visual', scenarioIds: ['d2/notifications-default'], hasTimeInput: false },
   {
     surfaceId: 'createAchievementToastView',
     classification: 'visual',
@@ -567,6 +571,12 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
     surfaceId: 'createDebugOverlayView',
     classification: 'visual',
     scenarioIds: [
+      'd2/debug-log',
+      'd2/debug-stone',
+      'd2/debug-repeater',
+      'd2/debug-comparator',
+      'd2/debug-wheat',
+      'd2/debug-end-frame',
       'hud/debug-hud-all-values',
       'hud/debug-hud-unavailable-values',
       'hud/debug-hud-finite-extremes',
@@ -692,6 +702,9 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
     surfaceId: 'createSaveIndicator',
     classification: 'visual',
     scenarioIds: [
+      'd2/save-failed',
+      'd2/save-retrying',
+      'd2/save-recovered',
       'save-indicator/default',
       'save-indicator/save-idle',
       'save-indicator/save-saving-elapsed',

@@ -539,6 +539,8 @@ type SurfaceAccessibilityContract = {
 }
 
 const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibilityContract>> = {
+  createNotificationView: { marker: 'notification-view', anchors: [] },
+  createDeathMarkerView: { marker: 'death-marker', anchors: [{ role: 'status', name: 'Where you fell 84 m', root: true }] },
   createKeyCap: { marker: 'foundation-keycap', anchors: [] },
   createScreenButton: { marker: 'foundation-button', anchors: [{ role: 'button', name: 'Play', root: true, implicitRole: true }] },
   createScreenDialog: { marker: 'foundation-dialog', anchors: [{ role: 'button', name: 'Cancel' }] },
@@ -1048,6 +1050,16 @@ const assertInventoryState = async (scenarioId: string, surface: Locator): Promi
 }
 
 const assertSaveIndicatorState = async (surface: Locator): Promise<void> => {
+  const state = await surface.getAttribute('data-screen-state')
+  if (state === 'failed') {
+    await Promise.all([
+      expect(surface).toHaveAttribute('role', 'alert'),
+      expect(surface).toHaveAttribute('aria-live', 'assertive'),
+      expect(surface.getByRole('button', { name: 'Save Again' })).toBeVisible(),
+      expect(surface.getByRole('button', { name: 'Export to File' })).toBeVisible(),
+    ])
+    return
+  }
   await Promise.all([
     expect(surface).toHaveAttribute('role', 'status'),
     expect(surface).toHaveAttribute('aria-live', 'polite'),
@@ -1149,6 +1161,41 @@ const assertScenarioState = async (
     default: return Promise.resolve()
   }
 }
+
+test.describe('notification accessibility', () => {
+  test('announces named statuses and opens a screenshot by keyboard', async ({ page }) => {
+    await openHarness(page, { screen: 'd2', scenario: 'notifications-default' })
+    const surface = page.locator('[data-mx-ui="notification-view"]')
+    await expect(surface.getByRole('status', { name: 'スクリーンショットを保存しました' })).toBeVisible()
+    await expect(surface.getByRole('status', { name: '進捗を達成: 石器時代' })).toBeVisible()
+    const button = surface.getByRole('button', { name: 'Open', exact: true })
+    await tabUntilFocused(page, button, 30)
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[data-harness-host="d2"][data-harness-scenario="notifications-default"] [data-mx-ui="d2-notifications"]')).toHaveAttribute('data-screenshot-opened', '')
+    await expect(page.getByRole('status', { name: 'Where you fell 84 m' })).toBeVisible()
+  })
+
+  test('pauses a hovered notification until the remaining lifetime elapses', async ({ page }) => {
+    await openHarness(page, { screen: 'd2', scenario: 'notifications-default', panel: true })
+    const toast = page.locator('[data-harness-host="d2"][data-harness-scenario="notifications-default"]').getByTestId('toast-screenshot')
+    const time = page.getByTestId('time-slider')
+    const setTime = async (seconds: number): Promise<void> => time.evaluate((element, value) => {
+      if (!(element instanceof HTMLInputElement)) { throw new Error('missing virtual time input') }
+      element.value = String(value)
+      element.dispatchEvent(new Event('input', { bubbles: true }))
+    }, seconds)
+    await setTime(2)
+    await toast.hover()
+    await setTime(9)
+    await expect(toast).toBeVisible()
+    await page.mouse.move(0, 0)
+    await setTime(11)
+    await expect(toast).toBeVisible()
+    await setTime(12)
+    await expect(toast).toBeHidden()
+  })
+})
 
 test.describe('T06 ledger-driven surface accessibility', () => {
   test.describe.configure({ mode: 'parallel' })

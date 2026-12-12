@@ -28,11 +28,8 @@ import {
   loadingScreenView,
   loadingStatus,
 } from '../../src/domain/loading-screen'
-import {
-  SAVED_VISIBLE_SECS,
-  saveStatus,
-  saveStatusMessage,
-} from '../../src/domain/save-status'
+import { RECOVERED_VISIBLE_MS, saveStatusMessage } from '../../src/domain/save-status'
+import { saveFixture, saveTime } from '../../apps/browser-harness/scenarios/save-status-fixture'
 import { AchievementToastSchema } from '../../src/domain/achievement-toast'
 import { fakeDocument, fakeElement } from '../fake-dom'
 import { asMonotonicTimeSecs, asUiMessageText } from '../helpers/ui3-brand-values'
@@ -213,12 +210,12 @@ describe('overlay scenario catalog', () => {
       Result.fail({ _tag: 'InvalidLoadingTimestamp', reason: 'not-finite' }),
     )
 
-    const saved = saveStatus('saved', 0)
-    expect(saveStatusMessage(saved, SAVED_VISIBLE_SECS - 0.01)).toBe('saved')
-    expect(saveStatusMessage(saved, SAVED_VISIBLE_SECS)).toBeUndefined()
-    expect(saveStatusMessage(saveStatus('saving', 0), 200)).toBe('saving')
-    expect(saveStatusMessage(saveStatus('failed', 0), 200)).toBe('failed')
-    expect(OVERLAY_TIME_BOUNDARIES.savedVisibleSecs).toBe(SAVED_VISIBLE_SECS)
+    const saved = saveFixture('recovered', 0)
+    expect(saveStatusMessage(saved, saveTime(4.99))).toEqual(saved)
+    expect(saveStatusMessage(saved, saveTime(5))).toBeUndefined()
+    expect(saveStatusMessage(saveFixture('retrying', 0), saveTime(200))?.state).toBe('retrying')
+    expect(saveStatusMessage(saveFixture('failed', 0), saveTime(200))?.state).toBe('failed')
+    expect(OVERLAY_TIME_BOUNDARIES.savedVisibleSecs).toBe(RECOVERED_VISIBLE_MS / 1000)
   })
 
   it('accepts caption text boundaries and rejects invalid pan or time values', () => {

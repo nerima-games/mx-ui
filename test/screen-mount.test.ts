@@ -40,6 +40,7 @@ import { createInventoryView } from '../src/application/inventory-view'
 import { createCaptionView } from '../src/application/caption-view'
 import { createChestStorageView } from '../src/application/chest-storage-view'
 import { createSaveIndicator } from '../src/application/save-indicator'
+import { saveActions } from '../apps/browser-harness/scenarios/save-status-fixture'
 import { PALETTE_VAR } from '../src/application/palette-css'
 import { fakeDocument, fakeElement, type FakeElement } from './fake-dom'
 
@@ -69,7 +70,7 @@ describe('a screen is built into the parent it was handed', () => {
     createInventoryView(factory, second)
     createCaptionView(factory, second, 'full')
     createChestStorageView(factory, second)
-    createSaveIndicator(factory, first)
+    createSaveIndicator(factory, first, saveActions)
 
     // Compared as names rather than as elements. A `FakeElement` reaches the
     // whole mutation log through its children, so a failing deep comparison

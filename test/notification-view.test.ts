@@ -1,0 +1,112 @@
+import { Schema } from 'effect'
+import { describe, expect, it } from 'vitest'
+import { createNotificationView } from '../src/application/notification-view'
+import { UiQaMillisecondsSchema } from '../src/domain/ui-qa'
+import { UiMessageTextSchema } from '../src/domain/ui-language'
+import { ScreenIdentifierSchema } from '../src/screens/values'
+import { DomainEventSchema } from '@nerima-games/mc-kernel'
+import { fakeDocument, fakeElement } from './fake-dom'
+import { achievementEvent } from './helpers/achievement-event'
+import { PALETTE_VAR } from '../src/application/palette-css'
+
+const millis = Schema.decodeUnknownSync(UiQaMillisecondsSchema)
+const message = Schema.decodeUnknownSync(UiMessageTextSchema)
+const identifier = Schema.decodeUnknownSync(ScreenIdentifierSchema)
+
+describe('notification view', () => {
+  it('pauses each notification on hover and expires it after five unhovered seconds', () => {
+    const factory = fakeDocument()
+    const parent = fakeElement(factory.createElement('main'))
+    let now = 0
+    const view = createNotificationView(factory, parent, { clock: () => millis(now), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    view.push({ kind: 'saved', text: message('Saved') })
+    const [item] = fakeElement(view.root).children
+    if (!item) { throw new Error('notification slot missing') }
+    now = 2000
+    item.dispatch('mouseenter')
+    now = 9000
+    view.update()
+    expect(item.attributes.has('hidden')).toBe(false)
+    item.dispatch('mouseleave')
+    now = 11999
+    view.update()
+    expect(item.attributes.has('hidden')).toBe(false)
+    now = 12000
+    view.update()
+    expect(item.attributes.has('hidden')).toBe(true)
+    view.dispose()
+    expect(item.listeners).toEqual([])
+  })
+
+  it('deduplicates the same inventory item for ten seconds', () => {
+    const factory = fakeDocument()
+    let now = 0
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(now), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'ja' })
+    const push = (item: string) => view.push({ kind: 'inventoryFull', item: identifier(item), text: message(item) })
+    push('stone')
+    now = 9999
+    push('stone')
+    push('dirt')
+    expect(fakeElement(view.root).children.filter((slot) => !slot.attributes.has('hidden'))).toHaveLength(1)
+    now = 10000
+    push('stone')
+    expect(fakeElement(view.root).children.filter((slot) => !slot.attributes.has('hidden'))).toHaveLength(2)
+  })
+  it('converts only every fifth level event', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'ja' })
+    for (const level of [4, 5]) {
+      view.event(Schema.decodeUnknownSync(DomainEventSchema)({ _tag: 'LevelUp', tick: 7, entity: 'player:one', position: { dimension: 'overworld', x: 0, y: 64, z: 0 }, level }))
+    }
+    const active = fakeElement(view.root).children.filter((slot) => !slot.attributes.has('hidden'))
+    expect(active).toHaveLength(1)
+    expect(active[0]?.children[0]?.textContent).toBe('レベル 5 になりました')
+  })
+  it('converts an achievement to its localized title', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'ja' })
+    view.event(achievementEvent('minecraft:story/mine_stone'))
+    const active = fakeElement(view.root).children.filter((slot) => !slot.attributes.has('hidden'))
+    expect(active).toHaveLength(1)
+    expect(active[0]?.children[0]?.textContent).toContain('進捗を達成:')
+  })
+  it('keeps the newest three in arrival order even at the same time', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    for (const text of ['one', 'two', 'three', 'four']) { view.push({ kind: 'saved', text: message(text) }) }
+    const slots = fakeElement(view.root).children
+    expect(slots.filter((slot) => !slot.attributes.has('hidden')).map((slot) => slot.children[0]?.textContent)).toEqual(['four', 'two', 'three'])
+    expect(slots.map((slot) => slot.style.properties.get('order'))).toEqual(['-4', '-2', '-3'])
+    view.push({ kind: 'saved', text: message('five') })
+    expect(slots.map((slot) => slot.children[0]?.textContent)).toEqual(['four', 'five', 'three'])
+  })
+  it('opens the screenshot when its button is activated', () => {
+    const factory = fakeDocument()
+    let opened = 0
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    view.push({ kind: 'screenshot', text: message('Screenshot saved'), open: () => { opened += 1 } })
+    const button = fakeElement(view.root).children[0]?.children[1]
+    expect(button?.attributes.has('hidden')).toBe(false)
+    expect(button?.style.properties.get('min-height')).toBe('var(--ui-hit-min, 44px)')
+    expect(button?.style.properties.get('min-width')).toBe('var(--ui-hit-min, 44px)')
+    button?.dispatch('click')
+    expect(opened).toBe(1)
+  })
+  it('draws a border for every notification kind', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    const cases = [
+      [{ kind: 'advancement', text: message('a') }, PALETTE_VAR.statusAlert],
+      [{ kind: 'screenshot', text: message('s'), open: () => undefined }, PALETTE_VAR.statusInfo],
+      [{ kind: 'levelUp', text: message('l') }, PALETTE_VAR.statusOk],
+      [{ kind: 'saved', text: message('s') }, PALETTE_VAR.statusOk],
+      [{ kind: 'inventoryFull', text: message('i'), item: identifier('stone') }, PALETTE_VAR.statusAlert],
+      [{ kind: 'bedMissing', text: message('b') }, PALETTE_VAR.statusAlert],
+    ] as const
+    for (const [notification, color] of cases) {
+      view.push(notification)
+      const slot = fakeElement(view.root).children.find((item) => item.attributes.get('aria-label') === notification.text)
+      expect(slot?.style.properties.get('box-shadow')).toBe(`inset 0 0 0 2px ${color}`)
+    }
+  })
+})

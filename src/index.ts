@@ -35,6 +35,7 @@
  * `environment: 'node'` must satisfy the renderer WITHOUT A CAST, and because a
 * generic surface with no event methods cannot grow a second owner for Escape;
 * only the menu's button/input surface exposes click and input events (DN-UI-4).
+ * Notification elements expose hover events through a separate structural type.
  *
  * Tests that drive DOM flows must be written with plain `it` +
  * `Effect.runPromise`, NOT `it.effect`. See docs/testing.md.
@@ -65,6 +66,8 @@ export * from './application/inventory-navigation.js'
 export * from './application/loading-view.js'
 export * from './application/main-menu-view.js'
 export * from './application/onboarding-view.js'
+export * from './application/notification-view.js'
+export * from './application/notification-death-marker.js'
 export * from './application/palette-css.js'
 export * from './application/pause-menu-view.js'
 export * from './application/recipe-book-view.js'

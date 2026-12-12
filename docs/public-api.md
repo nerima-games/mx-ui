@@ -395,6 +395,8 @@ The host remains responsible for mapping authoritative game state into this inpu
 | `application/caption-view.ts` | `createCaptionView` / `CaptionView` | 関数 + type | **契約(暫定)** |
 | `application/inventory-view.ts` | `createInventoryView` / `InventoryView` | 関数 + type | **契約(暫定)** |
 | `application/save-indicator.ts` | `createSaveIndicator` / `SaveIndicator` / `SAVE_MESSAGES` / `SAVE_STATUS_GLYPH` / `SAVE_STATUS_LABEL` | 関数 + type + 定数 | **契約(暫定)** |
+| `application/notification-view.ts` | `createNotificationView` / `NotificationView` / `NotificationOptions` / `Notification` | 関数 + type | **契約(暫定)** |
+| `application/notification-death-marker.ts` | `createDeathMarkerView` / `DeathMarkerView` / `DeathMarker` | 関数 + type | **契約(暫定)** |
 | `application/accessibility-dom.ts` | `COLOR_VISION_ATTRIBUTE` / `ColorVisionCell` / `colorVisionCell` / `applyColorVision` / `createMotionPreferenceController` | constants + type + functions | **Provisional contract** |
 | `application/color-vision-filters.ts` | `ColorVisionFilterFailure` / `ColorVisionFilterController` / `createColorVisionFilterController` | type + functions | **Provisional contract** (creates SVG filters inside the root and applies them only to the specified canvas) |
 | `application/ui-scale.ts` | `UI_SCALE_PROPERTY` / `applyUiScale` | constants + functions | **Provisional contract** |
@@ -458,14 +460,21 @@ mc-render の理由（DOM lib が無い）とは**別物**である。
 
 | export | 種別 |
 | --- | --- |
-| `SAVED_VISIBLE_SECS`（3）/ `IDLE_SAVE_STATUS` | 定数 |
-| `SaveMessage` / `SaveState` / `SaveStatus` | type |
-| `saveStatus` / `saveStatusMessage` | 純粋関数 |
+| `SAVED_VISIBLE_SECS`（5）/ `RECOVERED_VISIBLE_MS`（5000）/ `IDLE_SAVE_STATUS` | 定数 |
+| `SaveFailureReason` / `SaveNotice` / `SaveStatusInput` / `SaveStatus` | type |
+| `saveStatus(input, now)` / `saveStatusMessage(status, now)` | 純粋関数。`now` は `UiQaMilliseconds` |
 
 自動保存インジケータの**状態と表示時間**である。要素は `application/save-indicator.ts`。
+`createSaveIndicator(factory, parent, actions)` の `actions` は `retry` と `exportFile` を持ち、`render(status, language, now)` が表示を更新する。
 `domain/caption.ts` と同じくクロックを取らず、時刻は引数で受ける。
 **stage は増やしていない**——字幕と違って刈り取るキューが無く、
 失効は読み取り時に経過時間を引いて判定するからである。
+
+### 通知と倒れた場所
+
+`createNotificationView(factory, parent, options)` は時刻を `options.clock` から受け取り、通知の最大 3 件、5 秒の寿命、ホバー中の停止、イベントの変換を管理する。ホストは通知の期限を更新するため `update()` を呼ぶ。`options.createHoverElement` は `DomHoverElement` を返し、mouseenter と mouseleave だけを扱う。
+
+`createDeathMarkerView(factory, parent)` は距離と方角を描画する。両 view は root を `parent` に追加する。
 
 ### `domain/accessibility.ts` (all exports are internal (visible))
 
