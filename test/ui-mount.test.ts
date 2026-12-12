@@ -111,6 +111,17 @@ afterEach(async () => {
 })
 
 describe('UiMount', () => {
+  it('resolves auto and explicit scale at the mount boundary', async () => {
+    await Promise.all((['auto', 1.2] as const).map(async (preference) => {
+      const expected = preference === 'auto' ? 0.85 : 1.2
+      const host = document.createElement('main')
+      document.body.appendChild(host)
+      const runtime = makeUiMount({ root: host, uiScale: preference })
+      await Effect.runPromise(runtime.start)
+      expect(runtime.current()?.root.style.getPropertyValue('--ui-scale')).toBe(String(expected))
+      await Effect.runPromise(runtime.stop)
+    }))
+  })
   it('returns null for an absent indexed inventory target without scanning the list', () => {
     const target: InventoryInteractionTarget = { index: 0, kind: 'slot', region: 'hotbar' }
 

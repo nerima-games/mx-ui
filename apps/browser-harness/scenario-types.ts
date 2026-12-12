@@ -1,6 +1,7 @@
 import type { DomElement, DomElementFactory } from '../../src/application/dom-surface'
 import type { ColorVisionMode, MotionPreference } from '../../src/domain/accessibility'
 import type { Effect } from 'effect'
+import type { UiLanguage } from '../../src/domain/ui-language'
 
 export type ScreenId = string
 export type ScenarioId = string
@@ -12,6 +13,7 @@ export type TextScale = 100 | 150 | 200
 export type PlaybackSpeed = 0.25 | 0.5 | 1 | 2 | 4
 
 export type HarnessEnvironment = {
+  readonly lang?: UiLanguage
   readonly motion: MotionPreference
   readonly cvd: ColorVisionMode
   readonly width: number

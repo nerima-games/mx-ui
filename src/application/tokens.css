@@ -1,0 +1,64 @@
+:root {
+  --ui-ink: #0A0B0E;
+  --ui-bg: #12141A;
+  --ui-panel: #1C1F26;
+  --ui-panel-raised: #2A2F3A;
+  --ui-line: #3A404D;
+  --ui-line-strong: #4A5160;
+  --ui-scrim: rgba(8, 10, 14, 0.62);
+  --ui-text: #F2EFE6;
+  --ui-text-muted: #C9CDD4;
+  --ui-text-subtle: #A9AEB8;
+  --ui-accent: #6CC24A;
+  --ui-accent-text: #8FD16E;
+  --ui-warn: #F2A93B;
+  --ui-warn-text: #F6C77A;
+  --ui-danger: #FF6B5E;
+  --ui-danger-text: #FF8A80;
+  --ui-focus: #F2A93B;
+  --qa-bg: #0A1422;
+  --qa-panel: #0E1C2E;
+  --qa-line: #2A3A52;
+  --qa-accent: #5AA9FF;
+  --qa-text: #E6EDF7;
+  --qa-text-muted: #9FB3CC;
+  --ui-border: 2px;
+  --ui-radius: 0;
+  --ui-bevel-primary: inset 0 -5px 0 #3F8A2A, inset 0 2px 0 #9BE07A;
+  --ui-bevel-secondary: inset 0 -4px 0 #1A1D24, inset 0 2px 0 #4A5160;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-hit-min: 44px;
+  --ui-slot: 48px;
+  --ui-slot-hud: 56px;
+  --ui-scale: 1;
+}
+
+[data-screen-button] {
+  border: 2px solid var(--ui-ink);
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  background: var(--ui-panel-raised);
+  box-shadow: var(--ui-bevel-secondary);
+}
+[data-screen-button][data-variant="primary"] {
+  color: var(--ui-ink);
+  background: var(--ui-accent);
+  box-shadow: var(--ui-bevel-primary);
+}
+[data-screen-button][data-variant="danger"] {
+  color: var(--ui-danger-text);
+}
+[data-screen-button][data-variant="ghost"] {
+  background: transparent;
+  box-shadow: none;
+}
+[data-screen-button]:focus-visible {
+  outline: 3px solid var(--ui-focus);
+}
+

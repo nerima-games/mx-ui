@@ -28,7 +28,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
     // Fail on a collision instead of silently serving another app.
     port: harnessPort,
     strictPort: true,
-    fs: { allow: [here, sourceRoot, snapshotRoot] },
+    fs: { allow: [here, sourceRoot, snapshotRoot, fileURLToPath(new URL('../../assets/screen-fonts/', import.meta.url))] },
   },
   // No `build` target. This is a dev harness and there is nothing to publish:
   // `docs/testing.md` §4 3 is met by `apps/preview-screens/`, and a `dist/` here

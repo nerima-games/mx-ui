@@ -73,6 +73,7 @@ import {
   createMotionPreferenceController,
 } from './accessibility-dom.js'
 import { type MotionPreference, type UiScale, decodeUiScale } from '../domain/accessibility.js'
+import { REFERENCE_HEIGHT, REFERENCE_WIDTH, type UiScalePreference, applyUiScale, resolveUiScale } from './ui-scale.js'
 import type { SettingsSnapshot, SettingsViewModelFailure } from '../domain/settings-view-model.js'
 import { finishToastSubscriptionClose, finishUiMountCleanup } from './ui-mount-cleanup.js'
 import { initialMainMenuState, mainMenuViewModel } from '../domain/main-menu.js'
@@ -83,7 +84,6 @@ import type { SettingsViewInputFailure } from './settings-view.js'
 import { UiMountError } from './ui-mount-error.js'
 import type { UiQaSnapshot } from '../domain/ui-qa.js'
 import { applyUiLanguage } from './ui-localization.js'
-import { applyUiScale } from './ui-scale.js'
 import { createUiModuleInstance } from './ui-module-instance.js'
 import { uiModule } from '../stages/registration.js'
 
@@ -125,6 +125,7 @@ type ActiveUiMount = Readonly<{
 
 export type UiMountOptions = {
   readonly root: HTMLElement
+  readonly uiScale?: UiScalePreference
   readonly motion?: MotionPreference
   readonly initialLanguage?: UiLanguage
   readonly menuCallbacks?: MainMenuCallbacks
@@ -878,7 +879,11 @@ const configureBasePreferences = (
 ): Result.Result<Pick<ActiveUiMount, 'motionController' | 'colorVisionController'>, SettingsPreferenceFailure> =>
   Result.flatMap(configureMotionPreference(context, hud, crosshair), (motionController) =>
     Result.flatMap(configureColorVision(context), (colorVisionController) =>
-      Result.map(applySettingsScale(context.ownedRoot, context.session.settings.uiScale), () => ({
+      Result.map(applySettingsScale(context.ownedRoot, resolveUiScale(
+        context.options.uiScale ?? context.session.settings.uiScale,
+        context.ownedRoot.ownerDocument.defaultView?.innerWidth ?? REFERENCE_WIDTH,
+        context.ownedRoot.ownerDocument.defaultView?.innerHeight ?? REFERENCE_HEIGHT,
+      )), () => ({
         colorVisionController,
         motionController,
       })),

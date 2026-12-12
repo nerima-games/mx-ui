@@ -1,7 +1,7 @@
 import { Result } from 'effect'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { applyUiScale, UI_SCALE_PROPERTY } from '../src/application/ui-scale'
+import { applyUiScale, resolveUiScale, UI_SCALE_PROPERTY } from '../src/application/ui-scale'
 import { decodeUiScale } from '../src/domain/accessibility'
 
 const EXPECTED_UI_SCALE_MIN = 0.75
@@ -21,6 +21,15 @@ const makeStyle = () => {
 }
 
 describe('UI scale runtime projection', () => {
+  it('resolves automatic bounds and preserves explicit numeric settings', () => {
+    expect(resolveUiScale('auto', 640, 360)).toBe(0.85)
+    expect(resolveUiScale('auto', 1280, 720)).toBe(1)
+    expect(resolveUiScale('auto', 2560, 1440)).toBe(1.4)
+    fc.assert(fc.property(fc.double({ min: 0.75, max: 1.5, noNaN: true }), (value) => {
+      expect(resolveUiScale(value, 640, 360)).toBe(value)
+      expect(resolveUiScale(value, 2560, 1440)).toBe(value)
+    }))
+  })
   it('applies the inclusive settings bounds', () => {
     for (const scale of [EXPECTED_UI_SCALE_MIN, EXPECTED_UI_SCALE_MAX]) {
       const style = makeStyle()

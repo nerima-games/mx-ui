@@ -104,6 +104,17 @@ const NON_SURFACE_REASON =
   'This export is a model, schema, service, constant, utility, stage, or low-level DOM primitive rather than a standalone user-facing view surface.'
 
 const nonSurfaceExportNames: ReadonlyArray<string> = [
+  'REFERENCE_HEIGHT',
+  'REFERENCE_WIDTH',
+  'SCREEN_STRINGS',
+  'focusScreenDialog',
+  'pushScreenToast',
+  'resolveUiScale',
+  'setScreenIdentity',
+  'updateScreenProgress',
+  'updateScreenSegmented',
+  'updateScreenSlider',
+  'updateScreenToggle',
   'ACHIEVEMENT_TOAST_EVENT_SUBSCRIBER_CAPACITY',
   'ANVIL_OPERATION_TARGETS',
   'ANVIL_SLOT_IDS',
@@ -716,6 +727,32 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
 
 export const UI_SURFACE_LEDGER_ENTRIES: ReadonlyArray<UiSurfaceLedgerEntry> = [
   ...surfaceEntries,
+  ...[
+    'createKeyCap',
+    'createScreenButton',
+    'createScreenDialog',
+    'createScreenItemIcon',
+    'createScreenPanel',
+    'createScreenProgress',
+    'createScreenReason',
+    'createScreenSegmented',
+    'createScreenSlider',
+    'createScreenSlot',
+    'createScreenToast',
+    'createScreenToggle',
+    'createScreenTooltip',
+  ].map((surfaceId): UiSurfaceLedgerEntry => ({
+    surfaceId,
+    classification: 'visual',
+    scenarioIds: ['foundation/components'],
+    hasTimeInput: false,
+  })),
+  {
+    surfaceId: 'createScreenToastQueue',
+    classification: 'composite',
+    scenarioIds: ['foundation/components'],
+    hasTimeInput: false,
+  },
   ...nonSurfaceEntries,
 ]
 

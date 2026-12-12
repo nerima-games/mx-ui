@@ -1,0 +1,83 @@
+import type { DomElement, DomElementFactory, DomInteractiveElement } from '../application/dom-surface.js'
+
+export type ScreenSegmented = { readonly root: DomElement; readonly options: ReadonlyArray<DomInteractiveElement> }
+
+export const updateScreenSegmented = (segmented: ScreenSegmented, selected: number): void => {
+  segmented.options.forEach((option, index) => {
+    option.setAttribute('aria-checked', String(index === selected))
+    let tabIndex = '-1'
+    if (index === selected) { tabIndex = '0' }
+    option.setAttribute('tabindex', tabIndex)
+  })
+}
+
+const NEXT = 1
+const PREVIOUS = -1
+const NO_DIRECTION = 0
+const directionForKey = (key: string): number => {
+  if (key === 'ArrowRight' || key === 'ArrowDown') { return NEXT }
+  if (key === 'ArrowLeft' || key === 'ArrowUp') { return PREVIOUS }
+  return NO_DIRECTION
+}
+
+export const createScreenSegmented = (factory: DomElementFactory, { key, label, choices, selected }: { key: string; label: string; choices: ReadonlyArray<string>; selected: number }): ScreenSegmented => {
+  const root = factory.createElement('div')
+  root.setAttribute('role', 'radiogroup')
+  root.setAttribute('aria-label', label)
+  root.setAttribute('data-testid', `seg-${key}`)
+  const options = choices.map((choice) => {
+    const button = factory.createElement('button')
+    button.setAttribute('type', 'button')
+    button.setAttribute('role', 'radio')
+    button.textContent = choice
+    root.appendChild(button)
+    return button
+  })
+  const segmented = { options, root }
+  options.forEach((option, index) => {
+    option.addEventListener('click', () => updateScreenSegmented(segmented, index))
+    option.addEventListener('keydown', (event) => {
+      if (!(event instanceof KeyboardEvent)) { return }
+      const direction = directionForKey(event.key)
+      if (direction === NO_DIRECTION) { return }
+      event.preventDefault()
+      const next = (index + direction + options.length) % options.length
+      updateScreenSegmented(segmented, next)
+      options[next]?.focus()
+    })
+  })
+  updateScreenSegmented(segmented, selected)
+  return segmented
+}
+
+export type ScreenTooltip = { readonly root: DomElement; readonly dispose: () => void }
+
+const TOOLTIP_DELAY = 300
+const attachTooltip = (root: DomElement, target: DomInteractiveElement): (() => void) => {
+  const state: { timer: ReturnType<typeof setTimeout> | null; hovered: boolean; focused: boolean } = { focused: false, hovered: false, timer: null }
+  const show = (): void => { if (state.timer === null) { state.timer = setTimeout(() => { state.timer = null; root.removeAttribute('hidden') }, TOOLTIP_DELAY) } }
+  const hide = (): void => { if (state.timer !== null) { clearTimeout(state.timer) }; state.timer = null; root.setAttribute('hidden', '') }
+  const handlers = {
+    blur: (): void => { state.focused = false; if (!state.hovered) { hide() } },
+    focus: (): void => { state.focused = true; show() },
+    mouseenter: (): void => { state.hovered = true; show() },
+    mouseleave: (): void => { state.hovered = false; if (!state.focused) { hide() } },
+  }
+  Object.entries(handlers).forEach(([event, handler]) => target.addEventListener(event, handler))
+  return () => {
+    hide()
+    Object.entries(handlers).forEach(([event, handler]) => target.removeEventListener?.(event, handler))
+    target.removeAttribute('aria-describedby')
+  }
+}
+
+export const createScreenTooltip = (factory: DomElementFactory, target: DomInteractiveElement, { id, text }: { id: string; text: string }): ScreenTooltip => {
+  const root = factory.createElement('div')
+  root.setAttribute('id', id)
+  root.setAttribute('role', 'tooltip')
+  root.setAttribute('data-testid', 'tooltip')
+  root.setAttribute('hidden', '')
+  root.textContent = text
+  target.setAttribute('aria-describedby', id)
+  return { dispose: attachTooltip(root, target), root }
+}

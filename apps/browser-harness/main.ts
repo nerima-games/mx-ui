@@ -31,6 +31,7 @@ const READY_ATTRIBUTE = 'data-harness-ready'
 const IDENTITY_MATRIX = '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0'
 
 const environmentFrom = (state: HarnessUrlState): HarnessEnvironment => ({
+  lang: state.lang ?? 'en',
   motion: state.motion,
   cvd: state.cvd,
   width: state.width,
@@ -73,6 +74,10 @@ const addSvgFilter = (): SVGFEColorMatrixElement => {
 }
 
 const start = (): void => {
+  const fontStyles = document.createElement('link')
+  fontStyles.rel = 'stylesheet'
+  fontStyles.href = new URL('../../assets/screen-fonts/fonts.css', import.meta.url).href
+  document.head.append(fontStyles)
   const factory: DomElementFactory = document
   const { hash, pathname, search } = window.location
   const { state: initialState, issues: initialIssues } = parseHarnessUrl(search, SCENARIO_REGISTRY)
