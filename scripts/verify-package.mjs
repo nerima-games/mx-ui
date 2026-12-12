@@ -86,17 +86,21 @@ const capture = (
   return result.stdout;
 };
 
-// The root barrel is the TypeScript API. The font stylesheet is the only
-// explicit asset subpath; docs/public-api.md documents both entries.
 const exportEntries = Object.entries(manifest.exports ?? {});
 if (
-  exportEntries.length !== 2 ||
+  exportEntries.length !== 3 ||
   !Object.hasOwn(manifest.exports, ".") ||
-  !Object.hasOwn(manifest.exports, "./assets/game-font.css")
+  manifest.exports["./assets/game-font.css"] !== "./assets/game-font.css" ||
+  manifest.exports["./tokens.css"] !== "./src/application/tokens.css"
 ) {
   throw new Error(
-    "package.json#exports must declare the root entry '.' and font stylesheet './assets/game-font.css' (docs/public-api.md)",
+    "package.json#exports must declare the root entry '.', font stylesheet './assets/game-font.css', and './tokens.css'",
   );
+}
+for (const path of ["dist", "assets", "src/application/tokens.css"]) {
+  if (!Array.isArray(manifest.files) || !manifest.files.includes(path)) {
+    throw new Error(`package.json#files must include ${path}`);
+  }
 }
 
 const targetPaths = new Set();

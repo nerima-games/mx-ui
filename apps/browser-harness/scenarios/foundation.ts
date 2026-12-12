@@ -1,4 +1,5 @@
 import type { DomElement, DomElementFactory } from '../../../src/application/dom-surface'
+import { declarePalette } from '../../../src/application/palette-css'
 import { Schema } from 'effect'
 import { UiMessageTextSchema } from '../../../src/domain/ui-language'
 import { ScreenAssetSourceSchema, ScreenIdentifierSchema, ScreenIndexSchema, ScreenNumberSchema } from '../../../src/screens/values'
@@ -68,9 +69,12 @@ const addStatus = (factory: DomElementFactory, root: DomElement): void => {
 }
 
 const mountFoundation = ({ factory, host }: ScenarioContext): ScenarioMount => {
+  const root = mark(factory.createElement('div'), 'foundation')
   const panel = mark(createScreenPanel(factory, identifier('foundation')), 'foundation-panel')
+  declarePalette(root)
   const disposeTooltip = addControls(factory, panel)
-  host.appendChild(panel)
+  root.appendChild(panel)
+  host.appendChild(root)
   addInputs(factory, panel)
   addStatus(factory, panel)
   return {
