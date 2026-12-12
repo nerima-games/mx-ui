@@ -2,11 +2,11 @@
 
 ## UI QA observer
 
-Call `startUiQaObserver` at boot with the document root, a clock and a next-frame scheduler. Pass its `observer.read` to `createUiQaNamespace` and call `dispose` on pagehide. If MutationObserver is unavailable, the result includes a typed failure and DOM readings are empty.
+Call `startUiQaObserver` at boot with the document root, a clock and a next-frame scheduler. Pass its `observer.read` to `createUiQaNamespace` and call `dispose` on pagehide.
 
-Screen timings use the clock value when an element with `data-screen` first appears. `readyMs` is null until the first next-frame callback, then holds the clock value from that callback. The clock origin is supplied by the host; `performance.now()` uses the navigation time origin. Removing and reinserting an element creates another timing entry.
+Screen timings use the clock value when an element with `data-screen` first appears without `hidden` on itself or an ancestor. `readyMs` is null until the first next-frame callback, then holds the clock value from that callback. The clock origin is supplied by the host; `performance.now()` uses the navigation time origin. Removing and reinserting an element or showing it again after it was hidden creates another timing entry.
 
-`registerOverlaySource` reads sources in registration order, with each source ordered from bottom to top. `registerOnboardingSource` and `registerGoalSource` provide the current values; without a source onboarding is incomplete and the goal is null. Each registration returns an unregister function.
+`registerOverlaySource` reads sources in registration order, with each source ordered from bottom to top. `registerOnboardingSource` and `registerGoalSource` provide the current values; without a source onboarding is incomplete and the goal is null. The goal is the one-based stage of the current goal, or null when there is no goal. Each registration returns an unregister function.
 
 ## Screen foundation
 

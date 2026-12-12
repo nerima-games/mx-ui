@@ -1,5 +1,10 @@
 import { Effect, Schema } from 'effect'
-import { type QaNamespace, QaNamespaceNameSchema, type QaOperation, QaOperationNameSchema } from '@nerima-games/mc-kernel'
+import {
+  type QaNamespace,
+  QaNamespaceNameSchema,
+  type QaOperation,
+  QaOperationNameSchema,
+} from '@nerima-games/mc-kernel'
 import {
   type UiQaGoalStage, UiQaGoalStageSchema,
   type UiQaMilliseconds,
@@ -12,13 +17,28 @@ import {
   uiQaStateFromSnapshot,
 } from '../domain/ui-qa.js'
 
-export const UI_QA_NAMESPACE_NAME: Schema.Schema.Type<typeof QaNamespaceNameSchema> = Schema.decodeUnknownSync(QaNamespaceNameSchema)('ui')
-export const UI_QA_STATE_OPERATION_NAME: Schema.Schema.Type<typeof QaOperationNameSchema> = Schema.decodeUnknownSync(QaOperationNameSchema)('state')
-export type UiQaStateOperation = QaOperation<typeof UiQaStateInputSchema, typeof UiQaStateSchema, Schema.SchemaError | UiQaSnapshotFailure>
+export const UI_QA_NAMESPACE_NAME: Schema.Schema.Type<typeof QaNamespaceNameSchema> =
+  Schema.decodeUnknownSync(QaNamespaceNameSchema)('ui')
+export const UI_QA_STATE_OPERATION_NAME: Schema.Schema.Type<typeof QaOperationNameSchema> =
+  Schema.decodeUnknownSync(QaOperationNameSchema)('state')
+
+export type UiQaStateOperation = QaOperation<
+  typeof UiQaStateInputSchema,
+  typeof UiQaStateSchema,
+  Schema.SchemaError | UiQaSnapshotFailure
+>
+
 type UiQaSnapshotFailure = Readonly<{ readonly _tag: 'InvalidUiQaSnapshot'; readonly field: string }>
 
-const decodeStrict = <CodecType extends Schema.Codec<unknown>>(schema: CodecType, input: unknown): Effect.Effect<CodecType['Type'], Schema.SchemaError, CodecType['DecodingServices']> => Schema.decodeUnknownEffect(schema, { onExcessProperty: 'error' })(input)
-const projectUiQaSnapshot = (snapshot: unknown): Effect.Effect<UiQaState, Schema.SchemaError | UiQaSnapshotFailure> => {
+const decodeStrict = <CodecType extends Schema.Codec<unknown>>(
+  schema: CodecType,
+  input: unknown,
+): Effect.Effect<CodecType['Type'], Schema.SchemaError, CodecType['DecodingServices']> =>
+  Schema.decodeUnknownEffect(schema, { onExcessProperty: 'error' })(input)
+
+const projectUiQaSnapshot = (
+  snapshot: unknown,
+): Effect.Effect<UiQaState, Schema.SchemaError | UiQaSnapshotFailure> => {
   const projection = uiQaStateFromSnapshot(snapshot)
   if ('failure' in projection) {
     return Effect.fail({ _tag: 'InvalidUiQaSnapshot', field: projection.failure.field })
@@ -59,7 +79,6 @@ export type UiQaObserverOptions = Readonly<{
 }>
 export type UiQaObserverStart = Readonly<{
   observer: UiQaObserver
-  failure: Readonly<{ readonly _tag: 'MutationObserverUnavailable' }> | null
 }>
 
 const emptyOnboarding: UiQaOnboarding = { inventory: false, look: false, mine: false, move: false, pause: false }
@@ -68,7 +87,7 @@ const emptyReadings: UiQaReadings = {
   overlayStack: () => [], toasts: () => [], visibleText: () => [],
 }
 
-const TEXT_NODE = 4
+const SHOW_TEXT = 4
 const ELEMENT_NODE = 1
 const TOAST_PREFIX = 'toast-'
 
@@ -89,7 +108,7 @@ const isVisible = (parent: Element, root: Document | HTMLElement, document: Docu
 
 const visibleText = (root: Document | HTMLElement, document: Document): ReadonlyArray<UiQaText> => {
   const result: Array<UiQaText> = []
-  const walker = document.createTreeWalker(root, TEXT_NODE)
+  const walker = document.createTreeWalker(root, SHOW_TEXT)
   while (walker.nextNode()) {
     const node = walker.currentNode
     const parent = node.parentElement
@@ -132,7 +151,7 @@ const createSources = () => {
 const focusedTestId = (root: Document | HTMLElement, document: Document): UiQaText | null => {
   const active = document.activeElement
   if (!active || !root.contains(active)) { return null }
-  const id = active.getAttribute("data-testid")
+  const id = active.getAttribute('data-testid')
   if (id === null) { return null }
   return text(id)
 }
@@ -156,8 +175,8 @@ const createTracking = ({ clock, nextFrame }: UiQaObserverOptions) => {
   const activeToasts = new Map<Element, UiQaToast>()
   let disposed = false
   const add = (element: Element): void => {
-    const screen = element.getAttribute("data-screen")
-    if (screen && !activeScreens.has(element)) {
+    const screen = element.getAttribute('data-screen')
+    if (screen && !element.closest('[hidden]') && !activeScreens.has(element)) {
       const entry: UiQaTiming = { firstPaintMs: clock(), readyMs: null, screen: text(screen) }
       activeScreens.set(element, entry)
       timings.push(entry)
@@ -168,15 +187,15 @@ const createTracking = ({ clock, nextFrame }: UiQaObserverOptions) => {
         }
       })
     }
-    const id = element.getAttribute("data-testid")
+    const id = element.getAttribute('data-testid')
     if (id?.startsWith(TOAST_PREFIX) && !activeToasts.has(element)) {
       activeToasts.set(element, { kind: text(id.slice(TOAST_PREFIX.length)), shownAtMs: clock() })
     }
   }
   const remove = (element: Element): void => { activeScreens.delete(element); activeToasts.delete(element) }
   const attribute = (element: Element): void => {
-    if (!element.hasAttribute("data-screen")) { activeScreens.delete(element) }
-    if (!element.getAttribute("data-testid")?.startsWith(TOAST_PREFIX)) { activeToasts.delete(element) }
+    if (!element.hasAttribute('data-screen') || element.closest('[hidden]')) { activeScreens.delete(element) }
+    if (!element.getAttribute('data-testid')?.startsWith(TOAST_PREFIX)) { activeToasts.delete(element) }
     add(element)
   }
   return {
@@ -189,23 +208,25 @@ const createTracking = ({ clock, nextFrame }: UiQaObserverOptions) => {
   }
 }
 
-const createMutationHandler = (tracking: ReturnType<typeof createTracking>) => (records: ReadonlyArray<MutationRecord>): void => {
+const createMutationHandler = (root: Document | HTMLElement, tracking: ReturnType<typeof createTracking>) => (records: ReadonlyArray<MutationRecord>): void => {
+  const add = (element: Element): void => { if (root.contains(element)) { tracking.add(element) } }
+  const remove = (element: Element): void => { if (!root.contains(element)) { tracking.remove(element) } }
   for (const record of records) {
-    if (record.type === "attributes") {
-      withElement(record.target, tracking.attribute)
+    if (record.type === 'attributes') {
+      if (root.contains(record.target)) { visit(record.target, tracking.attribute) }
     } else {
-      record.removedNodes.forEach((node) => visit(node, tracking.remove))
-      record.addedNodes.forEach((node) => visit(node, tracking.add))
+      record.removedNodes.forEach((node) => visit(node, remove))
+      record.addedNodes.forEach((node) => visit(node, add))
     }
   }
 }
 
 const startTracking = (root: Document | HTMLElement, mutationObserver: MutationObserver, tracking: ReturnType<typeof createTracking>): void => {
-  mutationObserver.observe(root, { attributeFilter: ["data-screen", "data-testid"], attributes: true, childList: true, subtree: true })
+  mutationObserver.observe(root, { attributeFilter: ['data-screen', 'data-testid', 'hidden'], attributes: true, childList: true, subtree: true })
   if (root.nodeType === ELEMENT_NODE) {
     visit(root, tracking.add)
   } else {
-    root.querySelectorAll("[data-screen], [data-testid^=toast-]").forEach(tracking.add)
+    root.querySelectorAll('[data-screen], [data-testid^=toast-]').forEach(tracking.add)
   }
 }
 
@@ -215,21 +236,19 @@ const documentFor = (root: Document | HTMLElement): Document => {
 }
 
 const observerResult = ({ mutationObserver, read, tracking, sources }: Readonly<{
-  mutationObserver: MutationObserver | null
+  mutationObserver: MutationObserver
   read: UiQaReadings
   tracking: ReturnType<typeof createTracking>
   sources: ReturnType<typeof createSources>
-}>): UiQaObserverStart => {
-  const observer: UiQaObserver = {
-    dispose: () => { tracking.dispose(); mutationObserver?.disconnect() },
+}>): UiQaObserverStart => ({
+  observer: {
+    dispose: () => { tracking.dispose(); mutationObserver.disconnect() },
     read,
     registerGoalSource: sources.registerGoalSource,
     registerOnboardingSource: sources.registerOnboardingSource,
     registerOverlaySource: sources.registerOverlaySource,
-  }
-  if (!mutationObserver) { return { failure: { _tag: 'MutationObserverUnavailable' }, observer } }
-  return { failure: null, observer }
-}
+  },
+})
 
 const activateObserver = ({ root, document, tracking, sources }: Readonly<{
   root: Document | HTMLElement
@@ -237,14 +256,17 @@ const activateObserver = ({ root, document, tracking, sources }: Readonly<{
   tracking: ReturnType<typeof createTracking>
   sources: ReturnType<typeof createSources>
 }>): UiQaObserverStart => {
-  const MutationObserverType = document.defaultView?.MutationObserver
-  let mutationObserver: MutationObserver | null = null
-  let read: UiQaReadings = { ...emptyReadings, ...sources }
-  if (MutationObserverType) {
-    mutationObserver = new MutationObserverType(createMutationHandler(tracking))
-    read = { ...read, focusedTestId: () => focusedTestId(root, document), lastScreenTimings: tracking.lastScreenTimings, toasts: tracking.toasts, visibleText: () => visibleText(root, document) }
-    startTracking(root, mutationObserver, tracking)
+  const mutationObserver = new MutationObserver(createMutationHandler(root, tracking))
+  const read: UiQaReadings = {
+    focusedTestId: () => focusedTestId(root, document),
+    goal: sources.goal,
+    lastScreenTimings: tracking.lastScreenTimings,
+    onboarding: sources.onboarding,
+    overlayStack: sources.overlayStack,
+    toasts: tracking.toasts,
+    visibleText: () => visibleText(root, document),
   }
+  startTracking(root, mutationObserver, tracking)
   return observerResult({ mutationObserver, read, sources, tracking })
 }
 
