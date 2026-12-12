@@ -9,6 +9,7 @@ import {
   DeltaTimeSecs,
   DimensionIdSchema,
 } from '@nerima-games/mc-kernel'
+import { type Brand, Result, Schema } from 'effect'
 import {
   type DebugOverlayModel,
   FaultCountSchema,
@@ -16,12 +17,27 @@ import {
   GpuTimeMillisecondsSchema,
   LoadedChunkCountSchema,
 } from './debug-overlay.js'
-import { Result, Schema } from 'effect'
 
 const literals = Schema.Literals
 const nullOr = Schema.NullOr
 const record = Schema.Record
 const struct = Schema.Struct
+const MIN_GOAL_STAGE = 1
+
+export type UiQaText = string & Brand.Brand<'UiQaText'>
+export type UiQaMilliseconds = number & Brand.Brand<'UiQaMilliseconds'>
+export type UiQaGoalStage = number & Brand.Brand<'UiQaGoalStage'>
+export type UiQaOverlayTag = 'inventory' | 'creativeInventory' | 'container' | 'chat' | 'playerList' | 'sleeping' | 'death' | 'dimensionTravel' | 'ending' | 'disconnected' | 'pause' | 'settings' | 'howToPlay'
+export type UiQaOnboarding = Readonly<{ look: boolean; move: boolean; mine: boolean; inventory: boolean; pause: boolean }>
+export type UiQaTiming = Readonly<{ screen: UiQaText; firstPaintMs: UiQaMilliseconds; readyMs: UiQaMilliseconds | null }>
+export type UiQaToast = Readonly<{ kind: UiQaText; shownAtMs: UiQaMilliseconds }>
+export const UiQaTextSchema: Schema.Codec<UiQaText, string> = Schema.String.pipe(Schema.brand('UiQaText'))
+export const UiQaMillisecondsSchema: Schema.Codec<UiQaMilliseconds, number> = Schema.Finite.pipe(Schema.brand('UiQaMilliseconds'))
+export const UiQaGoalStageSchema: Schema.Codec<UiQaGoalStage, number> = Schema.Int.check(Schema.isGreaterThanOrEqualTo(MIN_GOAL_STAGE)).pipe(Schema.brand('UiQaGoalStage'))
+export const UiQaOverlayTagSchema: Schema.Codec<UiQaOverlayTag, UiQaOverlayTag> = literals(['inventory', 'creativeInventory', 'container', 'chat', 'playerList', 'sleeping', 'death', 'dimensionTravel', 'ending', 'disconnected', 'pause', 'settings', 'howToPlay'])
+export const UiQaOnboardingSchema: Schema.Codec<UiQaOnboarding, unknown> = struct({ inventory: Schema.Boolean, look: Schema.Boolean, mine: Schema.Boolean, move: Schema.Boolean, pause: Schema.Boolean })
+export const UiQaTimingSchema: Schema.Codec<UiQaTiming, unknown> = struct({ firstPaintMs: UiQaMillisecondsSchema, readyMs: nullOr(UiQaMillisecondsSchema), screen: UiQaTextSchema })
+export const UiQaToastSchema: Schema.Codec<UiQaToast, unknown> = struct({ kind: UiQaTextSchema, shownAtMs: UiQaMillisecondsSchema })
 
 const MaybeBooleanSchema: Schema.Codec<boolean | null, unknown> = nullOr(Schema.Boolean)
 const MaybeGpuTimeMillisecondsSchema: Schema.Codec<
