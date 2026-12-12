@@ -539,6 +539,20 @@ type SurfaceAccessibilityContract = {
 }
 
 const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibilityContract>> = {
+  createKeyCap: { marker: 'foundation-keycap', anchors: [] },
+  createScreenButton: { marker: 'foundation-button', anchors: [{ role: 'button', name: 'Play', root: true, implicitRole: true }] },
+  createScreenDialog: { marker: 'foundation-dialog', anchors: [{ role: 'button', name: 'Cancel' }] },
+  createScreenItemIcon: { marker: 'foundation-icon', anchors: [] },
+  createScreenPanel: { marker: 'foundation-panel', anchors: [{ role: 'button', name: 'Play' }] },
+  createScreenProgress: { marker: 'foundation-progress', anchors: [{ role: 'progressbar', name: 'Loading world', root: true }] },
+  createScreenReason: { marker: 'foundation-reason', anchors: [] },
+  createScreenSegmented: { marker: 'foundation-segmented', anchors: [] },
+  createScreenSlider: { marker: 'foundation-slider', anchors: [{ role: 'slider', name: 'Volume' }] },
+  createScreenSlot: { marker: 'foundation-slot', anchors: [{ role: 'button', name: 'Hotbar slot 1', root: true, implicitRole: true }] },
+  createScreenToast: { marker: 'foundation-toast', anchors: [{ role: 'status', root: true }] },
+  createScreenToastQueue: { marker: 'foundation-toast-queue', anchors: [{ role: 'status' }] },
+  createScreenToggle: { marker: 'foundation-toggle', anchors: [{ role: 'switch', name: 'Music', root: true }] },
+  createScreenTooltip: { marker: 'foundation-tooltip', anchors: [] },
   createAchievementToastView: {
     marker: 'achievement-toast',
     anchors: [{ role: 'status', root: true }],
@@ -685,7 +699,7 @@ const browserAccessibilityAudit = (
   ignoredMarkers: ReadonlyArray<string>,
 ): Array<string> => {
   const validRoles = new Set([
-    'alert', 'button', 'checkbox', 'combobox', 'dialog', 'group', 'img', 'list', 'listitem', 'main', 'navigation',
+    'alert', 'alertdialog', 'button', 'checkbox', 'combobox', 'dialog', 'group', 'img', 'list', 'listitem', 'main', 'navigation',
     'log', 'menu', 'menuitem', 'note', 'option', 'progressbar', 'radio', 'radiogroup', 'region', 'slider',
     'searchbox', 'status', 'switch', 'tab', 'tabpanel', 'textbox',
     'tooltip',

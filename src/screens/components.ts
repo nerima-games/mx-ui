@@ -1,16 +1,18 @@
 import type { DomElement, DomElementFactory, DomInputElement, DomInteractiveElement } from '../application/dom-surface.js'
+import type { ScreenAssetSource, ScreenIdentifier, ScreenIndex, ScreenNumber } from './values.js'
 import { type SlotElement, createSlotElement } from '../application/slot-element.js'
+import type { UiMessageText } from '../domain/ui-language.js'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost'
 export type ScreenButton = { readonly root: DomInteractiveElement }
 export type ScreenToggle = { readonly root: DomInteractiveElement; checked: boolean }
 export type ScreenSlider = { readonly root: DomElement; readonly input: DomInputElement; readonly value: DomElement }
 export type ScreenProgress = { readonly root: DomElement; readonly steps: DomElement }
-export type ScreenProgressStep = { readonly label: string; readonly stateLabel: string; readonly state: 'waiting' | 'active' | 'complete' | 'failed' }
+export type ScreenProgressStep = { readonly label: UiMessageText; readonly stateLabel: UiMessageText; readonly state: 'waiting' | 'active' | 'complete' | 'failed' }
 export type ScreenToastQueue = { readonly root: DomElement; readonly items: Array<DomElement> }
 export type ScreenDialog = { readonly root: DomElement; readonly safeButton: DomInteractiveElement }
 
-export const createScreenButton = (factory: DomElementFactory, { screen, name, text, variant }: { screen: string; name: string; text: string; variant: ButtonVariant }): ScreenButton => {
+export const createScreenButton = (factory: DomElementFactory, { screen, name, text, variant }: { screen: ScreenIdentifier; name: ScreenIdentifier; text: UiMessageText; variant: ButtonVariant }): ScreenButton => {
   const root = factory.createElement('button')
   root.setAttribute('type', 'button')
   root.setAttribute('data-testid', `btn-${screen}-${name}`)
@@ -22,14 +24,14 @@ export const createScreenButton = (factory: DomElementFactory, { screen, name, t
   return { root }
 }
 
-export const createKeyCap = (factory: DomElementFactory, key: string): DomElement => {
+export const createKeyCap = (factory: DomElementFactory, key: UiMessageText): DomElement => {
   const root = factory.createElement('span')
   root.setAttribute('aria-hidden', 'true')
   root.textContent = key
   return root
 }
 
-export const createScreenPanel = (factory: DomElementFactory, screen: string, labelId?: string): DomElement => {
+export const createScreenPanel = (factory: DomElementFactory, screen: ScreenIdentifier, labelId?: ScreenIdentifier): DomElement => {
   const root = factory.createElement('section')
   root.setAttribute('data-testid', `panel-${screen}`)
   root.style.setProperty('border', '2px solid var(--ui-ink)')
@@ -41,7 +43,7 @@ export const createScreenPanel = (factory: DomElementFactory, screen: string, la
   return root
 }
 
-export const createScreenSlot = (factory: DomElementFactory, { region, index, hud }: { region: string; index: number; hud: boolean }): SlotElement => {
+export const createScreenSlot = (factory: DomElementFactory, { region, index, hud }: { region: ScreenIdentifier; index: ScreenIndex; hud: boolean }): SlotElement => {
   const slot = createSlotElement(factory, index)
   slot.root.setAttribute('data-testid', `slot-${region}-${index}`)
   let size = '48px'
@@ -52,7 +54,7 @@ export const createScreenSlot = (factory: DomElementFactory, { region, index, hu
 }
 
 const ITEM_ICON_SIZE = 16
-export const createScreenItemIcon = (factory: DomElementFactory, source: string, scale: number): DomElement => {
+export const createScreenItemIcon = (factory: DomElementFactory, source: ScreenAssetSource, scale: ScreenNumber): DomElement => {
   const root = factory.createElement('img')
   root.setAttribute('src', source)
   root.setAttribute('alt', '')
@@ -73,7 +75,7 @@ const styleToggle = (root: DomInteractiveElement): void => {
   root.style.setProperty('height', '32px')
 }
 
-export const createScreenToggle = (factory: DomElementFactory, { key, label, checked }: { key: string; label: string; checked: boolean }): ScreenToggle => {
+export const createScreenToggle = (factory: DomElementFactory, { key, label, checked }: { key: ScreenIdentifier; label: UiMessageText; checked: boolean }): ScreenToggle => {
   const root = factory.createElement('button')
   root.setAttribute('type', 'button')
   root.setAttribute('role', 'switch')
@@ -86,7 +88,7 @@ export const createScreenToggle = (factory: DomElementFactory, { key, label, che
   return toggle
 }
 
-export const updateScreenSlider = (slider: ScreenSlider, value: number): void => {
+export const updateScreenSlider = (slider: ScreenSlider, value: ScreenNumber): void => {
   slider.input.value = String(value)
   slider.value.textContent = String(value)
 }
@@ -110,7 +112,7 @@ const createSliderParts = (factory: DomElementFactory, id: string, label: string
   return { input, root, value: output }
 }
 
-export const createScreenSlider = (factory: DomElementFactory, { key, label, min, max, value }: { key: string; label: string; min: number; max: number; value: number }): ScreenSlider => {
+export const createScreenSlider = (factory: DomElementFactory, { key, label, min, max, value }: { key: ScreenIdentifier; label: UiMessageText; min: ScreenNumber; max: ScreenNumber; value: ScreenNumber }): ScreenSlider => {
   const id = `slider-${key}`
   const slider = createSliderParts(factory, id, label)
   configureSliderInput(slider.input, id, { max, min })
@@ -119,7 +121,7 @@ export const createScreenSlider = (factory: DomElementFactory, { key, label, min
   return slider
 }
 
-export const updateScreenProgress = (progress: ScreenProgress, now: number): void => {
+export const updateScreenProgress = (progress: ScreenProgress, now: ScreenNumber): void => {
   progress.root.setAttribute('aria-valuenow', String(now))
 }
 
@@ -140,7 +142,7 @@ const populateProgress = (factory: DomElementFactory, steps: DomElement, entries
   }
 }
 
-export const createScreenProgress = (factory: DomElementFactory, { screen, label, now, entries = [] }: { screen: string; label: string; now: number; entries?: ReadonlyArray<ScreenProgressStep> }): ScreenProgress => {
+export const createScreenProgress = (factory: DomElementFactory, { screen, label, now, entries = [] }: { screen: ScreenIdentifier; label: UiMessageText; now: ScreenNumber; entries?: ReadonlyArray<ScreenProgressStep> }): ScreenProgress => {
   const root = factory.createElement('div')
   const steps = factory.createElement('ol')
   configureProgress(root, screen, label)
@@ -151,7 +153,7 @@ export const createScreenProgress = (factory: DomElementFactory, { screen, label
   return progress
 }
 
-export const createScreenToast = (factory: DomElementFactory, { kind, text, failure }: { kind: string; text: string; failure: boolean }): DomElement => {
+export const createScreenToast = (factory: DomElementFactory, { kind, text, failure }: { kind: ScreenIdentifier; text: UiMessageText; failure: boolean }): DomElement => {
   const root = factory.createElement('div')
   root.setAttribute('role', 'status')
   if (failure) { root.setAttribute('role', 'alert') }
@@ -176,7 +178,7 @@ export const pushScreenToast = (queue: ScreenToastQueue, toast: DomElement): voi
   queue.items.forEach((item) => queue.root.appendChild(item))
 }
 
-export const createScreenReason = (factory: DomElementFactory, target: DomElement, { id, text }: { id: string; text: string }): DomElement => {
+export const createScreenReason = (factory: DomElementFactory, target: DomElement, { id, text }: { id: ScreenIdentifier; text: UiMessageText }): DomElement => {
   const root = factory.createElement('span')
   root.setAttribute('id', id)
   root.textContent = text
@@ -184,7 +186,7 @@ export const createScreenReason = (factory: DomElementFactory, target: DomElemen
   return root
 }
 
-export const createScreenDialog = (factory: DomElementFactory, safeButton: DomInteractiveElement, { name, labelId }: { name: string; labelId: string }): ScreenDialog => {
+export const createScreenDialog = (factory: DomElementFactory, safeButton: DomInteractiveElement, { name, labelId }: { name: ScreenIdentifier; labelId: ScreenIdentifier }): ScreenDialog => {
   const root = factory.createElement('section')
   root.setAttribute('role', 'alertdialog')
   root.setAttribute('aria-labelledby', labelId)

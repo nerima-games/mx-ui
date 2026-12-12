@@ -1,8 +1,11 @@
-import { Result } from 'effect'
+import { Result, Schema } from 'effect'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { applyUiScale, resolveUiScale, UI_SCALE_PROPERTY } from '../src/application/ui-scale'
 import { decodeUiScale } from '../src/domain/accessibility'
+import { ScreenNumberSchema } from '../src/screens/values'
+
+const screenNumber = Schema.decodeUnknownSync(ScreenNumberSchema)
 
 const EXPECTED_UI_SCALE_MIN = 0.75
 const EXPECTED_UI_SCALE_MAX = 1.5
@@ -22,12 +25,15 @@ const makeStyle = () => {
 
 describe('UI scale runtime projection', () => {
   it('resolves automatic bounds and preserves explicit numeric settings', () => {
-    expect(resolveUiScale('auto', 640, 360)).toBe(0.85)
-    expect(resolveUiScale('auto', 1280, 720)).toBe(1)
-    expect(resolveUiScale('auto', 2560, 1440)).toBe(1.4)
+    expect(resolveUiScale('auto', screenNumber(640), screenNumber(360))).toBe(0.85)
+    expect(resolveUiScale('auto', screenNumber(1280), screenNumber(720))).toBe(1)
+    expect(resolveUiScale('auto', screenNumber(2560), screenNumber(1440))).toBe(1.4)
+    for (const value of [NaN, Infinity, -Infinity]) {
+      expect(resolveUiScale(value, screenNumber(640), screenNumber(360))).toBe(value)
+    }
     fc.assert(fc.property(fc.double({ min: 0.75, max: 1.5, noNaN: true }), (value) => {
-      expect(resolveUiScale(value, 640, 360)).toBe(value)
-      expect(resolveUiScale(value, 2560, 1440)).toBe(value)
+      expect(resolveUiScale(value, screenNumber(640), screenNumber(360))).toBe(value)
+      expect(resolveUiScale(value, screenNumber(2560), screenNumber(1440))).toBe(value)
     }))
   })
   it('applies the inclusive settings bounds', () => {

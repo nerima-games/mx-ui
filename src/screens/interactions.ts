@@ -1,8 +1,11 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from '../application/dom-surface.js'
+import { type ScreenIdentifier, type ScreenIndex, ScreenIndexSchema } from './values.js'
+import { Schema } from 'effect'
+import type { UiMessageText } from '../domain/ui-language.js'
 
 export type ScreenSegmented = { readonly root: DomElement; readonly options: ReadonlyArray<DomInteractiveElement> }
 
-export const updateScreenSegmented = (segmented: ScreenSegmented, selected: number): void => {
+export const updateScreenSegmented = (segmented: ScreenSegmented, selected: ScreenIndex): void => {
   segmented.options.forEach((option, index) => {
     option.setAttribute('aria-checked', String(index === selected))
     let tabIndex = '-1'
@@ -14,13 +17,14 @@ export const updateScreenSegmented = (segmented: ScreenSegmented, selected: numb
 const NEXT = 1
 const PREVIOUS = -1
 const NO_DIRECTION = 0
+const screenIndex = Schema.decodeUnknownSync(ScreenIndexSchema)
 const directionForKey = (key: string): number => {
   if (key === 'ArrowRight' || key === 'ArrowDown') { return NEXT }
   if (key === 'ArrowLeft' || key === 'ArrowUp') { return PREVIOUS }
   return NO_DIRECTION
 }
 
-export const createScreenSegmented = (factory: DomElementFactory, { key, label, choices, selected }: { key: string; label: string; choices: ReadonlyArray<string>; selected: number }): ScreenSegmented => {
+export const createScreenSegmented = (factory: DomElementFactory, { key, label, choices, selected }: { key: ScreenIdentifier; label: UiMessageText; choices: ReadonlyArray<UiMessageText>; selected: ScreenIndex }): ScreenSegmented => {
   const root = factory.createElement('div')
   root.setAttribute('role', 'radiogroup')
   root.setAttribute('aria-label', label)
@@ -35,14 +39,14 @@ export const createScreenSegmented = (factory: DomElementFactory, { key, label, 
   })
   const segmented = { options, root }
   options.forEach((option, index) => {
-    option.addEventListener('click', () => updateScreenSegmented(segmented, index))
+    option.addEventListener('click', () => updateScreenSegmented(segmented, screenIndex(index)))
     option.addEventListener('keydown', (event) => {
       if (!(event instanceof KeyboardEvent)) { return }
       const direction = directionForKey(event.key)
       if (direction === NO_DIRECTION) { return }
       event.preventDefault()
       const next = (index + direction + options.length) % options.length
-      updateScreenSegmented(segmented, next)
+      updateScreenSegmented(segmented, screenIndex(next))
       options[next]?.focus()
     })
   })
@@ -71,7 +75,7 @@ const attachTooltip = (root: DomElement, target: DomInteractiveElement): (() => 
   }
 }
 
-export const createScreenTooltip = (factory: DomElementFactory, target: DomInteractiveElement, { id, text }: { id: string; text: string }): ScreenTooltip => {
+export const createScreenTooltip = (factory: DomElementFactory, target: DomInteractiveElement, { id, text }: { id: ScreenIdentifier; text: UiMessageText }): ScreenTooltip => {
   const root = factory.createElement('div')
   root.setAttribute('id', id)
   root.setAttribute('role', 'tooltip')

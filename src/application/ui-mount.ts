@@ -80,6 +80,7 @@ import { initialMainMenuState, mainMenuViewModel } from '../domain/main-menu.js'
 import type { AchievementToast } from '../domain/achievement-toast.js'
 import { type CrosshairViewModel } from '../domain/crosshair.js'
 import type { FocusTarget } from '@nerima-games/mc-render'
+import { ScreenNumberSchema } from '../screens/values.js'
 import type { SettingsViewInputFailure } from './settings-view.js'
 import { UiMountError } from './ui-mount-error.js'
 import type { UiQaSnapshot } from '../domain/ui-qa.js'
@@ -872,6 +873,8 @@ const createInitialInventoryView = (context: BaseViewsContext): InventoryView =>
   return inventory
 }
 
+const screenNumber = Schema.decodeUnknownSync(ScreenNumberSchema)
+
 const configureBasePreferences = (
   context: BaseViewsContext,
   hud: HudView,
@@ -881,8 +884,8 @@ const configureBasePreferences = (
     Result.flatMap(configureColorVision(context), (colorVisionController) =>
       Result.map(applySettingsScale(context.ownedRoot, resolveUiScale(
         context.options.uiScale ?? context.session.settings.uiScale,
-        context.ownedRoot.ownerDocument.defaultView?.innerWidth ?? REFERENCE_WIDTH,
-        context.ownedRoot.ownerDocument.defaultView?.innerHeight ?? REFERENCE_HEIGHT,
+        screenNumber(context.ownedRoot.ownerDocument.defaultView?.innerWidth ?? REFERENCE_WIDTH),
+        screenNumber(context.ownedRoot.ownerDocument.defaultView?.innerHeight ?? REFERENCE_HEIGHT),
       )), () => ({
         colorVisionController,
         motionController,

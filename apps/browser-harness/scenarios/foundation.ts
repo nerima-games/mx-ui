@@ -1,4 +1,7 @@
 import type { DomElement, DomElementFactory } from '../../../src/application/dom-surface'
+import { Schema } from 'effect'
+import { UiMessageTextSchema } from '../../../src/domain/ui-language'
+import { ScreenAssetSourceSchema, ScreenIdentifierSchema, ScreenIndexSchema, ScreenNumberSchema } from '../../../src/screens/values'
 import {
   createKeyCap,
   createScreenButton,
@@ -18,41 +21,54 @@ import { createScreenSegmented, createScreenTooltip } from '../../../src/screens
 import type { ScenarioContext, ScenarioDefinition, ScenarioMount } from '../scenario-types'
 
 const icon = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="16" height="16"%3E%3Crect width="16" height="16" fill="%23427939"/%3E%3C/svg%3E'
+const identifier = Schema.decodeUnknownSync(ScreenIdentifierSchema)
+const message = Schema.decodeUnknownSync(UiMessageTextSchema)
+const asset = Schema.decodeUnknownSync(ScreenAssetSourceSchema)
+const indexValue = Schema.decodeUnknownSync(ScreenIndexSchema)
+const numberValue = Schema.decodeUnknownSync(ScreenNumberSchema)
+
+const mark = (root: DomElement, name: string): DomElement => {
+  root.setAttribute('data-mx-ui', name)
+  return root
+}
 
 const addControls = (factory: DomElementFactory, root: DomElement): (() => void) => {
-  const button = createScreenButton(factory, { name: 'play', screen: 'foundation', text: 'Play', variant: 'primary' })
-  const tooltip = createScreenTooltip(factory, button.root, { id: 'foundation-tooltip', text: 'Start playing' })
-  root.appendChild(button.root)
-  root.appendChild(createKeyCap(factory, 'Enter'))
-  root.appendChild(createScreenReason(factory, root, { id: 'foundation-reason', text: 'Choose a world first' }))
-  root.appendChild(tooltip.root)
+  const button = createScreenButton(factory, { name: identifier('play'), screen: identifier('foundation'), text: message('Play'), variant: 'primary' })
+  const tooltip = createScreenTooltip(factory, button.root, { id: identifier('foundation-tooltip'), text: message('Start playing') })
+  button.root.setAttribute('aria-label', 'Play')
+  root.appendChild(mark(button.root, 'foundation-button'))
+  root.appendChild(mark(createKeyCap(factory, message('Enter')), 'foundation-keycap'))
+  root.appendChild(mark(createScreenReason(factory, root, { id: identifier('foundation-reason'), text: message('Choose a world first') }), 'foundation-reason'))
+  root.appendChild(mark(tooltip.root, 'foundation-tooltip'))
   tooltip.root.removeAttribute('hidden')
   return tooltip.dispose
 }
 
 const addInputs = (factory: DomElementFactory, root: DomElement): void => {
-  root.appendChild(createScreenSlot(factory, { hud: true, index: 0, region: 'hotbar' }).root)
-  root.appendChild(createScreenItemIcon(factory, icon, 3))
-  root.appendChild(createScreenToggle(factory, { checked: true, key: 'music', label: 'Music' }).root)
-  root.appendChild(createScreenSlider(factory, { key: 'volume', label: 'Volume', max: 100, min: 0, value: 50 }).root)
-  root.appendChild(createScreenSegmented(factory, { choices: ['Easy', 'Normal', 'Hard'], key: 'difficulty', label: 'Difficulty', selected: 1 }).root)
+  const slot = createScreenSlot(factory, { hud: true, index: indexValue(0), region: identifier('hotbar') })
+  slot.root.setAttribute('aria-label', 'Hotbar slot 1')
+  root.appendChild(mark(slot.root, 'foundation-slot'))
+  root.appendChild(mark(createScreenItemIcon(factory, asset(icon), numberValue(3)), 'foundation-icon'))
+  root.appendChild(mark(createScreenToggle(factory, { checked: true, key: identifier('music'), label: message('Music') }).root, 'foundation-toggle'))
+  root.appendChild(mark(createScreenSlider(factory, { key: identifier('volume'), label: message('Volume'), max: numberValue(100), min: numberValue(0), value: numberValue(50) }).root, 'foundation-slider'))
+  root.appendChild(mark(createScreenSegmented(factory, { choices: ['Easy', 'Normal', 'Hard'].map((choice) => message(choice)), key: identifier('difficulty'), label: message('Difficulty'), selected: indexValue(1) }).root, 'foundation-segmented'))
 }
 
 const addStatus = (factory: DomElementFactory, root: DomElement): void => {
-  const progress = createScreenProgress(factory, { entries: [{ label: 'World', state: 'active', stateLabel: 'Loading' }], label: 'Loading world', now: 50, screen: 'foundation' })
+  const progress = createScreenProgress(factory, { entries: [{ label: message('World'), state: 'active', stateLabel: message('Loading') }], label: message('Loading world'), now: numberValue(50), screen: identifier('foundation') })
   const queue = createScreenToastQueue(factory)
-  const safe = createScreenButton(factory, { name: 'cancel', screen: 'foundation', text: 'Cancel', variant: 'secondary' })
-  const dialog = createScreenDialog(factory, safe.root, { labelId: 'foundation-dialog-title', name: 'confirm' })
+  const safe = createScreenButton(factory, { name: identifier('cancel'), screen: identifier('foundation'), text: message('Cancel'), variant: 'secondary' })
+  const dialog = createScreenDialog(factory, safe.root, { labelId: identifier('foundation-dialog-title'), name: identifier('confirm') })
   const title = factory.createElement('h2')
   title.setAttribute('id', 'foundation-dialog-title')
   title.textContent = 'Leave world?'
   dialog.root.appendChild(title)
-  pushScreenToast(queue, createScreenToast(factory, { failure: false, kind: 'saved', text: 'World saved' }))
-  ;[progress.root, queue.root, dialog.root].forEach((element) => root.appendChild(element))
+  pushScreenToast(queue, mark(createScreenToast(factory, { failure: false, kind: identifier('saved'), text: message('World saved') }), 'foundation-toast'))
+  ;[mark(progress.root, 'foundation-progress'), mark(queue.root, 'foundation-toast-queue'), mark(dialog.root, 'foundation-dialog')].forEach((element) => root.appendChild(element))
 }
 
 const mountFoundation = ({ factory, host }: ScenarioContext): ScenarioMount => {
-  const panel = createScreenPanel(factory, 'foundation')
+  const panel = mark(createScreenPanel(factory, identifier('foundation')), 'foundation-panel')
   const disposeTooltip = addControls(factory, panel)
   host.appendChild(panel)
   addInputs(factory, panel)
