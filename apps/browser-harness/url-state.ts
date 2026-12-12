@@ -41,6 +41,72 @@ export type ParsedHarnessUrl = {
   readonly issues: ReadonlyArray<UrlIssue>
 }
 
+const SCREEN_STATES: Readonly<Record<string, ReadonlyArray<string>>> = {
+  S01: ['firstRun', 'returning', 'returningNeedsRecovery', 'lockedElsewhere'],
+  S02: ['default'],
+  S03: ['default', 'showDelete'],
+  S04: ['default'],
+  S05: ['default'],
+  S06: ['mining', 'combat', 'dusk'],
+  S07: ['default', 'multiplayer', 'relockFailed'],
+  S08: ['default'],
+  S09: ['default'],
+  S10: ['default'],
+  S11: ['zombie', 'fall', 'drown', 'starve', 'lava'],
+  S12: ['pause', 'title'],
+  S13: ['default', 'saveFails'],
+  S14: ['failed', 'retrying', 'recovered'],
+  S15: ['idle', 'connecting', 'failed'],
+  S16: ['default'],
+  S17: ['chest', 'ender', 'shulker'],
+  S18: ['sleeping', 'blocked', 'waiting'],
+  S19: ['typing', 'playerList', 'unstable', 'disconnected'],
+  S20: ['log', 'stone', 'repeater', 'comparator', 'wheat', 'endFrame'],
+  S21: ['default'],
+  S22: ['default'],
+  S23: ['default'],
+  S24: ['default'],
+  S25: ['portalWait', 'travelNether', 'travelEnd', 'travelOverworld'],
+  S26: ['default'],
+  S27: ['default'],
+  S28: ['default', 'system'],
+  S29: ['default'],
+  S30: ['webgl', 'storage', 'crash', 'outdated', 'updated', 'framed'],
+  S31: ['hopper', 'hopperPowered', 'dispenser', 'dispenserPowered'],
+  S32: ['map', 'compass', 'clock', 'spyglass'],
+  S33: [
+    'wrongTool',
+    'longMining',
+    'bow',
+    'shield',
+    'shieldDisabled',
+    'riding',
+    'hungerNoSprint',
+    'absorption',
+    'damageDirection',
+    'fishing',
+  ],
+  S34: ['lure', 'love', 'cooldown', 'baby', 'shear'],
+}
+
+const SCREEN_PATHS: Readonly<Record<string, Readonly<{ screen: string; scenario: string }>>> = {
+  '/S01/default': { screen: 'main-menu', scenario: 'default' },
+  '/S07/default': { screen: 'pause', scenario: 'paused' },
+  '/S08/default': { screen: 'inventory', scenario: 'default' },
+}
+
+const pathSelection = (pathname: string, registry: ReadonlyArray<ScenarioDefinition>): Pick<HarnessUrlState, 'screen' | 'scenario'> | undefined => {
+  const mapped = SCREEN_PATHS[pathname]
+  if (mapped !== undefined) { return mapped }
+  const match = /^\/(?<screen>S\d{2})\/(?<scenario>[A-Za-z][A-Za-z0-9]*)$/u.exec(pathname)
+  const screen = match?.groups?.['screen']
+  const scenario = match?.groups?.['scenario']
+  if (screen === undefined || scenario === undefined) { return undefined }
+  if (!SCREEN_STATES[screen]?.includes(scenario)) { return undefined }
+  if (registry.some((entry) => entry.screen === screen && entry.id === scenario)) { return { screen, scenario } }
+  return undefined
+}
+
 const KNOWN_KEYS = new Set([
   'screen',
   'scenario',
@@ -174,12 +240,26 @@ const parseScenarioSelection = (
   return { screen, scenario }
 }
 
+const applyPathSelection = ({ params, pathname, registry, issues }: { params: URLSearchParams; pathname: string; registry: ReadonlyArray<ScenarioDefinition>; issues: UrlIssue[] }): void => {
+  if (pathname !== '/' && pathname !== '/index.html') {
+    const selected = pathSelection(pathname, registry)
+    if (selected === undefined) {
+      issues.push({ field: 'path', message: `Unknown screen path "${pathname}".` })
+    } else {
+      params.set('screen', selected.screen)
+      params.set('scenario', selected.scenario)
+    }
+  }
+}
+
 export const parseHarnessUrl = (
   search: string,
   registry: ReadonlyArray<ScenarioDefinition>,
+  pathname = '/',
 ): ParsedHarnessUrl => {
   const params = new URLSearchParams(search)
   const issues: UrlIssue[] = []
+  applyPathSelection({ issues, params, pathname, registry })
   const { screen, scenario } = parseScenarioSelection(params, registry, issues)
 
   const lang = parseEnum(params, 'lang', 'en', ['en', 'ja'], issues)

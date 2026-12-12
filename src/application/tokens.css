@@ -63,3 +63,20 @@
   outline-offset: 2px;
 }
 
+[data-screen-columns] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (width < 960px) {
+  :is([data-testid^="panel-"], [data-testid^="dialog-"]) {
+    box-sizing: border-box;
+    width: calc(100% - 32px);
+    margin-inline: 16px;
+  }
+
+  [data-screen-columns] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

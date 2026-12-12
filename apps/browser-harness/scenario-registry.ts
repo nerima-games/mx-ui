@@ -15,7 +15,12 @@ import { END_HUD_INSPECTOR_SCENARIOS } from './end-hud-inspector'
 import type { ScenarioDefinition, ScreenId, ScenarioId } from './scenario-types'
 
 export const SCENARIO_REGISTRY: ReadonlyArray<ScenarioDefinition> = [
-  ...DEFAULT_SCREEN_SCENARIOS,
+  ...DEFAULT_SCREEN_SCENARIOS.map((scenario) => {
+    if (scenario.screen === 'main-menu' && scenario.id === 'default') {
+      return { ...scenario, title: `${scenario.title} (/S01/default compatibility alias)` }
+    }
+    return scenario
+  }),
   ...FOUNDATION_SCENARIOS,
   ...LANE_A_SCENARIOS,
   ...LANE_B_SCENARIOS,
