@@ -76,5 +76,17 @@ describe('notification view', () => {
     const slots = fakeElement(view.root).children
     expect(slots.filter((slot) => !slot.attributes.has('hidden')).map((slot) => slot.children[0]?.textContent)).toEqual(['four', 'two', 'three'])
     expect(slots.map((slot) => slot.style.properties.get('order'))).toEqual(['-4', '-2', '-3'])
+    view.push({ kind: 'saved', text: message('five') })
+    expect(slots.map((slot) => slot.children[0]?.textContent)).toEqual(['four', 'five', 'three'])
+  })
+  it('opens the screenshot when its button is activated', () => {
+    const factory = fakeDocument()
+    let opened = 0
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    view.push({ kind: 'screenshot', text: message('Screenshot saved'), open: () => { opened += 1 } })
+    const button = fakeElement(view.root).children[0]?.children[1]
+    expect(button?.attributes.has('hidden')).toBe(false)
+    button?.dispatch('click')
+    expect(opened).toBe(1)
   })
 })

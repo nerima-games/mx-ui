@@ -14,6 +14,7 @@ import {
   type DebugOverlaySnapshot,
 } from '../src/domain/debug-overlay'
 import { createDebugOverlayView } from '../src/application/debug-overlay-view'
+import { applyValidatedUiLanguage } from '../src/application/ui-localization'
 import { UiMessageTextSchema } from '../src/domain/ui-language'
 import { ScreenIdentifierSchema, ScreenNumberSchema } from '../src/screens/values'
 import { fakeDocument, fakeElement, writeNames, type FakeElement } from './fake-dom'
@@ -70,6 +71,7 @@ describe('createDebugOverlayView', () => {
     const view = createDebugOverlayView(factory, factory.createElement('main'))
     const text = Schema.decodeUnknownSync(UiMessageTextSchema)
     const number = Schema.decodeUnknownSync(ScreenNumberSchema)
+    view.renderTarget({ name: text('Log'), id: Schema.decodeUnknownSync(ScreenIdentifierSchema)('oak_log'), details: [text('axis: y')] })
     view.render(populatedModel)
     view.renderTarget({ name: text('Log'), id: Schema.decodeUnknownSync(ScreenIdentifierSchema)('oak_log'), details: [text('axis: y')] })
     view.renderTelemetry({ version: text('v1'), build: text('release'), session: text('playing'), world: number(1), overlay: text('none'), pointer: text('locked'), input: text('keyboard'), p99: number(20), targetFps: number(60), light: text('15'), difficulty: text('normal'), chunks: text('1'), entities: text('2'), heap: text('100 MB'), renderer: text('WebGL'), display: text('1280x720'), save: text('dirty 1'), stages: [{ name: text('fast'), milliseconds: number(1), overBudget: false }, { name: text('slow'), milliseconds: number(9), overBudget: true }] })
@@ -127,6 +129,8 @@ describe('createDebugOverlayView', () => {
     )
 
     expect(root.children[1]?.textContent).toContain('F3+G Chunk boundaries')
+    applyValidatedUiLanguage({ querySelectorAll: () => [root.children[1]] }, 'ja')
+    expect(root.children[1]?.textContent).toContain('F3+G チャンク境界')
     view.render(populatedModel)
 
     expect(debugText(root)).toContain('FPS: 0')

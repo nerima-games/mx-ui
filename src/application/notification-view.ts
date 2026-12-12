@@ -89,8 +89,10 @@ const push = (queue: Queue, notification: Notification): void => {
   update(queue)
   const now = queue.options.clock()
   if (!cooldownAllows(queue, notification, now)) { return }
-  const slot = queue.slots.find((item) => !item.active) ?? [...queue.slots].sort((left, right) => left.sequence - right.sequence)[ZERO]
-  if (!slot) { return }
+  const slot = queue.slots.find((item) => !item.active) ?? queue.slots.reduce((oldest, item) => {
+    if (item.sequence < oldest.sequence) { return item }
+    return oldest
+  })
   queue.sequence += ONE
   fillSlot(queue, slot, notification)
   showRoot(queue.root)
