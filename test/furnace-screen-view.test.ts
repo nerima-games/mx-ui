@@ -1,16 +1,27 @@
 import { describe, expect, it } from 'vitest'
+import { Result, Schema } from 'effect'
 import { createFurnaceScreen } from '../src/application/furnace-screen-view'
 import { furnaceViewModel } from '../src/domain/furnace-view-model'
+import { FurnaceFuelItemsSchema, FurnaceSecondsSchema } from '../src/domain/furnace-screen-model'
 import { emptyInventorySnapshot, inventoryViewModel } from '../src/domain/inventory-view-model'
 import { fakeDocument, fakeElement } from './fake-dom'
 
 describe('furnace screen', () => {
+  it('accepts nonnegative finite cooking seconds and rejects invalid input', () => {
+    const decode = Schema.decodeUnknownResult(FurnaceSecondsSchema)
+    for (const value of [0, 0.25, 10]) {
+      expect(Result.isSuccess(decode(value))).toBe(true)
+    }
+    for (const value of [-0.01, Infinity, NaN, '1']) {
+      expect(Result.isFailure(decode(value))).toBe(true)
+    }
+  })
   it('renders the host supplied fuel and time values including zero and fractions', () => {
     const factory = fakeDocument()
     const view = createFurnaceScreen(factory, factory.createElement('main'))
     const model = {
       furnace: furnaceViewModel({ input: undefined, fuel: undefined, output: undefined, cookProgress: 0.6, burnProgress: 0.35 }),
-      inventory: inventoryViewModel(emptyInventorySnapshot), fuelItemsRemaining: 1.5, cookingSecondsRemaining: 4.25,
+      inventory: inventoryViewModel(emptyInventorySnapshot), fuelItemsRemaining: Schema.decodeUnknownSync(FurnaceFuelItemsSchema)(1.5), cookingSecondsRemaining: Schema.decodeUnknownSync(FurnaceSecondsSchema)(4.25),
     }
     view.render(model)
     const root = fakeElement(view.root)
@@ -19,8 +30,18 @@ describe('furnace screen', () => {
     expect(meter?.attributes.get('aria-valuenow')).toBe('35')
     expect(root.find('data-mx-ui', 'furnace-fuel-items')?.textContent).toContain('1.5')
     expect(root.find('data-mx-ui', 'furnace-time-remaining')?.textContent).toContain('4.25')
-    view.render({ ...model, fuelItemsRemaining: 0, cookingSecondsRemaining: 0 })
+    view.render({ ...model, fuelItemsRemaining: Schema.decodeUnknownSync(FurnaceFuelItemsSchema)(0), cookingSecondsRemaining: Schema.decodeUnknownSync(FurnaceSecondsSchema)(0) })
     expect(root.find('data-mx-ui', 'furnace-fuel-items')?.textContent).toContain('0')
     expect(root.find('data-mx-ui', 'furnace-time-remaining')?.textContent).toContain('0')
+  })
+
+  it('forwards inventory actions and leaves readings unchanged for an invalid furnace', () => {
+    const factory = fakeDocument()
+    const view = createFurnaceScreen(factory, factory.createElement('main'), { inventory: {} })
+    const furnace = furnaceViewModel({ input: undefined, fuel: undefined, output: undefined, cookProgress: 0, burnProgress: 0 })
+    const invalid = { ...furnace }
+    expect(Reflect.set(invalid, 'slots', null)).toBe(true)
+    view.render({ furnace: invalid, inventory: inventoryViewModel(emptyInventorySnapshot), fuelItemsRemaining: Schema.decodeUnknownSync(FurnaceFuelItemsSchema)(1), cookingSecondsRemaining: Schema.decodeUnknownSync(FurnaceSecondsSchema)(2) })
+    expect(fakeElement(view.root).find('data-mx-ui', 'furnace-time-remaining')?.textContent).toBe('')
   })
 })

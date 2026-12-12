@@ -1,3 +1,4 @@
+import { type Brand, Schema } from 'effect'
 import {
   type CreativeInventoryItem,
   type CreativeInventoryViewModel,
@@ -7,6 +8,11 @@ import {
 } from './creative-inventory-view-model.js'
 import type { ItemDisplayNameResolver } from './item-display-name.js'
 import type { SlotView } from './hud-view-model.js'
+
+export type CreativeHotbarIndex = number & Brand.Brand<'CreativeHotbarIndex'>
+export const CreativeHotbarIndexSchema: Schema.Codec<CreativeHotbarIndex, number> = Schema.Int.check(
+  Schema.isBetween({ maximum: 8, minimum: 0 }),
+).pipe(Schema.brand('CreativeHotbarIndex'))
 
 export const CREATIVE_SCREEN_TABS = ['building', 'colored', 'natural', 'functional', 'redstone', 'tools', 'food', 'all'] as const
 export type CreativeScreenTab = (typeof CREATIVE_SCREEN_TABS)[number]

@@ -1,17 +1,21 @@
+import { type Brand, Schema } from 'effect'
 import { type ChestStorageSnapshot, type ChestStorageViewModel, chestStorageViewModel } from './chest-storage-view-model.js'
 import type { ItemDisplayNameOptions } from './item-display-name.js'
 import type { UiLanguage } from './ui-language.js'
+
+export type ChestStorageMachineDetail = string & Brand.Brand<'ChestStorageMachineDetail'>
+export const ChestStorageMachineDetailSchema: Schema.Codec<ChestStorageMachineDetail, string> = Schema.String.pipe(Schema.brand('ChestStorageMachineDetail'))
 
 export type ChestStorageMachineKind = 'hopper' | 'dispenser'
 export type ChestStorageMachineSnapshot = Omit<ChestStorageSnapshot, 'chestSlotCount'> & Readonly<{
   kind: ChestStorageMachineKind
   powered: boolean
-  detail: Readonly<Record<UiLanguage, string>>
+  detail: Readonly<Record<UiLanguage, ChestStorageMachineDetail>>
 }>
 export type ChestStorageMachineViewModel = Readonly<{
   kind: ChestStorageMachineKind
   powered: boolean
-  detail: Readonly<Record<UiLanguage, string>>
+  detail: Readonly<Record<UiLanguage, ChestStorageMachineDetail>>
   storage: ChestStorageViewModel
 }>
 

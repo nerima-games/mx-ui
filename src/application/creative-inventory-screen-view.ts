@@ -1,4 +1,4 @@
-import { CREATIVE_SCREEN_TABS, type CreativeInventoryScreenModel, type CreativeScreenTab, creativeInventoryScreenModel } from '../domain/creative-inventory-screen-model.js'
+import { CREATIVE_SCREEN_TABS, type CreativeHotbarIndex, CreativeHotbarIndexSchema, type CreativeInventoryScreenModel, type CreativeScreenTab, creativeInventoryScreenModel } from '../domain/creative-inventory-screen-model.js'
 import { type CreativeInventoryViewOptions, createCreativeInventoryView } from './creative-inventory-view.js'
 import { CreativeSearchQuerySchema, type CreativeTakeItemOperation } from '../domain/creative-inventory-view-model.js'
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
@@ -14,14 +14,14 @@ import { textCell } from './dom-write.js'
 
 export type CreativeInventoryDragSource =
   | Readonly<{ kind: 'catalog'; operation: CreativeTakeItemOperation }>
-  | Readonly<{ index: number; kind: 'hotbar' }>
+  | Readonly<{ index: CreativeHotbarIndex; kind: 'hotbar' }>
 
 export type CreativeInventoryScreenActions = Readonly<{
   onTake?: (operation: CreativeTakeItemOperation) => void
   onTakeStack?: (operation: CreativeTakeItemOperation) => void
-  onHotbarActivate?: (index: number) => void
+  onHotbarActivate?: (index: CreativeHotbarIndex) => void
   onDiscard?: (source: CreativeInventoryDragSource | null) => void
-  onDropToHotbar?: (source: CreativeInventoryDragSource, index: number) => void
+  onDropToHotbar?: (source: CreativeInventoryDragSource, index: CreativeHotbarIndex) => void
   onTabChange?: (tab: CreativeScreenTab) => void
 }>
 
@@ -155,7 +155,7 @@ const createCatalog = (context: ScreenContext): ReturnType<typeof createCreative
 }
 
 
-const connectHotbarSlot = (state: ScreenState, slot: SlotElement, index: number): void => {
+const connectHotbarSlot = (state: ScreenState, slot: SlotElement, index: CreativeHotbarIndex): void => {
   slot.root.setAttribute('draggable', 'true')
   slot.root.addEventListener('click', () => state.actions?.onHotbarActivate?.(index))
   slot.root.addEventListener('dragstart', () => { state.dragged = { index, kind: 'hotbar' } })
@@ -180,7 +180,7 @@ const createHotbar = (context: ScreenContext): ReadonlyArray<SlotElement> => {
   return Array.from({ length: HOTBAR_COUNT }, (_unused, index) => {
     const slot = createSlotElement(context.factory, index)
     hotbar.appendChild(slot.root)
-    connectHotbarSlot(context.state, slot, index)
+    connectHotbarSlot(context.state, slot, Schema.decodeUnknownSync(CreativeHotbarIndexSchema)(index))
     return slot
   })
 }
@@ -248,21 +248,19 @@ const createParts = (context: ScreenContext): ScreenParts => {
   return { catalog, slots, tabs }
 }
 
-const bindRender = (context: ScreenContext, parts: ScreenParts): void => {
-  context.state.render = (model) => {
-    context.state.current = model
-    for (const { button, tab } of parts.tabs) {
-      button.setAttribute('aria-selected', String(tab === model.tab))
-      button.setAttribute('aria-pressed', String(tab === model.tab))
-    }
-    parts.catalog.render(model.catalog)
-    if (model.tab === 'all') {
-      parts.catalog.setCategoryHighlight('all')
-    } else {
-      parts.catalog.setCategoryHighlight()
-    }
-    renderHotbar(context, parts.slots, model)
+const renderScreen = (context: ScreenContext, parts: ScreenParts, model: CreativeInventoryScreenModel): void => {
+  context.state.current = model
+  for (const { button, tab } of parts.tabs) {
+    button.setAttribute('aria-selected', String(tab === model.tab))
+    button.setAttribute('aria-pressed', String(tab === model.tab))
   }
+  parts.catalog.render(model.catalog)
+  if (model.tab === 'all') {
+    parts.catalog.setCategoryHighlight('all')
+  } else {
+    parts.catalog.setCategoryHighlight()
+  }
+  renderHotbar(context, parts.slots, model)
 }
 
 export const createCreativeInventoryScreenView = (
@@ -272,10 +270,11 @@ export const createCreativeInventoryScreenView = (
 ): CreativeInventoryScreenView => {
   const [actions, options] = viewOptions
   const root = createRoot(factory, parent)
-  const state: ScreenState = { actions, current: creativeInventoryScreenModel(CreativeSearchQuerySchema.make('')), dragged: null, options, render: (model) => { state.current = model } }
+  const renders: Array<ScreenState['render']> = []
+  const state: ScreenState = { actions, current: creativeInventoryScreenModel(CreativeSearchQuerySchema.make('')), dragged: null, options, render: (model) => renders.forEach((render) => render(model)) }
   const context: ScreenContext = { factory, root, state }
   const parts = createParts(context)
-  bindRender(context, parts)
+  renders.push((model) => renderScreen(context, parts, model))
   state.render(state.current)
   return { render: (model) => state.render(model), root }
 }

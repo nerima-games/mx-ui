@@ -16,4 +16,19 @@ describe('storage containers', () => {
     expect(root.find('data-mx-ui', 'storage-description')?.textContent).not.toBe('')
     expect(root.find('data-region', 'chest')?.findAll('data-mx-ui', 'slot').filter((slot) => !slot.attributes.has('hidden'))).toHaveLength(27)
   })
+
+  it('wires container actions and returns storage validation failures', () => {
+    const factory = fakeDocument()
+    const calls: string[] = []
+    const view = createChestStorageContainerView(factory, factory.createElement('main'), {
+      onSort: () => calls.push('sort'), onDepositMatching: () => calls.push('deposit'), onTakeAll: () => calls.push('takeAll'),
+    })
+    const root = fakeElement(view.root)
+    for (const button of root.children.filter((child) => child.tagName === 'button')) {
+      button.dispatch('click')
+    }
+    expect(calls).toEqual(['sort', 'deposit', 'takeAll'])
+    const storage = chestStorageViewModel({ chest: [], chestSlotCount: 27, playerInventory: [], cursor: undefined, selectedSlot: undefined })
+    expect(Result.isFailure(view.render({ kind: 'chest', storage }, { focusedSlot: { region: 'chest', slot: 99 }, status: '' }))).toBe(true)
+  })
 })

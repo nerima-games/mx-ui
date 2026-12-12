@@ -52,6 +52,25 @@ const expectStatusAndCloseButton = (root: FakeElement): void => {
 }
 
 describe('createChestStorageView', () => {
+  it('rejects a chest value that changes while validation reads it', () => {
+    const factory = fakeDocument()
+    const view = createChestStorageView(factory, factory.createElement('main'))
+    const valid = chestStorageViewModel({ chest: [], chestSlotCount: 27, playerInventory: [], cursor: undefined, selectedSlot: undefined })
+    let reads = 0
+    const changing = { ...valid }
+    Object.defineProperty(changing, 'chest', { get: () => { reads += 1; return reads === 1 ? valid.chest : null } })
+    expect(view.render(changing)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'chest' }))
+  })
+
+  it('keeps a dispenser slot reachable when player inventory has focus', () => {
+    const factory = fakeDocument()
+    const view = createChestStorageView(factory, factory.createElement('main'))
+    const model = chestStorageViewModel({ chest: [], chestSlotCount: 9, playerInventory: [], cursor: undefined, selectedSlot: undefined })
+    expect(view.render(model, { focusedSlot: { region: 'player', slot: 9 }, status: '' })).toBe(Result.void)
+    const first = fakeElement(view.root).find('data-interaction-region', 'chest')
+    expect(first?.attributes.get('tabindex')).toBe('0')
+  })
+
   it('renders all slots of a large chest and accepts its last slot', () => {
     const factory = fakeDocument()
     const view = createChestStorageView(factory, factory.createElement('main'))

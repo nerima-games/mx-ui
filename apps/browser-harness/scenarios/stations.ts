@@ -18,7 +18,7 @@ import { emptyInventorySnapshot, inventoryViewModel } from '../../../src/domain/
 import { createTradeView } from '../../../src/application/trade-view'
 import { anvilViewModel, type AnvilSnapshot, type AnvilSlotSnapshot } from '../../../src/domain/anvil-view-model'
 import { brewingViewModel } from '../../../src/domain/brewing-view-model'
-import { chestStorageMachineViewModel, type ChestStorageMachineKind } from '../../../src/domain/chest-storage-machine-view-model'
+import { ChestStorageMachineDetailSchema, chestStorageMachineViewModel, type ChestStorageMachineKind } from '../../../src/domain/chest-storage-machine-view-model'
 import {
   CHEST_STORAGE_SLOT_COUNT,
   LARGE_CHEST_STORAGE_SLOT_COUNT,
@@ -32,6 +32,7 @@ import {
   type EnchantingTableSnapshot,
 } from '../../../src/domain/enchanting-table-view-model'
 import { furnaceViewModel, type FurnaceSnapshot, type FurnaceSlotSnapshot } from '../../../src/domain/furnace-view-model'
+import { FurnaceFuelItemsSchema, FurnaceSecondsSchema } from '../../../src/domain/furnace-screen-model'
 import { decodeTradeSnapshot, type TradeSnapshot } from '../../../src/domain/trade-snapshot'
 import { tradeViewModel } from '../../../src/domain/trade-view-model'
 import type { ScenarioContext, ScenarioDefinition, ScenarioMount } from '../scenario-types'
@@ -614,7 +615,9 @@ const mountStorageMachine = (context: ScenarioContext, kind: ChestStorageMachine
   const view = createChestStorageMachineView(context.factory, context.host)
   const model = chestStorageMachineViewModel({
     ...chestSnapshot([chestStack('minecraft:stone', 16)]), kind, powered,
-    detail: kind === 'hopper' ? { ja: '下のかまど', en: 'the furnace below' } : { ja: '矢', en: 'Arrow' },
+    detail: kind === 'hopper'
+      ? { ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('下のかまど'), en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('the furnace below') }
+      : { ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('矢'), en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('Arrow') },
   }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
   view.render(model)
   const { root } = view
@@ -782,8 +785,8 @@ const WORK_SCREEN_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
     const model = {
       furnace: furnaceViewModel({ ...EMPTY_FURNACE, input: furnaceSlot('minecraft:raw_iron', 4), fuel: furnaceSlot('minecraft:coal', 2), cookProgress: 0.6, burnProgress: 0.35 }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS),
       inventory: inventoryViewModel(emptyInventorySnapshot, HARNESS_ITEM_DISPLAY_NAME_OPTIONS),
-      fuelItemsRemaining: 2.8,
-      cookingSecondsRemaining: 4,
+      fuelItemsRemaining: Schema.decodeUnknownSync(FurnaceFuelItemsSchema)(2.8),
+      cookingSecondsRemaining: Schema.decodeUnknownSync(FurnaceSecondsSchema)(4),
     }
     view.render(model)
     return { root: view.root, setTime: noTime, dispose: () => { view.root.textContent = '' }, viewModel: () => model }

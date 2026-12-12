@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
+import { Schema } from 'effect'
 import { createChestStorageMachineView } from '../src/application/chest-storage-machine-view'
 import { moveFocusTarget } from '../src/application/inventory-navigation'
-import { chestStorageMachineViewModel } from '../src/domain/chest-storage-machine-view-model'
+import { ChestStorageMachineDetailSchema, chestStorageMachineViewModel } from '../src/domain/chest-storage-machine-view-model'
 
 describe('dispenser navigation', () => {
   it('moves within three columns and stops at each edge', () => {
@@ -11,7 +12,7 @@ describe('dispenser navigation', () => {
     const view = createChestStorageMachineView(document, parent)
     view.render(chestStorageMachineViewModel({
       chest: [], playerInventory: [], cursor: undefined, selectedSlot: undefined,
-      kind: 'dispenser', powered: false, detail: { en: '', ja: '' },
+      kind: 'dispenser', powered: false, detail: { en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)(''), ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('') },
     }))
     const slots = parent.querySelectorAll<HTMLElement>('[data-focus-group="dispenser-slots"]:not([hidden])')
     expect(slots).toHaveLength(9)

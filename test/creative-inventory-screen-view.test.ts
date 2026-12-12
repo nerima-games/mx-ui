@@ -1,12 +1,22 @@
 import { ITEM_TYPES } from '@nerima-games/mc-kernel'
 import { describe, expect, it } from 'vitest'
 import { createCreativeInventoryScreenView } from '../src/application/creative-inventory-screen-view'
-import { CREATIVE_SCREEN_TABS, creativeInventoryScreenModel, creativeScreenItemTab } from '../src/domain/creative-inventory-screen-model'
+import { CREATIVE_SCREEN_TABS, CreativeHotbarIndexSchema, creativeInventoryScreenModel, creativeScreenItemTab } from '../src/domain/creative-inventory-screen-model'
 import { CreativeSearchQuerySchema, creativeItemCategoryOf } from '../src/domain/creative-inventory-view-model'
-import { Result } from 'effect'
+import { Result, Schema } from 'effect'
 import { fakeDocument, fakeElement } from './fake-dom'
+import { slotView } from '../src/domain/hud-view-model'
 
 describe('creative screen categories', () => {
+  it('decodes only the nine hotbar indices', () => {
+    const decode = Schema.decodeUnknownResult(CreativeHotbarIndexSchema)
+    for (const value of [0, 8]) {
+      expect(Result.isSuccess(decode(value))).toBe(true)
+    }
+    for (const value of [-1, 9, 0.5, '0']) {
+      expect(Result.isFailure(decode(value))).toBe(true)
+    }
+  })
   it.each([
     ['stone', 'building'], ['sapling', 'natural'], ['apple', 'food'], ['redstone_dust', 'redstone'],
     ['stone_pickaxe', 'tools'], ['stone_sword', 'tools'], ['stick', 'functional'],
@@ -63,5 +73,55 @@ describe('creative screen categories', () => {
     const expected = creativeInventoryScreenModel(CreativeSearchQuerySchema.make(''), 'colored').catalog.items
     expect(shown.length).toBeGreaterThan(0)
     expect(shown.map((item) => item.attributes.get('data-item-id')).sort()).toEqual(expected.map((item) => item.itemId).sort())
+  })
+
+  it('preserves the hotbar while searching and forwards catalog and hotbar actions', () => {
+    const factory = fakeDocument()
+    const taken: unknown[] = []
+    const stacks: unknown[] = []
+    const activated: number[] = []
+    const discarded: unknown[] = []
+    const dropped: unknown[] = []
+    const view = createCreativeInventoryScreenView(factory, factory.createElement('main'), {
+      onTake: (item) => taken.push(item), onTakeStack: (item) => stacks.push(item),
+      onHotbarActivate: (index) => activated.push(index), onDiscard: (source) => discarded.push(source),
+      onDropToHotbar: (source, index) => dropped.push({ source, index }),
+    })
+    const root = fakeElement(view.root)
+    const model = creativeInventoryScreenModel(CreativeSearchQuerySchema.make(''))
+    view.render({ ...model, hotbar: [slotView({ itemId: 'stone', count: 1, durability: undefined }, 0, -1)] })
+    const hotbar = root.find('data-mx-ui', 'creative-hotbar')?.findAll('data-mx-ui', 'slot') ?? []
+    const first = fakeElement(hotbar[0])
+    first.dispatch('click')
+    first.dispatch('dragstart')
+    fakeElement(hotbar[1]).dispatch('dragover')
+    fakeElement(hotbar[1]).dispatch('drop')
+    expect(activated).toEqual([0])
+    expect(dropped).toEqual([{ source: { kind: 'hotbar', index: 0 }, index: 1 }])
+    first.dispatch('dragstart')
+    const trash = fakeElement(root.find('data-mx-ui', 'creative-trash'))
+    trash.dispatch('dragover')
+    trash.dispatch('drop')
+    expect(discarded).toEqual([{ kind: 'hotbar', index: 0 }])
+    first.dispatch('dragstart')
+    first.dispatch('dragend')
+    fakeElement(hotbar[1]).dispatch('drop')
+    expect(dropped).toHaveLength(1)
+    const stone = fakeElement(root.find('data-item-id', 'stone'))
+    stone.dispatch('click')
+    const click = stone.eventListeners.get('click')?.[0]
+    if (typeof click !== 'function') {
+      throw new Error('missing click listener')
+    }
+    click(Object.assign(new Event('click'), { shiftKey: true }))
+    expect(taken).toHaveLength(1)
+    expect(stacks).toHaveLength(1)
+    stone.dispatch('dragstart')
+    stone.dispatch('dragend')
+    const search = fakeElement(root.find('data-mx-ui', 'creative-search'))
+    search.value = 'stone'
+    search.dispatch('input')
+    fakeElement(root.find('data-category', 'all')).dispatch('click')
+    expect(first.find('data-mx-ui', 'slot-item')?.textContent).not.toBe('')
   })
 })
