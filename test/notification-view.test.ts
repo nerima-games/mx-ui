@@ -7,6 +7,7 @@ import { ScreenIdentifierSchema } from '../src/screens/values'
 import { DomainEventSchema } from '@nerima-games/mc-kernel'
 import { fakeDocument, fakeElement } from './fake-dom'
 import { achievementEvent } from './helpers/achievement-event'
+import { PALETTE_VAR } from '../src/application/palette-css'
 
 const millis = Schema.decodeUnknownSync(UiQaMillisecondsSchema)
 const message = Schema.decodeUnknownSync(UiMessageTextSchema)
@@ -86,7 +87,26 @@ describe('notification view', () => {
     view.push({ kind: 'screenshot', text: message('Screenshot saved'), open: () => { opened += 1 } })
     const button = fakeElement(view.root).children[0]?.children[1]
     expect(button?.attributes.has('hidden')).toBe(false)
+    expect(button?.style.properties.get('min-height')).toBe('var(--ui-hit-min, 44px)')
+    expect(button?.style.properties.get('min-width')).toBe('var(--ui-hit-min, 44px)')
     button?.dispatch('click')
     expect(opened).toBe(1)
+  })
+  it('draws a border for every notification kind', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    const cases = [
+      [{ kind: 'advancement', text: message('a') }, PALETTE_VAR.statusAlert],
+      [{ kind: 'screenshot', text: message('s'), open: () => undefined }, PALETTE_VAR.statusInfo],
+      [{ kind: 'levelUp', text: message('l') }, PALETTE_VAR.statusOk],
+      [{ kind: 'saved', text: message('s') }, PALETTE_VAR.statusOk],
+      [{ kind: 'inventoryFull', text: message('i'), item: identifier('stone') }, PALETTE_VAR.statusAlert],
+      [{ kind: 'bedMissing', text: message('b') }, PALETTE_VAR.statusAlert],
+    ] as const
+    for (const [notification, color] of cases) {
+      view.push(notification)
+      const slot = fakeElement(view.root).children.find((item) => item.attributes.get('aria-label') === notification.text)
+      expect(slot?.style.properties.get('box-shadow')).toBe(`inset 0 0 0 2px ${color}`)
+    }
   })
 })

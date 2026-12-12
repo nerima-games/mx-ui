@@ -15,6 +15,7 @@ import {
 } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
 import { setLocalizedAttribute, writeLocalizedTextUsing } from './ui-localization.js'
+import { SCREEN_STRINGS } from '../screens/strings.js'
 import { Schema } from 'effect'
 
 export type DebugTarget = Readonly<{ name: UiMessageText; id: ScreenIdentifier; details: ReadonlyArray<UiMessageText> }>
@@ -181,8 +182,8 @@ const createAxes = (factory: DomElementFactory): DomElement => {
   axes.style.setProperty('top', '50%')
   ;([
     ['X', PALETTE_VAR.statusAlert, '0deg'],
-    ['Y', 'var(--ui-accent)', '-90deg'],
-    ['Z', 'var(--qa-accent)', '135deg'],
+    ['Y', PALETTE_VAR.statusOk, '-90deg'],
+    ['Z', PALETTE_VAR.statusInfo, '135deg'],
   ] as const).forEach(([label, color, angle]) => {
     const axis = factory.createElement('span')
     axis.textContent = label
@@ -204,6 +205,11 @@ const createStageRows = (factory: DomElementFactory, left: DomElement) => Array.
   hidden.previous = ''
   return { color: '', hidden, row, text: textCell(row) }
 })
+const positionShortcuts = (shortcuts: DomElement): void => {
+  shortcuts.style.setProperty('position', 'fixed')
+  shortcuts.style.setProperty('left', 'var(--mx-ui-safe-area-left, env(safe-area-inset-left, 0px))')
+  shortcuts.style.setProperty('bottom', 'var(--mx-ui-safe-area-bottom, env(safe-area-inset-bottom, 0px))')
+}
 const createPanels = (factory: DomElementFactory, root: DomElement) => {
   const columns = factory.createElement('div')
   Object.entries({ display: 'grid', gap: '16px', 'grid-template-columns': '1fr 1fr' }).forEach(([key, value]) => columns.style.setProperty(key, value))
@@ -211,6 +217,7 @@ const createPanels = (factory: DomElementFactory, root: DomElement) => {
   left.appendChild(leftText)
   const stageRows = createStageRows(factory, left)
   ;[left, right, shortcuts].forEach((element) => element.style.setProperty('background', PALETTE_VAR.scrim))
+  positionShortcuts(shortcuts)
   ;[left, right].forEach((element) => columns.appendChild(element))
   ;[columns, shortcuts, createAxes(factory)].forEach((element) => root.appendChild(element))
   return { cell: textCell(leftText), rightCell: textCell(right), shortcutsCell: textCell(shortcuts), stageRows }
@@ -226,6 +233,27 @@ const drawStage = (entry: ReturnType<typeof createStageRows>[number], stage: Deb
   writeText(entry.text, `${prefix}${stage.name}: ${stage.milliseconds}ms`)
   if (entry.color !== color) { entry.row.style.setProperty('color', color); entry.color = color }
 }
+type F3Key = Extract<keyof typeof SCREEN_STRINGS, `f3.${string}`>
+const f3 = (language: UiLanguage, key: F3Key, values: Readonly<Record<string, string | number>> = {}): string =>
+  SCREEN_STRINGS[key][language].replace(/\{(?<name>\w+)\}/gu, (_match, name: string) => String(values[name] ?? '—'))
+const f3Label = (language: UiLanguage, key: F3Key, value: string): string => `${SCREEN_STRINGS[key][language].split(' ')[START_INDEX]} ${value}`
+const telemetryLeft = (language: UiLanguage, telemetry: DebugTelemetry, model: DebugOverlayModel): string[] => [
+  f3(language, 'f3.version', { build: telemetry.build, version: telemetry.version }),
+  f3(language, 'f3.session', { 'n': telemetry.world, overlay: telemetry.overlay, state: telemetry.session }),
+  f3(language, 'f3.input', { device: telemetry.input, pointer: telemetry.pointer }),
+  f3(language, 'f3.fps', { fps: model.fps ?? '—', p99: telemetry.p99, target: telemetry.targetFps }),
+]
+const telemetryDetails = (language: UiLanguage, telemetry: DebugTelemetry, model: DebugOverlayModel): string[] => [
+  f3(language, 'f3.biome', { biome: model.biome ?? '—', sky: telemetry.light }),
+  f3Label(language, 'f3.difficulty', telemetry.difficulty),
+  f3Label(language, 'f3.chunks', telemetry.chunks),
+  f3Label(language, 'f3.entities', telemetry.entities),
+]
+const telemetryRight = (language: UiLanguage, telemetry: DebugTelemetry): string[] => [
+  f3Label(language, 'f3.heap', telemetry.heap),
+  f3(language, 'f3.renderer', { renderer: telemetry.renderer }),
+  f3Label(language, 'f3.screen', telemetry.display),
+]
 export const createDebugOverlayView = (factory: DomElementFactory, parent: DomElement): DebugOverlayView => {
   const root = createRoot(factory)
   const { cell, rightCell, shortcutsCell, stageRows } = createPanels(factory, root)
@@ -237,24 +265,21 @@ export const createDebugOverlayView = (factory: DomElementFactory, parent: DomEl
     writeLocalizedTextUsing(cell, (language) => {
       const lines = [debugOverlayText(language, model)]
       if (telemetry) {
-        lines.unshift(decodeUiMessageText(`${telemetry.version} · ${telemetry.build}\nSession ${telemetry.session} · World ${telemetry.world} · ${telemetry.overlay}\nPointer ${telemetry.pointer} · ${telemetry.input}\np99 ${telemetry.p99}ms · target ${telemetry.targetFps} fps`))
-        lines.push(decodeUiMessageText(`Light ${telemetry.light} · ${telemetry.difficulty}\nChunks ${telemetry.chunks}\nEntities ${telemetry.entities}`))
+        lines.unshift(decodeUiMessageText(telemetryLeft(language, telemetry, model).join('\n')))
+        lines.push(decodeUiMessageText(telemetryDetails(language, telemetry, model).join('\n')))
       }
       return decodeUiMessageText(lines.join('\n'))
     })
     const stages = [...(telemetry?.stages ?? [])].sort((left, right) => right.milliseconds - left.milliseconds).slice(START_INDEX, STAGE_COUNT)
     stageRows.forEach((entry, index) => drawStage(entry, stages[index]))
-    writeLocalizedTextUsing(rightCell, () => {
+    writeLocalizedTextUsing(rightCell, (language) => {
       const lines: string[] = []
-      if (telemetry) { lines.push(`Heap ${telemetry.heap}\n${telemetry.renderer}\n${telemetry.display}`) }
-      if (target) { lines.push(`${target.name} (${target.id})\n${target.details.join('\n')}`) }
-      if (telemetry) { lines.push(`Save ${telemetry.save}`) }
+      if (telemetry) { lines.push(...telemetryRight(language, telemetry)) }
+      if (target) { lines.push(`${f3(language, 'f3.target', { id: target.id, name: target.name })}\n${target.details.join('\n')}`) }
+      if (telemetry) { lines.push(f3Label(language, 'f3.save', telemetry.save)) }
       return decodeUiMessageText(lines.join('\n'))
     })
-    writeLocalizedTextUsing(shortcutsCell, (language) => {
-      if (language === 'ja') { return decodeUiMessageText('F3+G チャンク境界 · F3+B 当たり判定 · F2 スクリーンショット') }
-      return decodeUiMessageText('F3+G Chunk boundaries · F3+B Hitboxes · F2 Screenshot')
-    })
+    writeLocalizedTextUsing(shortcutsCell, (language) => decodeUiMessageText(f3(language, 'f3.keys')))
   }
   const render = (model: DebugOverlayModel): void => { current = model; draw() }
 

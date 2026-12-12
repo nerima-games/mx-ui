@@ -285,7 +285,12 @@ const mountDebugFixture = async (page: Page, populated: boolean): Promise<void> 
     'font-size': '16px',
     'line-height': '1.5',
     padding: '20px',
-    width: '480px',
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '100vw',
+    height: '100vh',
+    'z-index': '10000',
   })
   await page.evaluate(
     async ({ modulePath, populatedFixture, baselineName }) => {
@@ -335,6 +340,10 @@ const mountDebugFixture = async (page: Page, populated: boolean): Promise<void> 
               faultCount: undefined,
             },
       )
+      if (populatedFixture) {
+        view.renderTarget({ name: 'Log', id: 'oak_log', details: ['axis: y'] })
+        view.renderTelemetry({ version: 'v1', build: 'release', session: 'playing', world: 1, overlay: 'none', pointer: 'locked', input: 'keyboard', p99: 20, targetFps: 60, light: '15', difficulty: 'normal', chunks: '169/169', entities: '14', heap: '182 MB', renderer: 'WebGL2', display: '1280 × 720', save: '14:02', stages: [{ name: 'render:draw', milliseconds: 6.9, overBudget: false }, { name: 'render:chunk-mesh', milliseconds: 4.2, overBudget: true }] })
+      }
       view.root.removeAttribute('hidden')
     },
     { baselineName: fixtureName, modulePath: debugOverlayViewModule, populatedFixture: populated },

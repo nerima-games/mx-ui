@@ -20,6 +20,23 @@ import { ScreenIdentifierSchema, ScreenNumberSchema } from '../src/screens/value
 import { fakeDocument, fakeElement, writeNames, type FakeElement } from './fake-dom'
 
 const debugText = (root: FakeElement): string | null | undefined => root.children[0]?.children[0]?.children[0]?.textContent
+const expectAxes = (root: FakeElement): void => {
+  expect(root.children[2]?.children.map((axis) => axis.textContent)).toEqual(['X', 'Y', 'Z'])
+  expect(root.children[2]?.children.map((axis) => axis.style.properties.get('color'))).toEqual(['var(--mx-ui-status-alert)', 'var(--mx-ui-status-ok)', 'var(--mx-ui-status-info)'])
+  expect(root.children[2]?.children.map((axis) => axis.style.properties.get('transform'))).toEqual(['rotate(0deg)', 'rotate(-90deg)', 'rotate(135deg)'])
+}
+const expectTelemetryLanguage = (leftText: FakeElement | undefined, rightText: FakeElement | undefined): void => {
+  expect(leftText?.textContent).toContain('Session playing')
+  expect(leftText?.textContent).toContain('Input keyboard')
+  expect(rightText?.textContent).toContain('Heap 100 MB')
+  expect(rightText?.textContent).toContain('Save dirty 1')
+  applyValidatedUiLanguage({ querySelectorAll: () => [leftText, rightText] }, 'ja')
+  expect(leftText?.textContent).toContain('セッション playing')
+  expect(leftText?.textContent).toContain('入力 keyboard')
+  expect(rightText?.textContent).toContain('ヒープ 100 MB')
+  expect(rightText?.textContent).toContain('保存 dirty 1')
+  expect(rightText?.textContent).toContain('対象')
+}
 
 const emptySnapshot = (): DebugOverlaySnapshot => ({
   cameraPose: undefined,
@@ -81,7 +98,11 @@ describe('createDebugOverlayView', () => {
     expect(left?.children[2]?.textContent).toBe('fast: 1ms')
     expect(left?.children[3]?.attributes.has('hidden')).toBe(true)
     expect(root.children[0]?.children[1]?.textContent).toContain('Log (oak_log)\naxis: y')
-    expect(root.children[2]?.children.map((axis) => axis.textContent)).toEqual(['X', 'Y', 'Z'])
+    expectAxes(root)
+    expect(root.children[1]?.style.properties.get('bottom')).toContain('--mx-ui-safe-area-bottom')
+    const leftText = left?.children[0]
+    const rightText = root.children[0]?.children[1]
+    expectTelemetryLanguage(leftText, rightText)
     view.renderTarget(undefined)
     expect(root.children[0]?.children[1]?.textContent).not.toContain('oak_log')
   })
@@ -128,7 +149,7 @@ describe('createDebugOverlayView', () => {
       ].join('\n'),
     )
 
-    expect(root.children[1]?.textContent).toContain('F3+G Chunk boundaries')
+    expect(root.children[1]?.textContent).toContain('F3+G chunk borders')
     applyValidatedUiLanguage({ querySelectorAll: () => [root.children[1]] }, 'ja')
     expect(root.children[1]?.textContent).toContain('F3+G チャンク境界')
     view.render(populatedModel)

@@ -246,6 +246,7 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'SLOT_TARGET_MIN_SIZE',
   'STATUS_ALERT',
   'STATUS_BUSY',
+  'STATUS_INFO',
   'STATUS_OK',
   'SURFACE',
   'SURFACE_RAISED',

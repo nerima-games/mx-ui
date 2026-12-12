@@ -11,7 +11,8 @@ export const SAVE_STATUS_LABEL: Readonly<Record<SaveNotice['state'], string>> = 
 export type SaveIndicator = Readonly<{ root: DomElement; render: (status: SaveStatus, language: UiLanguage, now: UiQaMilliseconds) => void; dispose: () => void }>
 type Actions = Readonly<{ retry: () => void; exportFile: () => void }>
 type Parts = Readonly<{ root: DomElement; title: DomElement; detail: DomElement; last: DomElement; controls: DomElement; note: DomElement; retry: DomInteractiveElement; exportButton: DomInteractiveElement; glyphs: ReadonlyArray<Readonly<{ glyph: DomElement; state: SaveNotice['state'] }>> }>
-const colors = { failed: PALETTE_VAR.statusAlert, recovered: PALETTE_VAR.statusOk, retrying: PALETTE_VAR.statusBusy } as const
+const colors = { failed: PALETTE_VAR.statusAlert, recovered: PALETTE_VAR.statusOk, retrying: PALETTE_VAR.statusInfo } as const
+const glyphColors = { ...colors, retrying: PALETTE_VAR.statusBusy } as const
 
 const styleRoot = (root: DomElement): void => {
   root.setAttribute('data-screen', 'S14')
@@ -28,7 +29,7 @@ const createGlyphs = (factory: DomElementFactory, root: DomElement): Parts['glyp
   glyph.setAttribute('aria-hidden', 'true')
   glyph.setAttribute('hidden', '')
   glyph.textContent = SAVE_STATUS_GLYPH[state]
-  glyph.style.setProperty('color', colors[state])
+  glyph.style.setProperty('color', glyphColors[state])
   root.appendChild(glyph)
   return { glyph, state }
 })

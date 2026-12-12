@@ -33,3 +33,20 @@ test('gallery mounts all eleven states', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-harness-ready', '11')
   await expect(page.locator('[data-harness-host="d2"]')).toHaveCount(11)
 })
+
+test('three notifications fit inside a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(buildHarnessUrl({ screen: 'd2', scenario: 'notifications-default', lang: 'ja' }))
+  const toasts = page.locator('[data-mx-ui="notification-view"] [role="status"]:visible')
+  await expect(toasts).toHaveCount(3)
+  const boundsList = await Promise.all((await toasts.all()).map(async (toast) => toast.boundingBox()))
+  for (const bounds of boundsList) {
+    expect(bounds).not.toBeNull()
+    if (bounds) {
+      expect(bounds.x).toBeGreaterThanOrEqual(0)
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(320)
+      expect(bounds.y).toBeGreaterThanOrEqual(0)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(568)
+    }
+  }
+})

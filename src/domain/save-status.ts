@@ -17,6 +17,7 @@ export const saveStatus = (input: SaveStatusInput, now: UiQaMilliseconds): SaveN
   if (input.state === 'recovered') { return { ...input, since: now } }
   return input
 }
+// An unresolved save failure has no expiry so the player can act on it.
 export const saveStatusMessage = (status: SaveStatus, now: UiQaMilliseconds): SaveNotice | undefined => {
   if (status.state === 'idle') { return }
   if (status.state === 'recovered' && now - status.since >= RECOVERED_VISIBLE_MS) { return }

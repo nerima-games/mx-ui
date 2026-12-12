@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COLOR_VISION_MODES } from '../src/domain/accessibility'
-import { COLLAPSE_SEPARATION, CRITICAL_PAIRS, STATUS_ALERT, STATUS_BUSY, STATUS_OK, relativeLuminance, separation, simulateColorVision, surveyPalette, type Rgb } from '../src/domain/palette'
+import { COLLAPSE_SEPARATION, CRITICAL_PAIRS, STATUS_ALERT, STATUS_BUSY, STATUS_INFO, STATUS_OK, relativeLuminance, separation, simulateColorVision, surveyPalette, type Rgb } from '../src/domain/palette'
 import { IDLE_SAVE_STATUS, saveStatus, saveStatusMessage } from '../src/domain/save-status'
 import { createSaveIndicator } from '../src/application/save-indicator'
 import { PALETTE_PROPERTY, PALETTE_VAR } from '../src/application/palette-css'
@@ -67,7 +67,11 @@ describe('save indicator', () => {
     expect(pair?.collapsed).toBe(false)
     expect(pair?.hueOnly).toBe(true)
     expect(relativeLuminance(STATUS_OK)).toBeGreaterThan(relativeLuminance(STATUS_BUSY))
-    expect(relativeLuminance(STATUS_BUSY)).toBeGreaterThan(relativeLuminance(STATUS_ALERT))
+    expect(relativeLuminance(STATUS_BUSY)).toBeGreaterThan(relativeLuminance(STATUS_INFO))
+    expect(relativeLuminance(STATUS_INFO)).toBeGreaterThan(relativeLuminance(STATUS_ALERT))
+    for (const color of [STATUS_OK, STATUS_BUSY, STATUS_ALERT]) {
+      expect(worst(STATUS_INFO, color)).toBeGreaterThanOrEqual(COLLAPSE_SEPARATION)
+    }
     expect(CRITICAL_PAIRS.every((critical) => critical.alsoDistinguishedBy.length > 0)).toBe(true)
   })
 })

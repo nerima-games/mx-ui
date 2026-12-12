@@ -32,7 +32,7 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
   root.setAttribute('data-mx-ui', 'notification-view')
   root.setAttribute('hidden', '')
   declarePalette(root)
-  Object.entries({ display: 'none', 'flex-direction': 'column', gap: '8px', position: 'fixed', right: '16px', top: '16px', width: '340px' }).forEach(([key, value]) => root.style.setProperty(key, value))
+  Object.entries({ display: 'none', 'flex-direction': 'column', gap: '8px', 'max-width': 'calc(100vw - 32px - var(--mx-ui-safe-area-left, env(safe-area-inset-left, 0px)) - var(--mx-ui-safe-area-right, env(safe-area-inset-right, 0px)))', position: 'fixed', right: 'calc(16px + var(--mx-ui-safe-area-right, env(safe-area-inset-right, 0px)))', top: 'calc(16px + var(--mx-ui-safe-area-top, env(safe-area-inset-top, 0px)))', width: '340px' }).forEach(([key, value]) => root.style.setProperty(key, value))
   parent.appendChild(root)
   return root
 }
@@ -54,13 +54,18 @@ const wireSlot = (queue: Queue, slot: Slot): void => {
   slot.root.addEventListener('mouseleave', leave)
   queue.cleanups.push(() => { slot.root.removeEventListener('mouseenter', enter); slot.root.removeEventListener('mouseleave', leave); slot.button.removeEventListener?.('click', open) })
 }
+const prepareButton = (button: DomInteractiveElement, language: UiLanguage): void => {
+  button.style.setProperty('min-height', 'var(--ui-hit-min, 44px)')
+  button.style.setProperty('min-width', 'var(--ui-hit-min, 44px)')
+  button.textContent = SCREEN_STRINGS['toast.screenshotOpen'][language]
+}
 const createSlot = (factory: DomElementFactory, queue: Queue): Slot => {
   const root = queue.options.createHoverElement(), text = factory.createElement('span'), button = factory.createElement('button')
   const slot: Slot = { active: false, button, hovered: false, last: queue.options.clock(), open: null, remaining: ZERO, root, sequence: ZERO, text }
   Object.entries({ hidden: '', role: 'status' }).forEach(([key, value]) => root.setAttribute(key, value))
-  Object.entries({ background: PALETTE_VAR.scrim, padding: '10px 12px' }).forEach(([key, value]) => root.style.setProperty(key, value))
+  Object.entries({ background: PALETTE_VAR.scrim, 'box-sizing': 'border-box', padding: '10px 12px' }).forEach(([key, value]) => root.style.setProperty(key, value))
   Object.entries({ hidden: '', type: 'button' }).forEach(([key, value]) => button.setAttribute(key, value))
-  button.textContent = SCREEN_STRINGS['toast.screenshotOpen'][queue.options.language]
+  prepareButton(button, queue.options.language)
   ;[text, button].forEach((element) => root.appendChild(element))
   wireSlot(queue, slot)
   queue.root.appendChild(root)
@@ -73,14 +78,14 @@ const cooldownAllows = (queue: Queue, notification: Notification, now: UiQaMilli
   queue.inventoryShown.set(notification.item, now)
   return true
 }
-const colors: Readonly<Record<NotificationKind, string>> = { advancement: PALETTE_VAR.statusAlert, bedMissing: PALETTE_VAR.statusAlert, inventoryFull: PALETTE_VAR.statusAlert, levelUp: PALETTE_VAR.statusOk, saved: PALETTE_VAR.statusOk, screenshot: PALETTE_VAR.statusBusy }
+const colors: Readonly<Record<NotificationKind, string>> = { advancement: PALETTE_VAR.statusAlert, bedMissing: PALETTE_VAR.statusAlert, inventoryFull: PALETTE_VAR.statusAlert, levelUp: PALETTE_VAR.statusOk, saved: PALETTE_VAR.statusOk, screenshot: PALETTE_VAR.statusInfo }
 const showRoot = (root: DomElement): void => { root.removeAttribute('hidden'); root.style.setProperty('display', 'flex') }
 const labelSlot = (slot: Slot, text: UiMessageText): void => { slot.text.textContent = text; slot.root.setAttribute('aria-label', text) }
 const fillSlot = (queue: Queue, slot: Slot, notification: Notification): void => {
   Object.assign(slot, { active: true, last: queue.options.clock(), remaining: LIFETIME_MS, sequence: queue.sequence })
   slot.open = null
   if (notification.kind === 'screenshot') { slot.open = notification.open; slot.button.removeAttribute('hidden') } else { slot.button.setAttribute('hidden', '') }
-  Object.entries({ color: colors[notification.kind], order: String(-queue.sequence) }).forEach(([key, value]) => slot.root.style.setProperty(key, value))
+  Object.entries({ 'box-shadow': `inset 0 0 0 2px ${colors[notification.kind]}`, color: PALETTE_VAR.ink, order: String(-queue.sequence) }).forEach(([key, value]) => slot.root.style.setProperty(key, value))
   labelSlot(slot, notification.text)
   slot.root.setAttribute('data-testid', `toast-${notification.kind}`)
   slot.root.removeAttribute('hidden')

@@ -16,6 +16,7 @@ const styleRoot = (root: DomElement): void => {
   root.style.setProperty('left', '50%')
   root.style.setProperty('transform', 'translateX(-50%)')
   root.style.setProperty('background', PALETTE_VAR.scrim)
+  root.style.setProperty('max-width', 'calc(100vw - 32px - var(--mx-ui-safe-area-left, env(safe-area-inset-left, 0px)) - var(--mx-ui-safe-area-right, env(safe-area-inset-right, 0px)))')
 }
 const createArrow = (factory: DomElementFactory): DomElement => {
   const arrow = factory.createElement('span')
@@ -34,7 +35,7 @@ export const createDeathMarkerView = (factory: DomElementFactory, parent: DomEle
   parent.appendChild(root)
   return { render: (marker, language) => {
     if (!marker) { root.setAttribute('hidden', ''); return }
-    if (marker.belowBoss) { root.style.setProperty('top', '64px') } else { root.style.setProperty('top', '16px') }
+    if (marker.belowBoss) { root.style.setProperty('top', 'calc(64px + var(--mx-ui-safe-area-top, env(safe-area-inset-top, 0px)))') } else { root.style.setProperty('top', 'calc(16px + var(--mx-ui-safe-area-top, env(safe-area-inset-top, 0px)))') }
     arrow.style.setProperty('transform', `rotate(${marker.bearing}rad)`)
     text.textContent = SCREEN_STRINGS['hud.deathMarker'][language].replace('▲ ', '').replace('{d}', String(marker.distance))
     root.setAttribute('aria-label', text.textContent)
