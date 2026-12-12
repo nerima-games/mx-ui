@@ -12,7 +12,8 @@ import {
 import { HOTBAR_SLOT_COUNT, hudViewModel, spawnSnapshot } from '../../src/domain/hud-view-model'
 import { emptyInventorySnapshot, inventoryViewModel } from '../../src/domain/inventory-view-model'
 import { initialMainMenuState, mainMenuViewModel } from '../../src/domain/main-menu'
-import { saveStatus, saveStatusMessage } from '../../src/domain/save-status'
+import { saveStatusMessage } from '../../src/domain/save-status'
+import { saveActions, saveFixture, saveTime } from './scenarios/save-status-fixture'
 import { createCaptionView } from '../../src/application/caption-view'
 import { createCrosshairView } from '../../src/application/crosshair-view'
 import { createHudView } from '../../src/application/hud-view'
@@ -113,15 +114,15 @@ const mountScreen = (name: ScreenName, context: ScenarioContext): ScenarioMount 
       return { root: captions.root, setTime, dispose: noTime, viewModel: () => model }
     }
     case 'save-indicator': {
-      const save = createSaveIndicator(factory, host)
-      const status = saveStatus('failed', 0)
-      let model = saveStatusMessage(status, context.time)
+      const save = createSaveIndicator(factory, host, saveActions)
+      const status = saveFixture('failed', 0)
+      let model = saveStatusMessage(status, saveTime(context.time))
       const setTime = (seconds: number): void => {
-        model = saveStatusMessage(status, seconds)
-        save.render(model)
+        model = saveStatusMessage(status, saveTime(seconds))
+        save.render(status, context.environment.lang ?? 'en', saveTime(seconds))
       }
       setTime(context.time)
-      return { root: save.root, setTime, dispose: noTime, viewModel: () => model }
+      return { root: save.root, setTime, dispose: save.dispose, viewModel: () => model }
     }
     case 'loading': {
       const loading = createLoadingView(factory, host)

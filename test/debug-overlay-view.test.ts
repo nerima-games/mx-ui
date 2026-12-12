@@ -14,7 +14,11 @@ import {
   type DebugOverlaySnapshot,
 } from '../src/domain/debug-overlay'
 import { createDebugOverlayView } from '../src/application/debug-overlay-view'
-import { fakeDocument, fakeElement, writeNames } from './fake-dom'
+import { UiMessageTextSchema } from '../src/domain/ui-language'
+import { ScreenIdentifierSchema, ScreenNumberSchema } from '../src/screens/values'
+import { fakeDocument, fakeElement, writeNames, type FakeElement } from './fake-dom'
+
+const debugText = (root: FakeElement): string | null | undefined => root.children[0]?.children[0]?.children[0]?.textContent
 
 const emptySnapshot = (): DebugOverlaySnapshot => ({
   cameraPose: undefined,
@@ -61,6 +65,25 @@ const populatedModel: DebugOverlayModel = {
 }
 
 describe('createDebugOverlayView', () => {
+  it('shows target details, orders the slowest stages, and marks stages over budget', () => {
+    const factory = fakeDocument()
+    const view = createDebugOverlayView(factory, factory.createElement('main'))
+    const text = Schema.decodeUnknownSync(UiMessageTextSchema)
+    const number = Schema.decodeUnknownSync(ScreenNumberSchema)
+    view.render(populatedModel)
+    view.renderTarget({ name: text('Log'), id: Schema.decodeUnknownSync(ScreenIdentifierSchema)('oak_log'), details: [text('axis: y')] })
+    view.renderTelemetry({ version: text('v1'), build: text('release'), session: text('playing'), world: number(1), overlay: text('none'), pointer: text('locked'), input: text('keyboard'), p99: number(20), targetFps: number(60), light: text('15'), difficulty: text('normal'), chunks: text('1'), entities: text('2'), heap: text('100 MB'), renderer: text('WebGL'), display: text('1280x720'), save: text('dirty 1'), stages: [{ name: text('fast'), milliseconds: number(1), overBudget: false }, { name: text('slow'), milliseconds: number(9), overBudget: true }] })
+    const root = fakeElement(view.root)
+    const left = root.children[0]?.children[0]
+    expect(left?.children[1]?.textContent).toBe('! slow: 9ms')
+    expect(left?.children[2]?.textContent).toBe('fast: 1ms')
+    expect(left?.children[3]?.attributes.has('hidden')).toBe(true)
+    expect(root.children[0]?.children[1]?.textContent).toContain('Log (oak_log)\naxis: y')
+    expect(root.children[2]?.children.map((axis) => axis.textContent)).toEqual(['X', 'Y', 'Z'])
+    view.renderTarget(undefined)
+    expect(root.children[0]?.children[1]?.textContent).not.toContain('oak_log')
+  })
+
   it('mounts an accessible, initially hidden debug region', () => {
     const factory = fakeDocument()
     const parent = fakeElement(factory.createElement('main'))
@@ -70,6 +93,7 @@ describe('createDebugOverlayView', () => {
     expect(parent.children).toHaveLength(1)
     expect(root.tagName).toBe('section')
     expect(root.attributes.get('data-mx-ui')).toBe('debug-overlay')
+    expect(root.attributes.get('data-allow-internal-ids')).toBe('true')
     expect(root.attributes.get('role')).toBe('region')
     expect(root.attributes.get('aria-label')).toBe('Debug overlay')
     expect(root.attributes.has('hidden')).toBe(true)
@@ -84,7 +108,7 @@ describe('createDebugOverlayView', () => {
 
     view.update(emptySnapshot())
 
-    expect(root.textContent).toBe(
+    expect(debugText(root)).toBe(
       [
         'FPS: None',
         'Coordinates: None',
@@ -102,17 +126,18 @@ describe('createDebugOverlayView', () => {
       ].join('\n'),
     )
 
+    expect(root.children[1]?.textContent).toContain('F3+G Chunk boundaries')
     view.render(populatedModel)
 
-    expect(root.textContent).toContain('FPS: 0')
-    expect(root.textContent).toContain('Coordinates: 0, 64, -0.5')
-    expect(root.textContent).toContain('Facing: Yaw: 0, Pitch: -0.25')
-    expect(root.textContent).toContain('Dimension: Overworld')
-    expect(root.textContent).toContain('World time: Ticks: 0, Day length: 24000')
-    expect(root.textContent).toContain('Frame delta: 0')
-    expect(root.textContent).toContain('GPU timing supported: No')
-    expect(root.textContent).toContain('GPU time: 0')
-    expect(root.textContent).toContain('Quality: Low')
+    expect(debugText(root)).toContain('FPS: 0')
+    expect(debugText(root)).toContain('Coordinates: 0, 64, -0.5')
+    expect(debugText(root)).toContain('Facing: Yaw: 0, Pitch: -0.25')
+    expect(debugText(root)).toContain('Dimension: Overworld')
+    expect(debugText(root)).toContain('World time: Ticks: 0, Day length: 24000')
+    expect(debugText(root)).toContain('Frame delta: 0')
+    expect(debugText(root)).toContain('GPU timing supported: No')
+    expect(debugText(root)).toContain('GPU time: 0')
+    expect(debugText(root)).toContain('Quality: Low')
   })
 
   it('updates with a public production frame and skips unchanged text writes', () => {
@@ -130,9 +155,9 @@ describe('createDebugOverlayView', () => {
     }
 
     view.update(snapshot)
-    expect(root.textContent).toContain('FPS: 4')
-    expect(root.textContent).toContain('Coordinates: -1, 0, 3')
-    expect(root.textContent).toContain('Frame delta: 0.25')
+    expect(debugText(root)).toContain('FPS: 4')
+    expect(debugText(root)).toContain('Coordinates: -1, 0, 3')
+    expect(debugText(root)).toContain('Frame delta: 0.25')
 
     const before = factory.mark()
     view.update(snapshot)
@@ -150,20 +175,20 @@ describe('createDebugOverlayView', () => {
       loadedChunkCount: Schema.decodeUnknownSync(LoadedChunkCountSchema)(12),
       faultCount: Schema.decodeUnknownSync(FaultCountSchema)(0),
     })
-    expect(root.textContent).toContain('Chunk: -2, 0')
-    expect(root.textContent).toContain('Biome: plains')
-    expect(root.textContent).toContain('Loaded chunks: 12')
-    expect(root.textContent).toContain('Faults: 0')
+    expect(debugText(root)).toContain('Chunk: -2, 0')
+    expect(debugText(root)).toContain('Biome: plains')
+    expect(debugText(root)).toContain('Loaded chunks: 12')
+    expect(debugText(root)).toContain('Faults: 0')
 
     view.update({ ...emptySnapshot(), loadedChunkCount: Schema.decodeUnknownSync(LoadedChunkCountSchema)(0), faultCount: Schema.decodeUnknownSync(FaultCountSchema)(5) })
-    expect(root.textContent).toContain('Chunk: None')
-    expect(root.textContent).toContain('Biome: None')
-    expect(root.textContent).toContain('Loaded chunks: 0')
-    expect(root.textContent).toContain('Faults: 5')
+    expect(debugText(root)).toContain('Chunk: None')
+    expect(debugText(root)).toContain('Biome: None')
+    expect(debugText(root)).toContain('Loaded chunks: 0')
+    expect(debugText(root)).toContain('Faults: 5')
 
     view.update(emptySnapshot())
-    expect(root.textContent).toContain('Loaded chunks: None')
-    expect(root.textContent).toContain('Faults: None')
+    expect(debugText(root)).toContain('Loaded chunks: None')
+    expect(debugText(root)).toContain('Faults: None')
   })
 
   it('localizes supported dimensions and quality presets while preserving host extensions', () => {
@@ -182,8 +207,8 @@ describe('createDebugOverlayView', () => {
 
     for (const [dimension, expected] of dimensions) {
       view.render({ ...populatedModel, dimension: JSON.parse(JSON.stringify(dimension)), gpuTimingSupported: true })
-      expect(root.textContent).toContain(expected)
-      expect(root.textContent).toContain('GPU timing supported: Yes')
+      expect(debugText(root)).toContain(expected)
+      expect(debugText(root)).toContain('GPU timing supported: Yes')
     }
 
     const qualities = [
@@ -194,7 +219,7 @@ describe('createDebugOverlayView', () => {
     ] as const
     for (const [qualityPreset, expected] of qualities) {
       view.render({ ...populatedModel, qualityPreset: JSON.parse(JSON.stringify(qualityPreset)) })
-      expect(root.textContent).toContain(expected)
+      expect(debugText(root)).toContain(expected)
     }
   })
 })

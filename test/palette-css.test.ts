@@ -24,7 +24,7 @@ import {
 import { captionLines } from '../src/domain/caption'
 import { HOTBAR_SLOT_COUNT, hudViewModel, spawnSnapshot } from '../src/domain/hud-view-model'
 import { emptyInventorySnapshot, inventoryViewModel } from '../src/domain/inventory-view-model'
-import { saveStatus, saveStatusMessage } from '../src/domain/save-status'
+import { saveActions, saveFixture, saveTime } from '../apps/browser-harness/scenarios/save-status-fixture'
 import { createCaptionView } from '../src/application/caption-view'
 import { createHudView } from '../src/application/hud-view'
 import { createInventoryView } from '../src/application/inventory-view'
@@ -128,8 +128,8 @@ describe('every colour in domain/palette.ts reaches the DOM', () => {
     captions.render(captionLines([], captionTime(0)))
     const inventory = createInventoryView(factory, parent)
     inventory.render(inventoryViewModel(emptyInventorySnapshot))
-    const saveIndicator = createSaveIndicator(factory, parent)
-    saveIndicator.render(saveStatusMessage(saveStatus('saved', 0), 0))
+    const saveIndicator = createSaveIndicator(factory, parent, saveActions)
+    saveIndicator.render(saveFixture('recovered', 0), 'en', saveTime(0))
 
     const referenced = new Set<string>()
     for (const root of [hud.root, captions.root, inventory.root, saveIndicator.root]) {

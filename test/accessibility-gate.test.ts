@@ -56,7 +56,7 @@ import { captionLines } from '../src/domain/caption'
 import { HOTBAR_SLOT_COUNT, hudViewModel, spawnSnapshot } from '../src/domain/hud-view-model'
 import { emptyInventorySnapshot, inventoryViewModel } from '../src/domain/inventory-view-model'
 import { GUARDED_TOKENS, surveyPalette, type PaletteSurvey, type Rgb } from '../src/domain/palette'
-import { saveStatus, saveStatusMessage } from '../src/domain/save-status'
+import { saveActions, saveFixture, saveTime } from '../apps/browser-harness/scenarios/save-status-fixture'
 import { crosshairViewModel, IDLE_CROSSHAIR_STATUS } from '../src/domain/crosshair'
 import { initialMainMenuState, mainMenuViewModel, openPanel } from '../src/domain/main-menu'
 import { createCaptionView } from '../src/application/caption-view'
@@ -202,8 +202,8 @@ const screens = (): ReadonlyArray<{ readonly name: string; readonly root: FakeEl
     ),
   )
 
-  const save = createSaveIndicator(factory, parent)
-  save.render(saveStatusMessage(saveStatus('failed', 0), 1))
+  const save = createSaveIndicator(factory, parent, saveActions)
+  save.render(saveFixture('failed', 0), 'en', saveTime(1))
 
   return [
     { name: 'main menu', root: fakeElement(menu.root) },
@@ -317,7 +317,7 @@ describe('WCAG 4.1.2: representative fake-DOM controls retain their names', () =
       { name: 'in-session HUD', focusable: 9, tabStops: 1 },
       { name: 'inventory and crafting overlay', focusable: 0, tabStops: 0 },
       { name: 'captions', focusable: 0, tabStops: 0 },
-      { name: 'autosave indicator', focusable: 0, tabStops: 0 },
+      { name: 'autosave indicator', focusable: 2, tabStops: 2 },
       // The reference makes its loading overlay focusable on failure
       // (`loading-screen.ts:87` sets `overlay.tabIndex = -1` and `:108` calls
       // `overlay.focus()`), which is a dialog pattern and needs both verbs mx-ui

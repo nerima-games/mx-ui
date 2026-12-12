@@ -59,13 +59,8 @@ import {
   loadingStatus,
   type LoadingProgress,
 } from '../../../src/domain/loading-screen'
-import {
-  IDLE_SAVE_STATUS,
-  SAVED_VISIBLE_SECS,
-  saveStatus,
-  saveStatusMessage,
-  type SaveState,
-} from '../../../src/domain/save-status'
+import { IDLE_SAVE_STATUS, RECOVERED_VISIBLE_MS, saveStatusMessage } from '../../../src/domain/save-status'
+import { saveActions, saveFixture, saveTime } from './save-status-fixture'
 import { UiMessageTextSchema } from '../../../src/domain/ui-language'
 
 const noTimeUpdate = (_seconds: number): void => undefined
@@ -97,7 +92,7 @@ export const OVERLAY_TIME_BOUNDARIES: Readonly<{
   captionExpirySecs: CAPTION_DISPLAY_SECS,
   crosshairPulseSecs: 0.12,
   loadingMinimumVisibleSecs: LOADING_MINIMUM_VISIBLE_SECS,
-  savedVisibleSecs: SAVED_VISIBLE_SECS,
+  savedVisibleSecs: RECOVERED_VISIBLE_MS / 1000,
 }
 
 const scenario = (
@@ -438,19 +433,19 @@ const toastSequence = (context: Parameters<ScenarioDefinition['mount']>[0]): Sce
 }
 
 const savedStateAt = (
-  state: SaveState,
+  state: 'failed' | 'retrying' | 'recovered',
   statusAtSecs: number,
   context: Parameters<ScenarioDefinition['mount']>[0],
 ): ScenarioMount => {
-  const view = createSaveIndicator(context.factory, context.host)
-  const status = saveStatus(state, statusAtSecs)
-  let model = saveStatusMessage(status, context.time)
+  const view = createSaveIndicator(context.factory, context.host, saveActions)
+  const status = saveFixture(state, statusAtSecs)
+  let model = saveStatusMessage(status, saveTime(context.time))
   const update = (seconds: number): void => {
-    model = saveStatusMessage(status, seconds)
-    view.render(model)
+    model = saveStatusMessage(status, saveTime(seconds))
+    view.render(status, context.environment.lang ?? 'en', saveTime(seconds))
   }
   update(context.time)
-  return { root: view.root, setTime: update, dispose: noDispose, viewModel: () => model }
+  return { root: view.root, setTime: update, dispose: view.dispose, viewModel: () => model }
 }
 
 const PROGRESS_CASES: ReadonlyArray<number> = [0, 1, -0.25, 1.25, Number.NaN, Number.POSITIVE_INFINITY]
@@ -493,16 +488,16 @@ export const OVERLAY_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
     renderLoading(failedReason(`Load failed\n${'terrain detail '.repeat(20)}✨ مرحبا بالعالم`), context.time, context),
   ),
   scenario('save-indicator', 'save-idle', 'Idle save indicator', 'save-indicator', (context) => {
-    const view = createSaveIndicator(context.factory, context.host)
-    const model = saveStatusMessage(IDLE_SAVE_STATUS, context.time)
-    view.render(model)
-    return { root: view.root, setTime: noTimeUpdate, dispose: noDispose, viewModel: () => model }
+    const view = createSaveIndicator(context.factory, context.host, saveActions)
+    const model = saveStatusMessage(IDLE_SAVE_STATUS, saveTime(context.time))
+    view.render(IDLE_SAVE_STATUS, context.environment.lang ?? 'en', saveTime(context.time))
+    return { root: view.root, setTime: noTimeUpdate, dispose: view.dispose, viewModel: () => model }
   }),
   scenario('save-indicator', 'save-saving-elapsed', 'Saving remains visible as time advances', 'save-indicator', (context) =>
-    savedStateAt('saving', context.time, context),
+    savedStateAt('retrying', context.time, context),
   ),
-  scenario('save-indicator', 'save-saved-expiry', 'Saved receipt expires at three seconds', 'save-indicator', (context) =>
-    savedStateAt('saved', 0, context),
+  scenario('save-indicator', 'save-saved-expiry', 'Saved receipt expires at five seconds', 'save-indicator', (context) =>
+    savedStateAt('recovered', 0, context),
   ),
   scenario('save-indicator', 'save-failed-elapsed', 'Failed save remains visible', 'save-indicator', (context) =>
     savedStateAt('failed', context.time, context),

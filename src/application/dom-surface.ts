@@ -149,6 +149,11 @@ export type DomElement = DomNode & {
   appendChild(child: DomNode): unknown
 }
 
+export type DomHoverElement = DomElement & {
+  addEventListener(type: 'mouseenter' | 'mouseleave', callback: EventListenerOrEventListenerObject | null): void
+  removeEventListener(type: 'mouseenter' | 'mouseleave', callback: EventListenerOrEventListenerObject | null): void
+}
+
 /** The event and focus verbs available only on native interactive controls. */
 export type DomInteractiveElement = DomElement & {
   addEventListener(type: string, callback: EventListenerOrEventListenerObject | null): void
