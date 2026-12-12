@@ -10,6 +10,7 @@ import {
   writeStyle,
   writeText,
 } from './dom-write.js'
+import { type BonusChestControl, createBonusChestControl } from './create-world-view.js'
 import {
   type CreateWorldRequest,
   type GameDifficulty,
@@ -210,6 +211,7 @@ type SeedFields = {
 }
 
 type WorldForm = SeedFields & {
+  readonly bonusChest: BonusChestControl
   readonly gameModeButton: Button
   readonly gameModeAccessibleName: AttributeCell
   readonly difficultyButton: Button
@@ -692,12 +694,14 @@ const buildWorldForm = ({ factory, panel }: BuildWorldFormOptions): WorldForm =>
   const gameMode = createChoiceControl({ action: 'mode', factory, field: 'game-mode', key: 'menu.mode.survival', marker: 'menu-game-mode', panel })
   const difficulty = createChoiceControl({ action: 'difficulty', factory, field: 'difficulty', key: 'settings.choice.difficulty.normal', marker: 'menu-difficulty', panel })
   const worldType = createWorldTypeControl(factory, panel)
+  const bonusChest = createBonusChestControl(factory, panel)
   const backButton = makeButton({ action: 'back', factory, key: MENU_ACTION_KEY.back, marker: 'menu-back-worlds', parent: panel })
   const createButton = makeButton({ action: 'confirm', factory, key: MENU_ACTION_KEY.create, marker: 'menu-create-world', parent: panel })
   setButtonDisabled(createButton, true)
   return {
     ...fields,
     backButton,
+    bonusChest,
     createButton,
     difficultyAccessibleName: difficulty.accessibleName,
     difficultyButton: difficulty.button,
@@ -1274,10 +1278,12 @@ const buildCreateWorldRequest = (
     ),
     seed,
   }
+  let withBonus = request
+  if (context.dom.form.bonusChest.enabled()) { withBonus = { ...request, bonusChest: true } }
   if (worldType === null) {
-    return request
+    return withBonus
   }
-  return { ...request, worldType }
+  return { ...withBonus, worldType }
 }
 
 const dispatchWorldCreation = (
@@ -1453,6 +1459,7 @@ export const createMainMenuView = (
   bindMainMenuActions(context)
   return {
     destroy: (): void => {
+      dom.form.bonusChest.destroy()
       while (context.listeners.length > EMPTY_COUNT) {
         context.listeners.pop()?.()
       }

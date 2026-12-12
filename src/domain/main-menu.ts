@@ -209,9 +209,11 @@ export type MainMenuState = {
 export type SavedWorld = {
   readonly sessionId: WorldId
   readonly name: WorldNameText
+  readonly access?: 'ready' | 'needs-recovery' | 'locked' | 'too-new' | 'upgrade' | undefined
 }
 
 const SavedWorldSchema = schemaStruct({
+  access: Schema.optional(schemaLiterals(['ready', 'needs-recovery', 'locked', 'too-new', 'upgrade'])),
   name: WorldNameTextSchema,
   sessionId: WorldIdSchema,
 })
@@ -259,6 +261,7 @@ const UnreadableSaveSchema = schemaStruct({
 })
 
 export type CreateWorldRequest = {
+  readonly bonusChest?: boolean
   readonly name: WorldNameText | UiMessageText
   readonly seed: WorldSeed
   readonly mode: GameMode

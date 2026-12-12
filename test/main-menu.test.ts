@@ -207,6 +207,15 @@ describe('main menu domain', () => {
     )
   })
 
+  it('preserves each saved world access state through the view model', () => {
+    const world: SavedWorld = { sessionId: asWorldId('world'), name: asWorldNameText('World') }
+    for (const access of ['ready', 'needs-recovery', 'locked', 'too-new', 'upgrade'] as const) {
+      const projected = model(initialMainMenuState, [{ ...world, access }])
+      expect(projected.savedWorlds[0]?.access).toBe(access)
+    }
+    expect(model(initialMainMenuState, [world]).savedWorlds[0]?.access).toBeUndefined()
+  })
+
   it('preserves a branded world name in the draft', () => {
     const named = nameWorld(initialMainMenuState, asWorldNameText('Raw Ridge'))
 
@@ -801,6 +810,21 @@ describe('operable main menu', () => {
     firstConfirm.dispatch('click')
 
     expect(mounted.unreadableDeletes).toEqual([UNREADABLE_SAVE])
+  })
+
+  it('passes the selected bonus chest setting to world creation', () => {
+    for (const clicks of [0, 1, 2]) {
+      const mounted = mount()
+      mounted.view.render(model())
+      mounted.root.find('data-menu-entry', 'single-player')?.dispatch('click')
+      mounted.root.find('data-mx-ui', 'menu-new-world')?.dispatch('click')
+      const toggle = mounted.root.find('data-mx-ui', 'menu-bonus-chest')
+      expect(toggle).toBeDefined()
+      for (let i = 0; i < clicks; i += 1) { toggle?.dispatch('click') }
+      mounted.root.find('data-menu-action', 'confirm')?.dispatch('click')
+      expect(mounted.creates).toHaveLength(1)
+      expect(mounted.creates[0]?.bonusChest ?? false).toBe(clicks === 1)
+    }
   })
 
   it('creates with all host-supported fields and the parsed seed', () => {

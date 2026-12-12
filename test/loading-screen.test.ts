@@ -152,6 +152,11 @@ describe('loading progress domain', () => {
 })
 
 describe('loading view projection', () => {
+  it('identifies the loading screen for timing observation', () => {
+    const { root } = mount()
+    expect(root.attributes.get('data-screen')).toBe('S04')
+  })
+
   it('declares both status colors on its root', () => {
     const { root } = mount()
     expect(root.style.properties.get(PALETTE_PROPERTY.statusAlert)).toBeDefined()
