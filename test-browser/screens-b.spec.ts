@@ -119,12 +119,15 @@ test('how to play marks the selected tab and separates each key card label from 
 test('how to play keeps advancing through the tabs on repeated ArrowRight', async ({ page }) => {
   await page.goto('/S16/default?lang=en')
   const screen = page.locator(host('S16'))
-  await screen.getByTestId('tab-S16-basics').focus()
-  for (const expected of ['survive', 'craft', 'animals']) {
+  const advance = async (expected: string): Promise<void> => {
     await page.keyboard.press('ArrowRight')
     await expect(screen.getByTestId(`tab-S16-${expected}`)).toBeFocused()
     await expect(screen.getByTestId(`tab-S16-${expected}`)).toHaveAttribute('aria-selected', 'true')
   }
+  await screen.getByTestId('tab-S16-basics').focus()
+  await advance('survive')
+  await advance('craft')
+  await advance('animals')
 })
 
 for (const lang of ['en', 'ja']) {
