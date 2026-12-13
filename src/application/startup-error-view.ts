@@ -1,16 +1,17 @@
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
-import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
+import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
+import type { ScreenNumber } from '../screens/values.js'
 
 export type StartupErrorModel =
   | { readonly kind: 'webgl' | 'storage' | 'outdated' | 'updated' | 'framed' }
-  | { readonly kind: 'crash'; readonly lastSave: string; readonly details: {
-    readonly version: string
-    readonly seed: number
+  | { readonly kind: 'crash'; readonly lastSave: UiMessageText; readonly details: {
+    readonly version: UiMessageText
+    readonly seed: ScreenNumber
     readonly session: 'title' | 'loading' | 'ingame' | 'unloading'
     readonly stage: 'save' | 'worldgen' | 'meshing' | 'render' | 'session'
     readonly error: 'unexpected' | 'context-lost' | 'stage-failed'
@@ -20,7 +21,7 @@ export type StartupErrorCallbacks = {
   readonly retry: () => void
   readonly playWithoutSaving: () => void
   readonly toTitle: () => void
-  readonly copyDetails: (details: string) => void
+  readonly copyDetails: (details: UiMessageText) => void
   readonly update: () => void
   readonly later: () => void
   readonly saveAndReload: () => void
@@ -137,7 +138,7 @@ const createErrorControls = (parts: ErrorParts, callbacks: StartupErrorCallbacks
     ['retry', 'common.retry', () => callbacks.retry()],
     ['playWithoutSaving', 'error.storage.playAnyway', () => callbacks.playWithoutSaving()],
     ['toTitle', 'quit.toTitle', () => callbacks.toTitle()],
-    ['copyDetails', 'error.crash.copy', () => { if (current.model?.kind === 'crash') { callbacks.copyDetails(diagnostic(current.model)) } }],
+    ['copyDetails', 'error.crash.copy', () => { if (current.model?.kind === 'crash') { callbacks.copyDetails(decode(diagnostic(current.model))) } }],
     ['update', 'error.outdated.update', () => callbacks.update()],
     ['later', 'error.outdated.later', () => callbacks.later()],
     ['saveAndReload', 'error.updated.action', () => callbacks.saveAndReload()],

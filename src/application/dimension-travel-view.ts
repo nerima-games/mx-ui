@@ -1,14 +1,15 @@
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
+import type { ScreenIndex, ScreenNumber } from '../screens/values.js'
 import { attributeCell, textCell, writeAttribute, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, setLocalizedAttribute, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
 import { UiMessageTextSchema } from '../domain/ui-language.js'
 
 export type DimensionTravelViewModel =
-  | { readonly phase: 'portalWait'; readonly elapsedSeconds: number; readonly motion?: 'full' | 'reduced' }
-  | { readonly phase: 'travel'; readonly destination: 'nether' | 'end' | 'overworld'; readonly done: number; readonly total: number; readonly 'x': number; readonly 'z': number; readonly singlePlayer: boolean }
+  | { readonly phase: 'portalWait'; readonly elapsedSeconds: ScreenNumber; readonly motion?: 'full' | 'reduced' }
+  | { readonly phase: 'travel'; readonly destination: 'nether' | 'end' | 'overworld'; readonly done: ScreenIndex; readonly total: ScreenIndex; readonly 'x': ScreenNumber; readonly 'z': ScreenNumber; readonly singlePlayer: boolean }
 
 export type DimensionTravelView = {
   readonly root: DomElement

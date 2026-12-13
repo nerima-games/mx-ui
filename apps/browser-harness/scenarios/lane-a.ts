@@ -5,6 +5,8 @@ import { createWorldListView, type WorldListItem } from '../../../src/applicatio
 import { WorldIdSchema } from '@nerima-games/mc-kernel'
 import { WorldNameTextSchema } from '../../../src/domain/ui3-brand-schemas'
 import { Schema } from 'effect'
+import { ScreenIndexSchema, ScreenNumberSchema } from '../../../src/screens/values'
+import { UiMessageTextSchema } from '../../../src/domain/ui-language'
 import { createLoadingSessionView, type LoadingSessionModel } from '../../../src/application/loading-session-view'
 import { createStartupErrorView, type StartupErrorModel } from '../../../src/application/startup-error-view'
 import { createMultiplayerJoinView, type MultiplayerJoinModel } from '../../../src/application/multiplayer-join-view'
@@ -13,19 +15,23 @@ import { applyUiLanguage } from '../../../src/application/ui-localization'
 import { createQuitView, type QuitViewModel } from '../../../src/application/quit-view'
 import type { ScenarioContext, ScenarioDefinition, ScenarioMount } from '../scenario-types'
 
+const screenIndex = Schema.decodeUnknownSync(ScreenIndexSchema)
+const number = Schema.decodeUnknownSync(ScreenNumberSchema)
+const message = Schema.decodeUnknownSync(UiMessageTextSchema)
+
 const travelStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: DimensionTravelViewModel }> = [
-  { id: 'portalWait', title: 'Portal wait', model: { phase: 'portalWait', elapsedSeconds: 2 } },
-  { id: 'travelNether', title: 'Nether', model: { phase: 'travel', destination: 'nether', done: 108, total: 169, x: 14, z: -5, singlePlayer: true } },
-  { id: 'travelEnd', title: 'End', model: { phase: 'travel', destination: 'end', done: 108, total: 169, x: 0, z: 0, singlePlayer: true } },
-  { id: 'travelOverworld', title: 'Overworld', model: { phase: 'travel', destination: 'overworld', done: 108, total: 169, x: 0, z: 0, singlePlayer: true } },
+  { id: 'portalWait', title: 'Portal wait', model: { phase: 'portalWait', elapsedSeconds: number(2) } },
+  { id: 'travelNether', title: 'Nether', model: { phase: 'travel', destination: 'nether', done: screenIndex(108), total: screenIndex(169), x: number(14), z: number(-5), singlePlayer: true } },
+  { id: 'travelEnd', title: 'End', model: { phase: 'travel', destination: 'end', done: screenIndex(108), total: screenIndex(169), x: number(0), z: number(0), singlePlayer: true } },
+  { id: 'travelOverworld', title: 'Overworld', model: { phase: 'travel', destination: 'overworld', done: screenIndex(108), total: screenIndex(169), x: number(0), z: number(0), singlePlayer: true } },
 ]
 
 const mountTravel = (context: ScenarioContext, model: DimensionTravelViewModel): ScenarioMount => {
   const view = createDimensionTravelView(context.factory, context.host)
-  let current = model.phase === 'portalWait' ? { ...model, elapsedSeconds: Math.min(context.time, 4), motion: context.environment.motion } : model
+  let current = model.phase === 'portalWait' ? { ...model, elapsedSeconds: number(Math.min(context.time, 4)), motion: context.environment.motion } : model
   const setTime = (seconds: number): void => {
     if (current.phase === 'portalWait') {
-      current = { ...current, elapsedSeconds: Math.min(seconds, 4) }
+      current = { ...current, elapsedSeconds: number(Math.min(seconds, 4)) }
       view.render(current)
     }
   }
@@ -35,8 +41,8 @@ const mountTravel = (context: ScenarioContext, model: DimensionTravelViewModel):
 }
 
 const quitStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: QuitViewModel }> = [
-  { id: 'default', title: 'Saving', model: { mode: 'single', phase: 'running', step: 0, worldName: 'New World', reason: '', lastSave: '', chunksDone: 32, chunksTotal: 64 } },
-  { id: 'saveFails', title: 'Save failed', model: { mode: 'single', phase: 'failed', step: 0, worldName: 'New World', reason: 'Storage full', lastSave: '14:02', chunksDone: 32, chunksTotal: 64 } },
+  { id: 'default', title: 'Saving', model: { mode: 'single', phase: 'running', step: 0, worldName: message('New World'), reason: message(''), lastSave: message(''), chunksDone: screenIndex(32), chunksTotal: screenIndex(64) } },
+  { id: 'saveFails', title: 'Save failed', model: { mode: 'single', phase: 'failed', step: 0, worldName: message('New World'), reason: message('Storage full'), lastSave: message('14:02'), chunksDone: screenIndex(32), chunksTotal: screenIndex(64) } },
 ]
 
 const mountQuit = (context: ScenarioContext, model: QuitViewModel): ScenarioMount => {
@@ -51,9 +57,9 @@ const mountQuit = (context: ScenarioContext, model: QuitViewModel): ScenarioMoun
 }
 
 const joinStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: MultiplayerJoinModel }> = [
-  { id: 'idle', title: 'Join server', model: { phase: 'idle', attempt: 0, recent: [] } },
-  { id: 'connecting', title: 'Connecting', model: { phase: 'connecting', step: 1, attempt: 1, recent: [] } },
-  { id: 'failed', title: 'Connection failed', model: { phase: 'failed', failure: { tag: 'Timeout' }, attempt: 1, recent: [] } },
+  { id: 'idle', title: 'Join server', model: { phase: 'idle', attempt: screenIndex(0), recent: [] } },
+  { id: 'connecting', title: 'Connecting', model: { phase: 'connecting', step: 1, attempt: screenIndex(1), recent: [] } },
+  { id: 'failed', title: 'Connection failed', model: { phase: 'failed', failure: { tag: 'Timeout' }, attempt: screenIndex(1), recent: [] } },
 ]
 
 const mountJoin = (context: ScenarioContext, model: MultiplayerJoinModel): ScenarioMount => {
@@ -67,12 +73,12 @@ const mountJoin = (context: ScenarioContext, model: MultiplayerJoinModel): Scena
   return { root: view.root, setTime: () => undefined, dispose: view.destroy, viewModel: () => model }
 }
 
-const loadingBase = { worldName: 'New World', mode: 'Survival', difficulty: 'Normal', multiplayer: false, elapsedWithoutProgressSeconds: 0 } as const
+const loadingBase = { worldName: message('New World'), mode: 'Survival', difficulty: 'Normal', multiplayer: false, elapsedWithoutProgressSeconds: number(0) } as const
 const loadingStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: LoadingSessionModel }> = [
-  { id: 'default', title: 'Preparing', model: { ...loadingBase, phase: 'loading', stage: 0, fraction: 0 } },
-  { id: 'generate', title: 'Generating', model: { ...loadingBase, phase: 'loading', stage: 1, fraction: 0.6, chunksDone: 108, chunksTotal: 169 } },
+  { id: 'default', title: 'Preparing', model: { ...loadingBase, phase: 'loading', stage: 0, fraction: number(0) } },
+  { id: 'generate', title: 'Generating', model: { ...loadingBase, phase: 'loading', stage: 1, fraction: number(0.6), chunksDone: screenIndex(108), chunksTotal: screenIndex(169) } },
   { id: 'ready', title: 'Ready', model: { ...loadingBase, phase: 'ready' } },
-  { id: 'failed', title: 'Failed', model: { ...loadingBase, phase: 'failed', stage: 2, reason: 'Terrain failed' } },
+  { id: 'failed', title: 'Failed', model: { ...loadingBase, phase: 'failed', stage: 2, reason: message('Terrain failed') } },
 ]
 const mountLoading = (context: ScenarioContext, model: LoadingSessionModel): ScenarioMount => {
   const view = createLoadingSessionView(context.factory, context.host, {
@@ -87,7 +93,7 @@ const mountLoading = (context: ScenarioContext, model: LoadingSessionModel): Sce
 const errorStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: StartupErrorModel }> = [
   { id: 'webgl', title: '3D unavailable', model: { kind: 'webgl' } },
   { id: 'storage', title: 'Storage unavailable', model: { kind: 'storage' } },
-  { id: 'crash', title: 'Stopped', model: { kind: 'crash', lastSave: '14:02', details: { version: '1.2.3', seed: 123, session: 'ingame', stage: 'render', error: 'stage-failed' } } },
+  { id: 'crash', title: 'Stopped', model: { kind: 'crash', lastSave: message('14:02'), details: { version: message('1.2.3'), seed: number(123), session: 'ingame', stage: 'render', error: 'stage-failed' } } },
   { id: 'outdated', title: 'Update available', model: { kind: 'outdated' } },
   { id: 'updated', title: 'Reload required', model: { kind: 'updated' } },
   { id: 'framed', title: 'Open directly', model: { kind: 'framed' } },

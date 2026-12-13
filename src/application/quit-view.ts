@@ -1,10 +1,11 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
-import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
+import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
+import type { ScreenIndex } from '../screens/values.js'
 
 const FIRST_STEP = 0
 const SECOND_STEP = 1
@@ -18,11 +19,11 @@ export type QuitViewModel = {
   readonly mode: 'single' | 'multiplayer'
   readonly phase: 'running' | 'failed' | 'done'
   readonly step: QuitStep
-  readonly worldName: string
-  readonly reason: string
-  readonly lastSave: string
-  readonly chunksDone: number
-  readonly chunksTotal: number
+  readonly worldName: UiMessageText
+  readonly reason: UiMessageText
+  readonly lastSave: UiMessageText
+  readonly chunksDone: ScreenIndex
+  readonly chunksTotal: ScreenIndex
 }
 
 export type QuitViewCallbacks = {

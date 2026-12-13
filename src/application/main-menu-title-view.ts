@@ -130,9 +130,9 @@ export const createMainMenuTitleView = (
   return {
     destroy: () => { for (const remove of listeners) { remove() }; root.setAttribute('hidden', '') },
     render: (worlds) => {
-      const [mostRecent] = worlds
-      current.latest = mostRecent ?? null
-      const state = titleState(current.latest)
+      const [latest = null] = worlds
+      current.latest = latest
+      const state = titleState(latest)
       root.setAttribute('data-screen-state', state)
       if (current.latest?.access === 'too-new') { primary.setAttribute('disabled', '') } else { primary.removeAttribute('disabled') }
       writeLocalizedTextUsing(textCell(primary), (language) => {
@@ -141,13 +141,13 @@ export const createMainMenuTitleView = (
         return localized('title.continue', language)
       })
       writeLocalizedTextUsing(textCell(description), (language) => {
-        if (current.latest?.access === 'too-new') { return tooNewText(language) }
-        if (state === 'firstRun') { return localized('title.newWorldSub', language) }
-        if (state === 'lockedElsewhere') {
-          return decode(SCREEN_STRINGS['title.lockedElsewhere'][language].replace('{name}', current.latest?.name ?? ''))
+        if (latest === null) { return localized('title.newWorldSub', language) }
+        if (latest.access === 'too-new') { return tooNewText(language) }
+        if (latest.access === 'locked') {
+          return decode(SCREEN_STRINGS['title.lockedElsewhere'][language].replace('{name}', latest.name))
         }
-        if (state === 'returningNeedsRecovery') { return localized('title.recoverSub', language) }
-        return decode(current.latest?.name ?? '')
+        if (latest.access === 'needs-recovery') { return localized('title.recoverSub', language) }
+        return decode(latest.name)
       })
       writeHidden(newWorldHidden, state === 'firstRun' || state === 'lockedElsewhere')
     },

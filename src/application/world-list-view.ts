@@ -1,14 +1,15 @@
 import { type DomElement, type DomElementFactory, type DomInputElement, type DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
-import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
+import type { ScreenIndex, ScreenNumber } from '../screens/values.js'
+import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import type { SavedWorld } from '../domain/main-menu.js'
 import { Schema } from 'effect'
 
-export type WorldListItem = SavedWorld & { readonly lastPlayed?: number; readonly description?: string; readonly playTime?: string }
-export type WorldListStorage = { readonly used: number; readonly total: number; readonly worldBytes: number; readonly persistenceGranted: boolean }
+export type WorldListItem = SavedWorld & { readonly lastPlayed?: ScreenNumber; readonly description?: UiMessageText; readonly playTime?: UiMessageText }
+export type WorldListStorage = { readonly used: ScreenIndex; readonly total: ScreenIndex; readonly worldBytes: ScreenIndex; readonly persistenceGranted: boolean }
 export type WorldListView = {
   readonly root: DomElement
   readonly render: (worlds: ReadonlyArray<WorldListItem>, storage?: WorldListStorage) => void

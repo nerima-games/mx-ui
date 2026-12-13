@@ -1,10 +1,26 @@
 import { JSDOM } from 'jsdom'
 import { required } from './helpers/lane-a-dom.js'
 import { describe, expect, it, vi } from 'vitest'
+import { applyUiLanguage } from '../src/application/ui-localization'
 import { createMainMenuTitleView } from '../src/application/main-menu-title-view'
 import { asWorldId, asWorldNameText } from './helpers/ui3-brand-values'
 
 describe('title', () => {
+  it('switches language and explains an incompatible world in Japanese', () => {
+    const { document } = new JSDOM('<!doctype html><body></body>').window
+    const language = vi.fn()
+    const view = createMainMenuTitleView(document, document.body, { create: vi.fn(), load: vi.fn(), worlds: vi.fn(), multiplayer: vi.fn(), settings: vi.fn(), help: vi.fn(), language })
+    const languageButton = required([...document.querySelectorAll('button')].find((button) => button.textContent === '日本語 · English'))
+    languageButton.click()
+    expect(language).toHaveBeenCalledWith('ja')
+    applyUiLanguage(document.body, 'ja')
+    languageButton.click()
+    expect(language).toHaveBeenLastCalledWith('en')
+    view.render([{ sessionId: asWorldId('a'), name: asWorldNameText('World'), access: 'too-new' }])
+    expect(document.body.textContent).toContain('この版では開けません')
+    view.destroy()
+  })
+
   it('chooses the primary action from the latest world without network inputs', () => {
     const { document } = new JSDOM('<!doctype html><body></body>').window
     const create = vi.fn()

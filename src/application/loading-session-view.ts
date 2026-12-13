@@ -1,7 +1,8 @@
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
-import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
+import type { ScreenIndex, ScreenNumber } from '../screens/values.js'
+import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeAttribute, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
@@ -26,15 +27,15 @@ type LoadingStage = typeof FIRST_STAGE | typeof SECOND_STAGE | typeof THIRD_STAG
 
 /** Set ready only after the renderer reports that the first chunk was drawn. */
 export type LoadingSessionModel = {
-  readonly worldName: string
-  readonly mode: string
-  readonly difficulty: string
+  readonly worldName: UiMessageText
+  readonly mode: '' | 'survival' | 'creative' | 'Survival' | 'Creative'
+  readonly difficulty: '' | 'peaceful' | 'easy' | 'normal' | 'hard' | 'Peaceful' | 'Easy' | 'Normal' | 'Hard'
   readonly multiplayer: boolean
-  readonly elapsedWithoutProgressSeconds: number
+  readonly elapsedWithoutProgressSeconds: ScreenNumber
 } & (
-  | { readonly phase: 'loading'; readonly stage: LoadingStage; readonly fraction: number; readonly chunksDone?: number; readonly chunksTotal?: number }
+  | { readonly phase: 'loading'; readonly stage: LoadingStage; readonly fraction: ScreenNumber; readonly chunksDone?: ScreenIndex; readonly chunksTotal?: ScreenIndex }
   | { readonly phase: 'ready' }
-  | { readonly phase: 'failed'; readonly stage: LoadingStage; readonly reason: string }
+  | { readonly phase: 'failed'; readonly stage: LoadingStage; readonly reason: UiMessageText }
 )
 
 export type LoadingSessionView = {
@@ -107,7 +108,8 @@ const createLoadingElements = (factory: DomElementFactory, root: DomElement, con
     inheritUiLanguage(root, element)
     content.appendChild(element)
   }
-  const rows = Array.from({ length: COMPLETE_STAGE }, () => createLoadingRow(factory, root, stages))
+  const rows = ([['loading.prepare', 'mp.step.connect'], ['loading.generate', 'mp.step.receive'], ['loading.mesh', 'loading.mesh'], ['loading.render', 'loading.render']] as const)
+    .map(([single, multiplayer]) => ({ ...createLoadingRow(factory, root, stages), multiplayer, single }))
   return { ...texts, fill, progress, rows }
 }
 type LoadingState = { current: LoadingSessionModel | null; highest: number; started: boolean }
@@ -155,19 +157,15 @@ const loadingRowState = (model: LoadingSessionModel, index: number, stage: numbe
   if (model.phase === 'failed') { return 'failed' }
   return 'active'
 }
-const loadingKeys = (model: LoadingSessionModel): ReadonlyArray<ScreenStringKey> => {
-  if (model.multiplayer) { return ['mp.step.connect', 'mp.step.receive', 'loading.mesh', 'loading.render'] }
-  return ['loading.prepare', 'loading.generate', 'loading.mesh', 'loading.render']
-}
 const updateLoadingRows = (cells: LoadingCells, model: LoadingSessionModel): void => {
   const stage = loadingStage(model)
-  const keys = loadingKeys(model)
   for (const [index, row] of cells.elements.rows.entries()) {
-    const key = keys[index]
+    let key: ScreenStringKey = row.single
+    if (model.multiplayer) { key = row.multiplayer }
     const status = loadingRowState(model, index, stage)
     row.element.setAttribute('data-state', status)
     row.element.style.setProperty('border-left-color', ROW_COLORS[status])
-    if (typeof key !== 'undefined') { writeLocalizedTextUsing(row.text, (language) => localized(key, language)) }
+    writeLocalizedTextUsing(row.text, (language) => localized(key, language))
   }
 }
 const loadingFraction = (fraction: number): number => {

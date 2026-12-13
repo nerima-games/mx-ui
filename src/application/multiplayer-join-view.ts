@@ -1,10 +1,11 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
+import { Result, Schema } from 'effect'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
-import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
+import { type ScreenIndex, ScreenIndexSchema, type ScreenNumber } from '../screens/values.js'
+import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
-import { Schema } from 'effect'
 
 const FIRST_STEP = 0
 const SECOND_STEP = 1
@@ -15,13 +16,13 @@ type JoinStep = typeof FIRST_STEP | typeof SECOND_STEP | typeof THIRD_STEP
 
 export type MultiplayerFailure =
   | { readonly tag: 'Timeout' | 'Refused' | 'DnsFailed' | 'InsecureContext' | 'OriginRejected' }
-  | { readonly tag: 'ProtocolMismatch'; readonly server: string; readonly client: string }
-  | { readonly tag: 'NameRejected'; readonly reason: string }
-  | { readonly tag: 'Full'; readonly players: number; readonly capacity: number }
+  | { readonly tag: 'ProtocolMismatch'; readonly server: UiMessageText; readonly client: UiMessageText }
+  | { readonly tag: 'NameRejected'; readonly reason: UiMessageText }
+  | { readonly tag: 'Full'; readonly players: ScreenIndex; readonly capacity: ScreenIndex }
 
 export type MultiplayerJoinModel = {
-  readonly attempt: number
-  readonly recent: ReadonlyArray<{ readonly name: string; readonly address: string; readonly players: number; readonly capacity: number; readonly pingMs: number | null; readonly serverVersion?: string; readonly clientVersion?: string }>
+  readonly attempt: ScreenIndex
+  readonly recent: ReadonlyArray<{ readonly name: UiMessageText; readonly address: UiMessageText; readonly players: ScreenIndex; readonly capacity: ScreenIndex; readonly pingMs: ScreenNumber | null; readonly serverVersion?: UiMessageText; readonly clientVersion?: UiMessageText }>
 } & (
   | { readonly phase: 'idle' }
   | { readonly phase: 'connecting'; readonly step: JoinStep }
@@ -51,18 +52,15 @@ const failureMessage = (failure: MultiplayerFailure, language: UiLanguage) => {
     case 'OriginRejected': return localized('mp.fail.origin', language)
     case 'ProtocolMismatch': return localized('mp.fail.protocol', language, { client: failure.client, server: failure.server })
     case 'NameRejected': return localized('mp.fail.name', language, { serverReason: failure.reason })
-    case 'Full': return localized('mp.fail.full', language, { max: String(failure.capacity), 'n': String(failure.players) })
-    default: throw new Error('Unknown multiplayer failure')
+    default: return localized('mp.fail.full', language, { max: String(failure.capacity), 'n': String(failure.players) })
   }
 }
 
 const validAddress = (address: string): boolean => {
-  try {
-    const url = new URL(`wss://${address}`)
-    return url.hostname.length > FIRST_STEP && url.username === '' && url.password === '' && url.pathname === '/' && url.search === '' && url.hash === ''
-  } catch {
-    return false
-  }
+  const parsed = Result.try({ catch: () => false, try: () => new URL(`wss://${address}`) })
+  if (Result.isFailure(parsed)) { return false }
+  const url = parsed.success
+  return url.hostname.length > FIRST_STEP && url.username === '' && url.password === '' && url.pathname === '/' && url.search === '' && url.hash === ''
 }
 
 const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>): void => {
@@ -313,7 +311,7 @@ export const createMultiplayerJoinView = (
   const panel = createJoinPanel(factory, root)
   const parts = { factory, panel, root }
   const cells = createJoinCells(root, createJoinStructure(parts, options.initial))
-  const state: JoinState = { current: { attempt: FIRST_STEP, phase: 'idle', recent: [] }, lastPhase: 'idle' }
+  const state: JoinState = { current: { attempt: Schema.decodeUnknownSync(ScreenIndexSchema)(FIRST_STEP), phase: 'idle', recent: [] }, lastPhase: 'idle' }
   const listeners = bindJoinEvents(cells, state, options)
   return {
     destroy: () => {

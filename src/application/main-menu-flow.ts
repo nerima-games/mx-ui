@@ -1,10 +1,12 @@
 import { type CreateWorldView, createCreateWorldView } from './create-world-view.js'
 import { type DomElement, type DomElementFactory } from './dom-surface.js'
 import { type LoadingSessionModel, createLoadingSessionView } from './loading-session-view.js'
+import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
 import { type WorldListItem, createWorldListView } from './world-list-view.js'
 import type { CreateWorldRequest } from '../domain/main-menu.js'
 import type { MainMenuCallbacks } from './main-menu-view.js'
-import type { UiLanguage } from '../domain/ui-language.js'
+import { Schema } from 'effect'
+import { ScreenNumberSchema } from '../screens/values.js'
 import { createMainMenuTitleView } from './main-menu-title-view.js'
 import { inheritUiLanguage } from './ui-localization.js'
 
@@ -23,6 +25,8 @@ type FlowOptions = {
 }
 type FlowScreen = 'title' | 'worlds' | 'create' | 'loading'
 const INITIAL_PROGRESS = 0
+const initialScreenNumber = Schema.decodeUnknownSync(ScreenNumberSchema)(INITIAL_PROGRESS)
+const messageText = Schema.decodeUnknownSync(UiMessageTextSchema)
 const setScreenVisible = (root: DomElement, visible: boolean): void => {
   if (visible) { root.removeAttribute('hidden') } else { root.setAttribute('hidden', '') }
 }
@@ -98,13 +102,13 @@ class MainMenuFlowController implements MainMenuFlow {
 
   private openExisting(world: WorldListItem): void {
     this.show('loading')
-    this.loading.render({ difficulty: '', elapsedWithoutProgressSeconds: INITIAL_PROGRESS, fraction: INITIAL_PROGRESS, mode: '', multiplayer: false, phase: 'loading', stage: INITIAL_PROGRESS, worldName: world.name })
+    this.loading.render({ difficulty: '', elapsedWithoutProgressSeconds: initialScreenNumber, fraction: initialScreenNumber, mode: '', multiplayer: false, phase: 'loading', stage: INITIAL_PROGRESS, worldName: messageText(world.name) })
     this.options.callbacks.onLoadWorld?.(world)
   }
 
   private submitWorld(request: CreateWorldRequest): void {
     this.show('loading')
-    this.loading.render({ difficulty: request.difficulty, elapsedWithoutProgressSeconds: INITIAL_PROGRESS, fraction: INITIAL_PROGRESS, mode: request.mode, multiplayer: false, phase: 'loading', stage: INITIAL_PROGRESS, worldName: request.name })
+    this.loading.render({ difficulty: request.difficulty, elapsedWithoutProgressSeconds: initialScreenNumber, fraction: initialScreenNumber, mode: request.mode, multiplayer: false, phase: 'loading', stage: INITIAL_PROGRESS, worldName: messageText(request.name) })
     this.options.callbacks.onCreateWorld?.(request)
   }
 
