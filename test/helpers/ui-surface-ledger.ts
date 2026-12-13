@@ -294,6 +294,7 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'backToRoot',
   'bossHealthBarViewModel',
   'brewingViewModel',
+  'BrewingBottleColorSchema',
   'captionLines',
   'chatKeyboardAction',
   'chestStorageCloseIntent',
@@ -498,6 +499,10 @@ const nonSurfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = nonSurfaceExportN
 // A true time input means that virtual time changes the mounted scenario's rendered input.
 // For achievement toasts, the harness selects the sequence state; the production view has no timer.
 const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
+  { surfaceId: 'createEnchantingTableScreen', classification: 'composite', scenarioIds: ['S21/default'], hasTimeInput: false },
+  { surfaceId: 'createAnvilScreen', classification: 'composite', scenarioIds: ['S22/default'], hasTimeInput: false },
+  { surfaceId: 'createBrewingScreen', classification: 'composite', scenarioIds: ['S23/default'], hasTimeInput: false },
+  { surfaceId: 'createTradeScreen', classification: 'composite', scenarioIds: ['S24/default'], hasTimeInput: false },
   { surfaceId: 'createNotificationView', classification: 'visual', scenarioIds: ['d2/notifications-default', 'd2/notifications-system'], hasTimeInput: true },
   { surfaceId: 'createDeathMarkerView', classification: 'visual', scenarioIds: ['d2/notifications-default'], hasTimeInput: false },
   {

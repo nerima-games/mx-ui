@@ -549,6 +549,10 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
   createStartupErrorView: { marker: 'S30', anchors: [] },
   createMultiplayerJoinView: { marker: 'S15', anchors: [] },
   createQuitView: { marker: 'S13', anchors: [] },
+  createEnchantingTableScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }] },
+  createAnvilScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'textbox', name: 'Item name' }, { role: 'button', name: 'Close Esc' }] },
+  createBrewingScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close' }, { role: 'progressbar', name: 'Brewing Stand' }] },
+  createTradeScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close' }, { role: 'meter', name: 'Farmer' }] },
   createNotificationView: { marker: 'notification-view', anchors: [] },
   createDeathMarkerView: { marker: 'death-marker', anchors: [{ role: 'status', name: 'Where you fell 84 m', root: true }] },
   createKeyCap: { marker: 'foundation-keycap', anchors: [] },
@@ -1150,6 +1154,34 @@ const assertRecipeBookState = async (surface: Locator): Promise<void> => {
   }))
 }
 
+const assertStationScreenState = async (surfaceId: string, surface: Locator): Promise<void> => {
+  const heading = surface.locator('h1')
+  const headingId = await heading.getAttribute('id')
+  expect(headingId).toBeTruthy()
+  await expect(surface).toHaveAttribute('aria-labelledby', headingId ?? '')
+  const close = surface.locator('[data-mx-ui="work-close"], [data-mx-ui="enchanting-close"], [data-mx-ui="anvil-close"], [data-brewing-operation="close"], [data-mx-ui="trade-close"]')
+  await expect(close).toHaveCount(1)
+  if (surfaceId === 'createEnchantingTableScreen') {
+    await expect(surface).toHaveAccessibleName('Enchanting Table')
+    await expect(surface.locator('[data-mx-ui="enchant-level"]')).toHaveText('Your level: 8')
+    await expect(surface.locator('[data-mx-ui="enchant-shelves"]')).toHaveText('Bookshelves nearby 12 / 15')
+    await expect(surface.locator('[data-mx-ui="enchanting-screen-offer"]').first()).toHaveAccessibleName(/12.*Sharpness.*Costs 1 lapis.*Level too low/)
+  } else if (surfaceId === 'createAnvilScreen') {
+    await expect(surface).toHaveAccessibleName('Anvil')
+    await expect(surface.locator('[data-mx-ui="anvil-screen-cost"]')).toHaveText('Cost: 7 levels (you have 8)')
+  } else if (surfaceId === 'createBrewingScreen') {
+    await expect(surface).toHaveAccessibleName('Brewing Stand')
+    await expect(surface.locator('[data-mx-ui="brewing-screen-fuel"]')).toHaveText('Fuel · 3 uses left')
+    await expect(surface.getByRole('progressbar', { name: 'Brewing Stand' })).toHaveAttribute('aria-valuenow', '50')
+    await expect(surface.getByRole('button', { name: 'Water Bottle ×1' }).first()).toHaveAttribute('title', 'Water Bottle')
+  } else {
+    await expect(surface).toHaveAccessibleName('Farmer (Apprentice · 2 / 5)')
+    await expect(surface.locator('[data-mx-ui="trade-screen-stock"]')).toHaveText('14 left')
+    await expect(surface.getByRole('button', { name: '20 Wheat → 1 Emerald', exact: true })).toBeVisible()
+    await expect(surface.getByRole('meter', { name: 'Farmer' })).toHaveAttribute('aria-valuenow', '60')
+  }
+}
+
 const assertScenarioState = async (
   surfaceId: string,
   scenarioId: string,
@@ -1180,6 +1212,12 @@ const assertScenarioState = async (
     case 'createSettingsView': return assertSettingsState(surface)
     case 'createTradeView': return assertTradeState(scenarioId, surface)
     default: return Promise.resolve()
+  }
+}
+
+const assertStationScreenIfApplicable = async (surfaceId: string, surface: Locator): Promise<void> => {
+  if (['createEnchantingTableScreen', 'createAnvilScreen', 'createBrewingScreen', 'createTradeScreen'].includes(surfaceId)) {
+    await assertStationScreenState(surfaceId, surface)
   }
 }
 
@@ -1276,6 +1314,7 @@ test.describe('T06 ledger-driven surface accessibility', () => {
         }
       }))
       await assertScenarioState(surfaceId, surfaceId === 'createCreativeInventoryView' ? reference : scenario.id, surface)
+      await assertStationScreenIfApplicable(surfaceId, surface)
       const ignoredMarkers = surfaceId === 'createHudView' ? ['slot'] : []
       const issues = await auditRenderedSemantics(surface, ignoredMarkers)
       expect(issues, `${reference}: ${issues.join('; ')}`).toStrictEqual([])
