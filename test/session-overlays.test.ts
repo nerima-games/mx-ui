@@ -38,6 +38,17 @@ describe('session overlays', () => {
     expect(overlays.settingsDialog.style.getPropertyValue('display')).toBe('flex')
   })
 
+  it('reports the settings dialog to the UI QA observer only while it is open', () => {
+    const parent = document.createElement('main')
+    document.body.appendChild(parent)
+    const overlays = mountOverlays(parent)
+    expect(overlays.overlayTags()).toEqual([])
+    overlays.openSettings()
+    expect(overlays.overlayTags()).toEqual(['settings'])
+    overlays.closeSettings()
+    expect(overlays.overlayTags()).toEqual([])
+  })
+
   it('uses legacy settings to initialize the complete settings view', () => {
     const parent = document.createElement('main')
     document.body.appendChild(parent)
