@@ -552,6 +552,8 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
   createOnboardingGuideView: { marker: 'S05', anchors: [{ role: 'group' }] },
   createHowToPlayView: { marker: 'S16', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back' }] },
   createEndingView: { marker: 'S26', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Return to the Overworld' }] },
+  createPauseOverlayView: { marker: 'S07', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back to Game' }] },
+  createSleepOverlayView: { marker: 'S18', anchors: [] },
   createEnchantingTableScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }] },
   createAnvilScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'textbox', name: 'Item name' }, { role: 'button', name: 'Close Esc' }] },
   createBrewingScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }, { role: 'progressbar', name: 'Brewing Stand' }] },

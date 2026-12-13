@@ -228,6 +228,8 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'PALETTE_VALUE',
   'PALETTE_VAR',
   'PAUSE_MENU_ACTION_LABEL',
+  'PAUSE_SCRIM',
+  'PAUSE_SCRIM_ALPHA',
   'PORTAL_EYE_SLOT_COUNT',
   'QUIT_BACKGROUND',
   'REBIND_CLEAR_KEYS',
@@ -830,7 +832,7 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
   {
     surfaceId: 'createOnboardingGuideView',
     classification: 'visual',
-    scenarioIds: ['S05/default'],
+    scenarioIds: ['S05/default', 'S05/touch', 'S05/overdue', 'S05/complete'],
     hasTimeInput: false,
   },
   {
@@ -842,8 +844,20 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
   {
     surfaceId: 'createEndingView',
     classification: 'visual',
-    scenarioIds: ['S26/default'],
+    scenarioIds: ['S26/default', 'S26/singleDay'],
     hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createPauseOverlayView',
+    classification: 'visual',
+    scenarioIds: ['S07/default', 'S07/multiplayer', 'S07/relockFailed'],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createSleepOverlayView',
+    classification: 'visual',
+    scenarioIds: ['S18/sleeping', 'S18/blocked', 'S18/waiting'],
+    hasTimeInput: true,
   },
   {
     surfaceId: 'createRecipeBookView',

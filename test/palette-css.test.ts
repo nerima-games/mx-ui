@@ -78,6 +78,10 @@ describe('every colour in domain/palette.ts reaches the DOM', () => {
     expect(PALETTE_VALUE.heart).toBe(palette.cssColor(palette.HEART))
     expect(PALETTE_VALUE.scrim).toBe(palette.cssColor(palette.SCRIM, palette.SCRIM_ALPHA))
     expect(PALETTE_VALUE.slotFill).toBe(palette.cssColor(palette.SLOT_FILL, palette.SLOT_FILL_ALPHA))
+    // The two translucent screen grounds the specification writes as rgba literals.
+    expect(PALETTE_VALUE.onboardingPanel).toBe('rgba(12, 14, 18, 0.82)')
+    expect(PALETTE_VALUE.pauseScrim).toBe('rgba(8, 10, 14, 0.7)')
+    expect(PALETTE_VALUE.statusWarn).toBe('#f2a93b')
     // The alpha is the guarantee. 0.88 lands STATUS_ALERT at 4.3:1 over a white
     // world pixel and misses the text floor; 0.90 does not.
     expect(PALETTE_VALUE.scrim.startsWith('rgba(')).toBe(true)

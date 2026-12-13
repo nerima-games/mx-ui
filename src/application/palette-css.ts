@@ -83,6 +83,8 @@ import {
   METER_TRACK,
   ONBOARDING_PANEL,
   ONBOARDING_PANEL_ALPHA,
+  PAUSE_SCRIM,
+  PAUSE_SCRIM_ALPHA,
   QUIT_BACKGROUND,
   type Rgb,
   SCREEN_TEXT,
@@ -146,6 +148,7 @@ export const PALETTE_PROPERTY = {
   loadingBackground: '--mx-ui-loading-background',
   meterTrack: '--mx-ui-meter-track',
   onboardingPanel: '--mx-ui-onboarding-panel',
+  pauseScrim: '--mx-ui-pause-scrim',
   quitBackground: '--mx-ui-quit-background',
   screenText: '--mx-ui-screen-text',
   scrim: '--mx-ui-scrim',
@@ -197,6 +200,7 @@ export const PALETTE_SOURCE: Readonly<Record<PaletteTokenName, Rgb>> = {
   loadingBackground: LOADING_BACKGROUND,
   meterTrack: METER_TRACK,
   onboardingPanel: ONBOARDING_PANEL,
+  pauseScrim: PAUSE_SCRIM,
   quitBackground: QUIT_BACKGROUND,
   screenText: SCREEN_TEXT,
   scrim: SCRIM,
@@ -234,6 +238,7 @@ export const PALETTE_SOURCE: Readonly<Record<PaletteTokenName, Rgb>> = {
  */
 const PALETTE_ALPHA: Partial<Readonly<Record<PaletteTokenName, number>>> = {
   onboardingPanel: ONBOARDING_PANEL_ALPHA,
+  pauseScrim: PAUSE_SCRIM_ALPHA,
   scrim: SCRIM_ALPHA,
   slotFill: SLOT_FILL_ALPHA,
 }
@@ -260,6 +265,7 @@ export const PALETTE_VALUE: PaletteFields = Object.freeze({
   loadingBackground: cssColor(PALETTE_SOURCE.loadingBackground),
   meterTrack: cssColor(PALETTE_SOURCE.meterTrack, PALETTE_ALPHA.meterTrack),
   onboardingPanel: cssColor(PALETTE_SOURCE.onboardingPanel, PALETTE_ALPHA.onboardingPanel),
+  pauseScrim: cssColor(PALETTE_SOURCE.pauseScrim, PALETTE_ALPHA.pauseScrim),
   quitBackground: cssColor(PALETTE_SOURCE.quitBackground),
   screenText: cssColor(PALETTE_SOURCE.screenText),
   scrim: cssColor(PALETTE_SOURCE.scrim, PALETTE_ALPHA.scrim),
@@ -308,6 +314,7 @@ export const PALETTE_VAR: PaletteFields = Object.freeze({
   loadingBackground: `var(${PALETTE_PROPERTY.loadingBackground})`,
   meterTrack: `var(${PALETTE_PROPERTY.meterTrack})`,
   onboardingPanel: `var(${PALETTE_PROPERTY.onboardingPanel})`,
+  pauseScrim: `var(${PALETTE_PROPERTY.pauseScrim})`,
   quitBackground: `var(${PALETTE_PROPERTY.quitBackground})`,
   screenText: `var(${PALETTE_PROPERTY.screenText})`,
   scrim: `var(${PALETTE_PROPERTY.scrim})`,

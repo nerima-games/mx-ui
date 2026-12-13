@@ -88,9 +88,9 @@ test('foundation scenario renders shared components', async ({ page }) => {
 test('screen paths select the same scenario as query URLs', async ({ page }) => {
   await page.goto('/S07/default?lang=ja')
   await expect(page.locator('script[type="module"][src="/main.ts"]')).toBeAttached()
-  await expect(page.getByRole('main').locator('[data-harness-host="pause"][data-harness-scenario="paused"]')).toBeAttached()
-  await page.goto('/?screen=pause&scenario=paused&lang=ja')
-  await expect(page.getByRole('main').locator('[data-harness-host="pause"][data-harness-scenario="paused"]')).toBeAttached()
+  await expect(page.getByRole('main').locator('[data-harness-host="S07"][data-harness-scenario="default"]')).toBeAttached()
+  await page.goto('/?screen=S07&scenario=default&lang=ja')
+  await expect(page.getByRole('main').locator('[data-harness-host="S07"][data-harness-scenario="default"]')).toBeAttached()
   await page.goto('/S01/default')
   await expect(page.getByRole('main').locator('[data-harness-host="main-menu"][data-harness-scenario="default"]')).toBeAttached()
 })
