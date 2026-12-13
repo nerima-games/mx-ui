@@ -1,18 +1,23 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
+import { type ScreenQuantity, screenText } from './screen-text.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
-import { screenText, setStyles } from './screen-text.js'
 import { Schema } from 'effect'
 import { ScreenIdentifierSchema } from '../screens/values.js'
 import type { ScreenStringKey } from '../screens/strings.js'
+import type { UiMessageText } from '../domain/ui-language.js'
 import { setScreenIdentity } from '../screens/screen-root.js'
 import { textCell } from './dom-write.js'
 
+const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>): void => {
+  for (const [property, value] of Object.entries(styles)) { element.style.setProperty(property, value) }
+}
+
 export type EndingViewModel = {
-  readonly days: number
-  readonly playTime: string
-  readonly blocksMined: number
-  readonly deaths: number
+  readonly days: ScreenQuantity
+  readonly playTime: UiMessageText
+  readonly blocksMined: ScreenQuantity
+  readonly deaths: ScreenQuantity
 }
 
 export type EndingViewCallbacks = {
@@ -49,7 +54,7 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
   root.setAttribute('aria-labelledby', 'S26-heading')
   root.setAttribute('hidden', '')
   declarePalette(root)
-  setStyles(root, { 'background-color': PALETTE_VAR.loadingBackground, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', 'min-height': '100%', 'overflow-y': 'auto', padding: 'clamp(24px, 8vh, 64px) 16px' })
+  setStyles(root, { 'background-color': PALETTE_VAR.loadingBackground, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', height: 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))', 'overflow-y': 'auto', padding: 'clamp(24px, 8vh, 64px) 16px' })
   parent.appendChild(root)
   return root
 }
@@ -95,7 +100,7 @@ const createEndingParts = (factory: DomElementFactory, parent: DomElement, callb
   return { ...body, back, credits, root }
 }
 
-const paragraphKey = (key: ScreenStringKey, days: number): ScreenStringKey => {
+const paragraphKey = (key: ScreenStringKey, days: ScreenQuantity): ScreenStringKey => {
   if (key === 'ending.p4' && days === ONE_DAY) { return 'ending.p4.one' }
   return key
 }
@@ -103,9 +108,9 @@ const paragraphKey = (key: ScreenStringKey, days: number): ScreenStringKey => {
 const renderEnding = (parts: EndingParts, model: EndingViewModel): void => {
   writeLocalizedTextUsing(parts.heading, (language) => screenText('ending.heading', language))
   for (const { cell, key } of parts.paragraphs) {
-    writeLocalizedTextUsing(cell, (language) => screenText(paragraphKey(key, model.days), language, { days: String(model.days) }))
+    writeLocalizedTextUsing(cell, (language) => screenText(paragraphKey(key, model.days), language, { days: model.days }))
   }
-  writeLocalizedTextUsing(parts.stats, (language) => screenText('ending.stats', language, { days: String(model.days), deaths: String(model.deaths), mined: String(model.blocksMined), time: model.playTime }))
+  writeLocalizedTextUsing(parts.stats, (language) => screenText('ending.stats', language, { days: model.days, deaths: model.deaths, mined: model.blocksMined, time: model.playTime }))
   parts.root.removeAttribute('hidden')
   parts.back.focus()
 }

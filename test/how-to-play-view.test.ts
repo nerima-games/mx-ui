@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
+import { messageText as text, quantity as count } from '../src/application/screen-text'
 import { describe, expect, it, vi } from 'vitest'
 import { applyUiLanguage } from '../src/application/ui-localization'
 import { createHowToPlayView, HOW_TO_PLAY_TABS, type HowToPlayModel } from '../src/application/how-to-play-view'
 
 const model: HowToPlayModel = {
-  keys: { chat: 'T', drop: 'Q', hotbar: '1–9', hud: 'F1', inventory: 'E', jump: 'Space', mine: 'LMB', move: 'WASD', pick: 'MMB', sneak: 'Shift', sprint: 'Ctrl', use: 'RMB', view: 'F5' },
-  rules: { breedMin: 5, iframeSecs: 0.5, sleepSecs: 5, sprintMin: 7, warnSecs: 45 },
+  keys: { chat: text('T'), drop: text('Q'), hotbar: text('1–9'), hud: text('F1'), inventory: text('E'), jump: text('Space'), mine: text('LMB'), move: text('WASD'), pick: text('MMB'), sneak: text('Shift'), sprint: text('Ctrl'), use: text('RMB'), view: text('F5') },
+  rules: { breedMin: count(5), iframeSecs: count(0.5), sleepSecs: count(5), sprintMin: count(7), warnSecs: count(45) },
   tab: 'basics',
 }
 const setup = () => {

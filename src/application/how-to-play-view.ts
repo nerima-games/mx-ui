@@ -1,30 +1,35 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
+import { type ScreenQuantity, blankText, screenText } from './screen-text.js'
 import { attributeCell, textCell, writeAttribute, writeHidden, writeText } from './dom-write.js'
-import { blankText, screenText, setStyles } from './screen-text.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import type { HelpTab } from '../domain/ui-overlay.js'
 import { Schema } from 'effect'
 import { ScreenIdentifierSchema } from '../screens/values.js'
 import type { ScreenStringKey } from '../screens/strings.js'
+import type { UiMessageText } from '../domain/ui-language.js'
 import { setScreenIdentity } from '../screens/screen-root.js'
+
+const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>): void => {
+  for (const [property, value] of Object.entries(styles)) { element.style.setProperty(property, value) }
+}
 
 export const HELP_KEY_ACTIONS = ['move', 'jump', 'sprint', 'sneak', 'mine', 'use', 'pick', 'inventory', 'drop', 'hotbar', 'chat', 'view', 'hud'] as const
 export type HelpKeyAction = (typeof HELP_KEY_ACTIONS)[number]
 
 /** Rule constants the sentences quote, so the text cannot drift from the rules. */
 export type HowToPlayRules = {
-  readonly warnSecs: number
-  readonly sleepSecs: number
-  readonly sprintMin: number
-  readonly iframeSecs: number
-  readonly breedMin: number
+  readonly warnSecs: ScreenQuantity
+  readonly sleepSecs: ScreenQuantity
+  readonly sprintMin: ScreenQuantity
+  readonly iframeSecs: ScreenQuantity
+  readonly breedMin: ScreenQuantity
 }
 
 export type HowToPlayModel = {
   readonly tab: HelpTab
   /** The current binding of every key card, generated from the player's settings. */
-  readonly keys: Readonly<Record<HelpKeyAction, string>>
+  readonly keys: Readonly<Record<HelpKeyAction, UiMessageText>>
   readonly rules: HowToPlayRules
 }
 
@@ -188,13 +193,12 @@ const renderCards = (parts: HelpParts, model: HowToPlayModel): void => {
 
 const renderLines = (parts: HelpParts, model: HowToPlayModel): void => {
   const keys = PAGE_LINES[model.tab]
-  const values = Object.fromEntries(Object.entries(model.rules).map(([name, value]) => [name, String(value)]))
   parts.panel.lines.forEach((line, index) => {
     const key = keys[index]
     writeHidden(line.hidden, typeof key === 'undefined')
     writeLocalizedTextUsing(line.text, (language) => {
       if (typeof key === 'undefined') { return blankText }
-      return screenText(key, language, values)
+      return screenText(key, language, model.rules)
     })
   })
 }

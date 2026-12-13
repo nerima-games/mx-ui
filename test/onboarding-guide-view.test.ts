@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { messageText as text } from '../src/application/screen-text'
 import { describe, expect, it } from 'vitest'
 import { applyUiLanguage } from '../src/application/ui-localization'
 import { createOnboardingGuideView, type OnboardingGuideModel } from '../src/application/onboarding-guide-view'
@@ -8,8 +9,8 @@ const base: OnboardingGuideModel = {
   collapsed: false,
   done: { inventory: false, look: true, mine: false, move: true, pause: false },
   input: 'keyboard',
-  jumpKey: 'Space',
-  keys: { inventory: 'E', look: 'Mouse', mine: 'LMB', move: 'WASD', pause: 'Esc' },
+  jumpKey: text('Space'),
+  keys: { inventory: text('E'), look: text('Mouse'), mine: text('LMB'), move: text('WASD'), pause: text('Esc') },
   overdue: false,
 }
 const row = (document: Document, action: string) => document.querySelector<HTMLElement>(`[data-testid="row-S05-${action}"]`)

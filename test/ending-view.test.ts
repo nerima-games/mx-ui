@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import { messageText as text, quantity as count } from '../src/application/screen-text'
 import { describe, expect, it, vi } from 'vitest'
 import { applyUiLanguage } from '../src/application/ui-localization'
 import { createEndingView } from '../src/application/ending-view'
 import { SCREEN_STRINGS } from '../src/screens/strings'
 
-const model = { blocksMined: 4812, days: 12, deaths: 3, playTime: '9:41:07' }
+const model = { blocksMined: count(4812), days: count(12), deaths: count(3), playTime: text('9:41:07') }
 
 const screenRoot = (document: Document): HTMLElement | null => document.querySelector<HTMLElement>('[data-screen="S26"]')
 
@@ -32,7 +33,7 @@ describe('ending view', () => {
   it('uses the singular day sentence, follows the language, and hides on reset or destroy', () => {
     document.body.replaceChildren()
     const view = createEndingView(document, document.body, { openCredits: vi.fn(), returnToOverworld: vi.fn() })
-    view.render({ ...model, days: 1 })
+    view.render({ ...model, days: count(1) })
     expect(document.body.textContent).toContain(SCREEN_STRINGS['ending.p4.one'].en)
     applyUiLanguage(document.body, 'ja')
     expect(document.body.textContent).toContain(SCREEN_STRINGS['ending.p4.one'].ja)

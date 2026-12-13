@@ -2,12 +2,17 @@ import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { attributeCell, textCell, writeAttribute, writeHidden, writeText } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
-import { screenText, setStyles } from './screen-text.js'
+import { quantity, screenText } from './screen-text.js'
 import { Schema } from 'effect'
 import { ScreenIdentifierSchema } from '../screens/values.js'
 import type { ScreenStringKey } from '../screens/strings.js'
+import type { UiMessageText } from '../domain/ui-language.js'
 import type { UiQaOnboarding } from '../domain/ui-qa.js'
 import { setScreenIdentity } from '../screens/screen-root.js'
+
+const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>): void => {
+  for (const [property, value] of Object.entries(styles)) { element.style.setProperty(property, value) }
+}
 
 export const ONBOARDING_GUIDE_ACTIONS = ['look', 'move', 'mine', 'inventory', 'pause'] as const
 export type OnboardingGuideAction = (typeof ONBOARDING_GUIDE_ACTIONS)[number]
@@ -16,8 +21,8 @@ export type OnboardingGuideModel = {
   readonly input: 'keyboard' | 'touch'
   readonly done: Readonly<Record<OnboardingGuideAction, boolean>>
   /** The current binding of each action, as displayed on the right of its row. */
-  readonly keys: Readonly<Record<OnboardingGuideAction, string>>
-  readonly jumpKey: string
+  readonly keys: Readonly<Record<OnboardingGuideAction, UiMessageText>>
+  readonly jumpKey: UiMessageText
   /** True once the host has waited three minutes without all five checks. */
   readonly overdue: boolean
   readonly collapsed: boolean
@@ -59,7 +64,7 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
   root.setAttribute('role', 'region')
   root.setAttribute('hidden', '')
   declarePalette(root)
-  setStyles(root, { 'background-color': 'rgba(12,14,18,.82)', 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, left: 'calc(32px + var(--mx-ui-safe-area-left, 0px))', 'max-width': 'calc(100vw - 32px)', position: 'absolute', top: '104px', width: '388px' })
+  setStyles(root, { 'background-color': PALETTE_VAR.scrim, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'margin-left': '16px', 'margin-top': '56px', 'max-height': 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px) - 56px)', 'max-width': '388px', 'overflow-y': 'auto', width: 'calc(100% - 16px)' })
   parent.appendChild(root)
   return root
 }
@@ -119,7 +124,7 @@ const renderGuide = (parts: GuideParts, model: OnboardingGuideModel): void => {
   const total = ONBOARDING_GUIDE_ACTIONS.filter((action) => model.done[action]).length
   const complete = total === ONBOARDING_GUIDE_ACTIONS.length
   writeLocalizedTextUsing(parts.cells.title, (language) => screenText('onboarding.title', language))
-  writeLocalizedTextUsing(parts.cells.count, (language) => screenText('onboarding.count', language, { 'n': String(total) }))
+  writeLocalizedTextUsing(parts.cells.count, (language) => screenText('onboarding.count', language, { 'n': quantity(total) }))
   writeLocalizedTextUsing(parts.cells.done, (language) => screenText('onboarding.done', language))
   writeLocalizedTextUsing(parts.cells.footer, (language) => screenText('onboarding.footer', language))
   parts.completion.style.setProperty('display', COMPLETION_DISPLAY[`${complete}`])

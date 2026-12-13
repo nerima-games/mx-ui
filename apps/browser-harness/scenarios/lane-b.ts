@@ -1,3 +1,4 @@
+import { messageText as text, quantity as count } from '../../../src/application/screen-text'
 import { applyUiLanguage } from '../../../src/application/ui-localization'
 import { createEndingView, type EndingViewModel } from '../../../src/application/ending-view'
 import { createHowToPlayView, type HowToPlayModel } from '../../../src/application/how-to-play-view'
@@ -8,7 +9,7 @@ const applyLanguage = (context: ScenarioContext): void => {
   if (typeof HTMLElement !== 'undefined' && context.host instanceof HTMLElement) { applyUiLanguage(context.host, context.environment.lang ?? 'en') }
 }
 
-const ending: EndingViewModel = { blocksMined: 4812, days: 12, deaths: 3, playTime: '9:41:07' }
+const ending: EndingViewModel = { blocksMined: count(4812), days: count(12), deaths: count(3), playTime: text('9:41:07') }
 const mountEnding = (context: ScenarioContext): ScenarioMount => {
   const view = createEndingView(context.factory, context.host, {
     openCredits: () => context.emitIntent({ action: 'credits' }),
@@ -23,8 +24,8 @@ const guide: OnboardingGuideModel = {
   collapsed: false,
   done: { inventory: false, look: true, mine: false, move: true, pause: false },
   input: 'keyboard',
-  jumpKey: 'Space',
-  keys: { inventory: 'E', look: 'Mouse', mine: 'LMB', move: 'WASD', pause: 'Esc' },
+  jumpKey: text('Space'),
+  keys: { inventory: text('E'), look: text('Mouse'), mine: text('LMB'), move: text('WASD'), pause: text('Esc') },
   overdue: false,
 }
 const mountGuide = (context: ScenarioContext): ScenarioMount => {
@@ -35,8 +36,8 @@ const mountGuide = (context: ScenarioContext): ScenarioMount => {
 }
 
 const help: HowToPlayModel = {
-  keys: { chat: 'T', drop: 'Q', hotbar: '1–9', hud: 'F1', inventory: 'E', jump: 'Space', mine: 'LMB', move: 'WASD', pick: 'MMB', sneak: 'Shift', sprint: 'Ctrl', use: 'RMB', view: 'F5' },
-  rules: { breedMin: 5, iframeSecs: 0.5, sleepSecs: 5, sprintMin: 7, warnSecs: 45 },
+  keys: { chat: text('T'), drop: text('Q'), hotbar: text('1–9'), hud: text('F1'), inventory: text('E'), jump: text('Space'), mine: text('LMB'), move: text('WASD'), pick: text('MMB'), sneak: text('Shift'), sprint: text('Ctrl'), use: text('RMB'), view: text('F5') },
+  rules: { breedMin: count(5), iframeSecs: count(0.5), sleepSecs: count(5), sprintMin: count(7), warnSecs: count(45) },
   tab: 'basics',
 }
 const mountHelp = (context: ScenarioContext): ScenarioMount => {
