@@ -1,0 +1,221 @@
+import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
+import { PALETTE_VAR, declarePalette } from './palette-css.js'
+import { attributeCell, textCell, writeAttribute, writeHidden, writeText } from './dom-write.js'
+import { blankText, screenText, setStyles } from './screen-text.js'
+import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
+import type { HelpTab } from '../domain/ui-overlay.js'
+import { Schema } from 'effect'
+import { ScreenIdentifierSchema } from '../screens/values.js'
+import type { ScreenStringKey } from '../screens/strings.js'
+import { setScreenIdentity } from '../screens/screen-root.js'
+
+export const HELP_KEY_ACTIONS = ['move', 'jump', 'sprint', 'sneak', 'mine', 'use', 'pick', 'inventory', 'drop', 'hotbar', 'chat', 'view', 'hud'] as const
+export type HelpKeyAction = (typeof HELP_KEY_ACTIONS)[number]
+
+/** Rule constants the sentences quote, so the text cannot drift from the rules. */
+export type HowToPlayRules = {
+  readonly warnSecs: number
+  readonly sleepSecs: number
+  readonly sprintMin: number
+  readonly iframeSecs: number
+  readonly breedMin: number
+}
+
+export type HowToPlayModel = {
+  readonly tab: HelpTab
+  /** The current binding of every key card, generated from the player's settings. */
+  readonly keys: Readonly<Record<HelpKeyAction, string>>
+  readonly rules: HowToPlayRules
+}
+
+export type HowToPlayCallbacks = {
+  readonly selectTab: (tab: HelpTab) => void
+  readonly back: () => void
+}
+
+export type HowToPlayView = {
+  readonly root: DomElement
+  readonly render: (model: HowToPlayModel | undefined) => void
+  readonly destroy: () => void
+}
+
+export const HOW_TO_PLAY_TABS: ReadonlyArray<{ readonly tab: HelpTab; readonly label: ScreenStringKey }> = [
+  { label: 'help.tab.basics', tab: 'basics' },
+  { label: 'help.tab.firstNight', tab: 'survive' },
+  { label: 'help.tab.crafting', tab: 'craft' },
+  { label: 'help.tab.animals', tab: 'animals' },
+  { label: 'help.tab.fighting', tab: 'fight' },
+  { label: 'help.tab.netherEnd', tab: 'travel' },
+]
+
+const PAGE_LINES: Readonly<Record<HelpTab, ReadonlyArray<ScreenStringKey>>> = {
+  animals: ['help.animals'],
+  basics: [],
+  craft: ['help.firstNight.2', 'help.firstNight.4', 'help.firstNight.5'],
+  fight: ['help.iframes', 'help.sprintRule'],
+  survive: ['help.firstNight.1', 'help.firstNight.2', 'help.firstNight.3', 'help.firstNight.4', 'help.firstNight.5', 'help.firstNight.6', 'help.sleepRule'],
+  travel: ['help.netherEnd'],
+}
+const LINE_COUNT = Math.max(...Object.values(PAGE_LINES).map((entries) => entries.length))
+const KEY_LABELS: Readonly<Record<HelpKeyAction, ScreenStringKey>> = {
+  chat: 'help.key.chat', drop: 'help.key.drop', hotbar: 'help.key.hotbar', hud: 'help.key.hud', inventory: 'help.key.inventory',
+  jump: 'help.key.jump', mine: 'help.key.mine', move: 'help.key.move', pick: 'help.key.pick', sneak: 'help.key.sneak',
+  sprint: 'help.key.sprint', use: 'help.key.use', view: 'help.key.view',
+}
+const NEXT_TAB: Readonly<Record<HelpTab, HelpTab>> = { animals: 'fight', basics: 'survive', craft: 'animals', fight: 'travel', survive: 'craft', travel: 'basics' }
+const PREVIOUS_TAB: Readonly<Record<HelpTab, HelpTab>> = { animals: 'craft', basics: 'travel', craft: 'survive', fight: 'animals', survive: 'basics', travel: 'fight' }
+const ARROW_TARGETS: ReadonlyMap<string, Readonly<Record<HelpTab, HelpTab>>> = new Map([['ArrowLeft', PREVIOUS_TAB], ['ArrowRight', NEXT_TAB]])
+const TAB_INDEX = { false: '-1', true: '0' } as const
+const decodeIdentifier = Schema.decodeUnknownSync(ScreenIdentifierSchema)
+
+const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement => {
+  const root = factory.createElement('section')
+  setScreenIdentity(root, decodeIdentifier('S16'), decodeIdentifier('default'))
+  root.setAttribute('data-mx-ui', 'S16')
+  root.setAttribute('role', 'dialog')
+  root.setAttribute('aria-labelledby', 'S16-title')
+  root.setAttribute('hidden', '')
+  declarePalette(root)
+  setStyles(root, { 'background-color': PALETTE_VAR.surface, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'max-height': '100%', 'overflow-y': 'auto', padding: '16px' })
+  parent.appendChild(root)
+  return root
+}
+
+const createButton = (factory: DomElementFactory, root: DomElement, parent: DomElement): DomInteractiveElement => {
+  const button = factory.createElement('button')
+  inheritUiLanguage(root, button)
+  button.setAttribute('type', 'button')
+  setStyles(button, { 'min-height': '48px', 'min-width': '48px' })
+  parent.appendChild(button)
+  return button
+}
+
+type TabOptions = { readonly callbacks: HowToPlayCallbacks; readonly list: DomElement }
+const arrowTargets = (event: Event): Readonly<Record<HelpTab, HelpTab>> | null => {
+  if (!(event instanceof KeyboardEvent)) { return null }
+  return ARROW_TARGETS.get(event.key) ?? null
+}
+const bindTab = (button: DomInteractiveElement, tab: HelpTab, callbacks: HowToPlayCallbacks): void => {
+  button.addEventListener('click', () => callbacks.selectTab(tab))
+  button.addEventListener('keydown', (event) => {
+    const targets = arrowTargets(event)
+    if (targets === null) { return }
+    event.preventDefault()
+    callbacks.selectTab(targets[tab])
+  })
+}
+
+const createTabs = (factory: DomElementFactory, root: DomElement, options: TabOptions) => HOW_TO_PLAY_TABS.map(({ label, tab }) => {
+  const button = createButton(factory, root, options.list)
+  button.setAttribute('role', 'tab')
+  button.setAttribute('data-testid', `tab-S16-${tab}`)
+  bindTab(button, tab, options.callbacks)
+  return { aria: attributeCell(button, 'aria-selected'), label: textCell(button), name: label, tab, tabIndex: attributeCell(button, 'tabindex') }
+})
+
+const createCards = (factory: DomElementFactory, root: DomElement, grid: DomElement) => HELP_KEY_ACTIONS.map((action) => {
+  const card = factory.createElement('div')
+  const label = factory.createElement('span')
+  const keys = factory.createElement('kbd')
+  for (const element of [label, keys]) { inheritUiLanguage(root, element); card.appendChild(element) }
+  grid.appendChild(card)
+  return { action, keys: textCell(keys), label: textCell(label) }
+})
+
+const createLines = (factory: DomElementFactory, root: DomElement, list: DomElement) => Array.from({ length: LINE_COUNT }, () => {
+  const item = factory.createElement('li')
+  inheritUiLanguage(root, item)
+  list.appendChild(item)
+  return { hidden: attributeCell(item, 'hidden'), text: textCell(item) }
+})
+
+const createPanel = (factory: DomElementFactory, root: DomElement) => {
+  const panel = factory.createElement('div')
+  const grid = factory.createElement('div')
+  const list = factory.createElement('ul')
+  panel.setAttribute('role', 'tabpanel')
+  for (const element of [panel, grid, list]) { inheritUiLanguage(root, element) }
+  panel.appendChild(grid)
+  panel.appendChild(list)
+  return { cards: createCards(factory, root, grid), grid, lines: createLines(factory, root, list), panel }
+}
+
+const createHeader = (factory: DomElementFactory, root: DomElement) => {
+  const title = factory.createElement('h1')
+  const list = factory.createElement('div')
+  title.setAttribute('id', 'S16-title')
+  list.setAttribute('role', 'tablist')
+  for (const element of [title, list]) { inheritUiLanguage(root, element); root.appendChild(element) }
+  return { list, title }
+}
+
+const createBack = (factory: DomElementFactory, root: DomElement, callbacks: HowToPlayCallbacks): DomInteractiveElement => {
+  const back = createButton(factory, root, root)
+  back.setAttribute('data-testid', 'btn-S16-back')
+  back.addEventListener('click', callbacks.back)
+  return back
+}
+
+const createHelpParts = (factory: DomElementFactory, parent: DomElement, callbacks: HowToPlayCallbacks) => {
+  const root = createRoot(factory, parent)
+  const header = createHeader(factory, root)
+  const tabs = createTabs(factory, root, { callbacks, list: header.list })
+  const panel = createPanel(factory, root)
+  root.appendChild(panel.panel)
+  const back = createBack(factory, root, callbacks)
+  const hidden = attributeCell(root, 'hidden')
+  hidden.previous = ''
+  return { back, backText: textCell(back), gridHidden: attributeCell(panel.grid, 'hidden'), hidden, panel, root, tabs, title: textCell(header.title) }
+}
+type HelpParts = ReturnType<typeof createHelpParts>
+
+const renderTabs = (parts: HelpParts, model: HowToPlayModel): void => {
+  for (const entry of parts.tabs) {
+    const selected = entry.tab === model.tab
+    writeLocalizedTextUsing(entry.label, (language) => screenText(entry.name, language))
+    writeAttribute(entry.aria, String(selected))
+    writeAttribute(entry.tabIndex, TAB_INDEX[`${selected}`])
+  }
+}
+
+const renderCards = (parts: HelpParts, model: HowToPlayModel): void => {
+  writeHidden(parts.gridHidden, model.tab !== 'basics')
+  for (const card of parts.panel.cards) {
+    writeLocalizedTextUsing(card.label, (language) => screenText(KEY_LABELS[card.action], language))
+    writeText(card.keys, model.keys[card.action])
+  }
+}
+
+const renderLines = (parts: HelpParts, model: HowToPlayModel): void => {
+  const keys = PAGE_LINES[model.tab]
+  const values = Object.fromEntries(Object.entries(model.rules).map(([name, value]) => [name, String(value)]))
+  parts.panel.lines.forEach((line, index) => {
+    const key = keys[index]
+    writeHidden(line.hidden, typeof key === 'undefined')
+    writeLocalizedTextUsing(line.text, (language) => {
+      if (typeof key === 'undefined') { return blankText }
+      return screenText(key, language, values)
+    })
+  })
+}
+
+const renderHelp = (parts: HelpParts, model: HowToPlayModel): void => {
+  writeLocalizedTextUsing(parts.title, (language) => screenText('help.title', language))
+  writeLocalizedTextUsing(parts.backText, (language) => screenText('common.back', language))
+  renderTabs(parts, model)
+  renderCards(parts, model)
+  renderLines(parts, model)
+}
+
+/** The six-tab help page. Tab selection is controlled by the caller through `selectTab`. */
+export const createHowToPlayView = (factory: DomElementFactory, parent: DomElement, callbacks: HowToPlayCallbacks): HowToPlayView => {
+  const parts = createHelpParts(factory, parent, callbacks)
+  return {
+    destroy: () => { parts.back.removeEventListener?.('click', callbacks.back); parts.root.setAttribute('hidden', '') },
+    render: (model) => {
+      writeHidden(parts.hidden, typeof model === 'undefined')
+      if (typeof model !== 'undefined') { renderHelp(parts, model) }
+    },
+    root: parts.root,
+  }
+}
