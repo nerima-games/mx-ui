@@ -4,7 +4,7 @@ import { Result, Schema } from 'effect'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
 import { type ScreenIndex, ScreenIndexSchema, type ScreenNumber } from '../screens/values.js'
 import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
-import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
+import { attributeCell, textCell, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 
 const FIRST_STEP = 0
@@ -87,7 +87,7 @@ type JoinFieldOptions = { readonly key: ScreenStringKey; readonly marker: string
 const createJoinLabel = (parts: JoinParts, options: JoinFieldOptions) => {
   const label = parts.factory.createElement('label')
   const labelText = parts.factory.createElement('span')
-  setStyles(label, { display: 'flex', flex: '1 1 280px', 'flex-direction': 'column', gap: '8px' })
+  setStyles(label, { display: 'flex', flex: '1 1 280px', 'flex-direction': 'column', gap: '8px', 'min-width': '0' })
   inheritUiLanguage(parts.root, labelText)
   writeLocalizedTextUsing(textCell(labelText), (language) => localized(options.key, language))
   label.appendChild(labelText)
@@ -148,9 +148,11 @@ const createJoinSteps = (parts: JoinParts, steps: DomElement) => {
   })
 }
 const MAX_RECENT_SERVERS = 5
+const PROTOCOL_VERSION = 11
 const createRecentButtons = (parts: JoinParts, recent: DomElement) => Array.from({ length: MAX_RECENT_SERVERS }, () => {
   const button = parts.factory.createElement('button')
   button.setAttribute('type', 'button')
+  setStyles(button, { 'min-height': 'var(--ui-hit-min, 44px)', 'min-width': 'var(--ui-hit-min, 44px)' })
   inheritUiLanguage(parts.root, button)
   recent.appendChild(button)
   return { button, hidden: attributeCell(button, 'hidden'), label: textCell(button) }
@@ -167,7 +169,7 @@ const createJoinButtons = (parts: JoinParts, validationId: string) => {
   back.setAttribute('data-testid', 'btn-S15-back')
   writeLocalizedTextUsing(textCell(back), (language) => localized('common.back', language))
   setStyles(join, { 'background-color': '#6CC24A', border: '2px solid #0A0B0E', color: '#0F1115', 'font-size': '22px', 'min-height': '56px', padding: '0 28px' })
-  setStyles(back, { 'background-color': '#2A2F3A', border: '2px solid #0A0B0E', color: '#F2EFE6', 'min-height': '56px' })
+  setStyles(back, { 'background-color': '#2A2F3A', border: '2px solid #0A0B0E', color: '#F2EFE6', 'min-height': '56px', 'min-width': 'var(--ui-hit-min, 44px)' })
   return { back, join }
 }
 type JoinOptions = {
@@ -199,8 +201,7 @@ const canJoin = (cells: JoinCells, state: JoinState): boolean => {
 const validationMessage = (cells: JoinCells, state: JoinState, language: UiLanguage) => {
   if (state.current.phase === 'connecting') { return localized('mp.step.connect', language) }
   if (!validAddress(cells.elements.address.value.trim())) {
-    if (language === 'ja') { return text('サーバのアドレスを host:port の形式で入力してください') }
-    return text('Enter a server address in host:port form')
+    return localized('mp.addressInvalid', language)
   }
   const length = joinNameLength(cells)
   if (length < MIN_NAME_LENGTH || length > MAX_NAME_LENGTH) { return localized('mp.displayNameRule', language) }
@@ -278,9 +279,10 @@ const updateJoinMessages = (cells: JoinCells, model: MultiplayerJoinModel): void
     if (model.phase === 'failed') { return failureMessage(model.failure, language) }
     return text('')
   })
-  let technical = ''
-  if (model.phase === 'failed') { technical = `${model.failure.tag} · protocol 11 · ${model.attempt}` }
-  writeText(cells.technical, technical)
+  writeLocalizedTextUsing(cells.technical, (language) => {
+    if (model.phase === 'failed') { return localized('mp.fail.detail', language, { 'n': String(model.attempt), protocol: String(PROTOCOL_VERSION), tag: model.failure.tag }) }
+    return text('')
+  })
   writeLocalizedTextUsing(cells.joinLabel, (language) => {
     if (model.phase === 'failed') { return localized('mp.joinAgain', language) }
     return localized('mp.join', language)

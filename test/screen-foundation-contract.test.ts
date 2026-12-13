@@ -9,8 +9,8 @@ const declarations = (css: string): Record<string, string> => {
 }
 
 describe('screen foundation specification', () => {
-  it('matches all 722 localized strings including placeholders', () => {
-    expect(Object.keys(fixture.strings)).toHaveLength(722)
+  it('matches all 731 localized strings including placeholders', () => {
+    expect(Object.keys(fixture.strings)).toHaveLength(731)
     expect(SCREEN_STRINGS).toStrictEqual(fixture.strings)
   })
 

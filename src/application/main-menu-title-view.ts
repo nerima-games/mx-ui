@@ -6,6 +6,7 @@ import { attributeCell, textCell, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, uiLanguageForElement, writeLocalizedTextUsing } from './ui-localization.js'
 import type { SavedWorld } from '../domain/main-menu.js'
 import { Schema } from 'effect'
+import { tooNewText } from './main-menu-localization.js'
 
 export type MainMenuTitleView = {
   readonly root: DomElement
@@ -24,10 +25,6 @@ const titleState = (world: SavedWorld | null): 'firstRun' | 'returning' | 'retur
 const otherLanguage = (language: UiLanguage): UiLanguage => {
   if (language === 'ja') { return 'en' }
   return 'ja'
-}
-const tooNewText = (language: UiLanguage) => {
-  if (language === 'ja') { return decode('この版では開けません') }
-  return decode("Can't open in this version")
 }
 
 type TitleCallbacks = { readonly create: () => void; readonly load: (world: SavedWorld) => void; readonly worlds: () => void; readonly multiplayer: () => void; readonly settings: () => void; readonly help: () => void; readonly language?: (language: UiLanguage) => void }

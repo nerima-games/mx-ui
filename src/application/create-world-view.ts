@@ -44,7 +44,7 @@ const createBonusButton = (factory: DomElementFactory, parent: DomElement): DomI
   root.setAttribute('role', 'switch')
   root.setAttribute('aria-checked', 'false')
   root.setAttribute('data-mx-ui', 'menu-bonus-chest')
-  setStyles(root, { 'background-color': PALETTE_VAR.surfaceRaised, color: PALETTE_VAR.ink })
+  setStyles(root, { 'background-color': PALETTE_VAR.surfaceRaised, color: PALETTE_VAR.ink, 'min-height': 'var(--ui-hit-min, 44px)', 'min-width': 'var(--ui-hit-min, 44px)' })
   writeLocalizedTextUsing(textCell(root), (language) => decode(SCREEN_STRINGS['create.bonusChest'][language]))
   parent.appendChild(root)
   return root
@@ -143,7 +143,7 @@ const createDifficultyItem = (parts: CreateParts, group: DomElement, options: { 
   const element = parts.factory.createElement('button')
   element.setAttribute('type', 'button')
   element.setAttribute('role', 'radio')
-  setStyles(element, { border: '2px solid #0A0B0E', 'min-height': '42px' })
+  setStyles(element, { border: '2px solid #0A0B0E', 'min-height': 'var(--ui-hit-min, 44px)' })
   inheritUiLanguage(parts.root, element)
   setLocalizedText(element, `settings.choice.difficulty.${options.value}`)
   bind(parts, { element, listener: () => options.choose(options.value), type: 'click' })
@@ -152,7 +152,7 @@ const createDifficultyItem = (parts: CreateParts, group: DomElement, options: { 
 }
 const createDifficulties = (parts: CreateParts, choose: RadioHandlers['difficulty']) => {
   addHeading(parts, 'create.difficulty', 'p')
-  const group = addRadioGroup(parts, 'repeat(4, minmax(0, 1fr))')
+  const group = addRadioGroup(parts, 'repeat(auto-fit, minmax(var(--ui-hit-min, 44px), 1fr))')
   const buttons = (['peaceful', 'easy', 'normal', 'hard'] as const).map((value) => createDifficultyItem(parts, group, { choose, value }))
   const description = parts.factory.createElement('p')
   inheritUiLanguage(parts.root, description)
@@ -170,8 +170,8 @@ const createTypeItem = (parts: CreateParts, group: DomElement, options: { readon
 }
 const createSeed = (parts: CreateParts, advanced: DomElement) => {
   const seed = parts.factory.createElement('input')
-  seed.setAttribute('type', 'text')
   seed.setAttribute('data-testid', 'input-S02-seed')
+  setStyles(seed, { 'min-height': 'var(--ui-hit-min, 44px)' })
   attachInputLabel(parts, { container: advanced, input: seed, key: 'create.seed' })
   const error = parts.factory.createElement('p')
   inheritUiLanguage(parts.root, error)
@@ -188,6 +188,7 @@ const createWorldTypes = (parts: CreateParts, advanced: DomElement, choose: Radi
 const createAdvanced = (parts: CreateParts, choose: RadioHandlers['worldType']) => {
   const advanced = parts.factory.createElement('details')
   const summary = parts.factory.createElement('summary')
+  setStyles(summary, { 'min-height': 'var(--ui-hit-min, 44px)' })
   localized(parts.root, summary, 'create.advanced')
   advanced.appendChild(summary)
   const { error, seed } = createSeed(parts, advanced)
@@ -208,7 +209,7 @@ const createReason = (parts: CreateParts) => {
 const createFormActions = (parts: CreateParts, options: { readonly reasonId: string; readonly submit: () => void; readonly back: () => void }) => {
   const submit = createButton(parts, { container: parts.panel, key: 'create.submit', listener: options.submit })
   submit.setAttribute('data-testid', 'btn-S02-create')
-  setStyles(submit, { 'background-color': '#6CC24A', color: '#0F1115', 'min-height': '60px', width: '70%' })
+  setStyles(submit, { 'background-color': '#6CC24A', bottom: '0', color: '#0F1115', 'min-height': '60px', position: 'sticky', width: '70%' })
   submit.setAttribute('aria-describedby', options.reasonId)
   createButton(parts, { container: parts.panel, key: 'create.cancel', listener: options.back })
   return submit

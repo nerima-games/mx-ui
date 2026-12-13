@@ -5,13 +5,13 @@ import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../dom
 import { attributeCell, textCell, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
-import type { ScreenNumber } from '../screens/values.js'
+import type { WorldSeedValue } from '../domain/ui3-brand-schemas.js'
 
 export type StartupErrorModel =
   | { readonly kind: 'webgl' | 'storage' | 'outdated' | 'updated' | 'framed' }
   | { readonly kind: 'crash'; readonly lastSave: UiMessageText; readonly details: {
     readonly version: UiMessageText
-    readonly seed: ScreenNumber
+    readonly seed: WorldSeedValue
     readonly session: 'title' | 'loading' | 'ingame' | 'unloading'
     readonly stage: 'save' | 'worldgen' | 'meshing' | 'render' | 'session'
     readonly error: 'unexpected' | 'context-lost' | 'stage-failed'
@@ -94,6 +94,7 @@ const addErrorFixes = (factory: DomElementFactory, root: DomElement, fixes: DomE
 const createErrorDetails = (factory: DomElementFactory, root: DomElement) => {
   const details = factory.createElement('details')
   const summary = factory.createElement('summary')
+  setStyles(summary, { 'min-height': 'var(--ui-hit-min, 44px)' })
   const technical = factory.createElement('pre')
   for (const element of [details, summary, technical]) { inheritUiLanguage(root, element) }
   details.appendChild(summary)

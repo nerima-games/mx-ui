@@ -35,6 +35,11 @@ describe('create world', () => {
     const input = required(document.querySelector<HTMLInputElement>('[data-testid="input-S02-name"]'))
     const submit = required(document.querySelector<HTMLButtonElement>('[data-testid="btn-S02-create"]'))
     expect(input.value).toBe('New World (2)')
+    for (const [length, disabled] of [[32, false], [33, true]] as const) {
+      input.value = 'x'.repeat(length)
+      input.dispatchEvent(new (required(document.defaultView).Event)('input'))
+      expect(submit.disabled).toBe(disabled)
+    }
     input.value = ''
     input.dispatchEvent(new (required(document.defaultView).Event)('input'))
     expect(submit.disabled).toBe(true)

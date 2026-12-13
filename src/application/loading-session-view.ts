@@ -1,8 +1,9 @@
 import type { DomElement, DomElementFactory } from './dom-surface.js'
+import type { GameDifficulty, GameMode } from '../domain/main-menu.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
 import type { ScreenIndex, ScreenNumber } from '../screens/values.js'
-import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
+import { type UiLanguage, type UiMessageText, UiMessageTextSchema, translateUiMessage } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeAttribute, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
@@ -28,8 +29,8 @@ type LoadingStage = typeof FIRST_STAGE | typeof SECOND_STAGE | typeof THIRD_STAG
 /** Set ready only after the renderer reports that the first chunk was drawn. */
 export type LoadingSessionModel = {
   readonly worldName: UiMessageText
-  readonly mode: '' | 'survival' | 'creative' | 'Survival' | 'Creative'
-  readonly difficulty: '' | 'peaceful' | 'easy' | 'normal' | 'hard' | 'Peaceful' | 'Easy' | 'Normal' | 'Hard'
+  readonly mode?: GameMode
+  readonly difficulty?: GameDifficulty
   readonly multiplayer: boolean
   readonly elapsedWithoutProgressSeconds: ScreenNumber
 } & (
@@ -139,7 +140,7 @@ const createLoadingCells = (root: DomElement, elements: ReturnType<typeof create
   rootHidden.previous = ''
   return {
     cancel: attributeCell(controls.cancel, 'hidden'), detail: textCell(elements.detail), elements,
-    heading: textCell(elements.heading), meta: textCell(elements.meta), root, rootHidden,
+    heading: textCell(elements.heading), meta: textCell(elements.meta), metaHidden: attributeCell(elements.meta, 'hidden'), root, rootHidden,
     slow: attributeCell(elements.slow, 'hidden'), start: attributeCell(controls.start, 'hidden'),
     value: attributeCell(elements.progress, 'aria-valuenow'),
   }
@@ -192,7 +193,13 @@ const loadingDetail = (model: LoadingSessionModel, language: UiLanguage) => {
 const renderLoading = (cells: LoadingCells, model: LoadingSessionModel, state: LoadingState): void => {
   cells.root.setAttribute('data-screen-state', model.phase)
   updateLoadingProgress(cells, model, state)
-  cells.meta.element.textContent = [model.mode, model.difficulty].filter(Boolean).join(' · ')
+  writeHidden(cells.metaHidden, typeof model.mode === 'undefined' && typeof model.difficulty === 'undefined')
+  writeLocalizedTextUsing(cells.meta, (language) => {
+    const values: Array<string> = []
+    if (typeof model.mode !== 'undefined') { values.push(SCREEN_STRINGS[`create.mode.${model.mode}`][language]) }
+    if (typeof model.difficulty !== 'undefined') { values.push(translateUiMessage(language, `settings.choice.difficulty.${model.difficulty}`)) }
+    return decode(values.join(' · '))
+  })
   cells.heading.element.textContent = model.worldName
   updateLoadingRows(cells, model)
   writeLocalizedTextUsing(cells.detail, (language) => loadingDetail(model, language))

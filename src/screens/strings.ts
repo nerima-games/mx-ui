@@ -1739,6 +1739,7 @@ export const SCREEN_STRINGS = {
     "en": "e.g. play.example.net:25565",
     "ja": "例: play.example.net:25565"
   },
+  "mp.addressInvalid": { "en": "Enter a server address in host:port form", "ja": "サーバのアドレスを host:port の形式で入力してください" },
   "mp.displayName": {
     "en": "Display name",
     "ja": "表示名"
@@ -1963,6 +1964,7 @@ export const SCREEN_STRINGS = {
     "en": "Quit Without Saving",
     "ja": "保存せず終了"
   },
+  "pause.quitNoSaveDialog": { "en": "Quit without saving", "ja": "保存せずに終了" },
   "pause.quitWhileFailing": {
     "en": "Saving is failing. Quitting now loses progress since {relative}",
     "ja": "保存に失敗しています。このまま終了すると {relative} 以降の進行が失われます"
@@ -2107,6 +2109,10 @@ export const SCREEN_STRINGS = {
     "en": "Saving… chunk {n} / {total}",
     "ja": "保存しています… チャンク {n} / {total}"
   },
+  "save.status.active": { "en": "In progress", "ja": "処理中" },
+  "save.status.complete": { "en": "Done", "ja": "完了" },
+  "save.status.failed": { "en": "Failed", "ja": "失敗" },
+  "save.status.waiting": { "en": "Waiting", "ja": "待機" },
   "settings.adaptive": {
     "en": "Adjust graphics automatically",
     "ja": "自動で画質を調整"
@@ -2763,6 +2769,7 @@ export const SCREEN_STRINGS = {
     "en": "Type the world name to confirm",
     "ja": "確認のためワールド名を入力"
   },
+  "worlds.deleteDialog": { "en": "Delete world", "ja": "ワールドを削除" },
   "worlds.deleteExport": {
     "en": "Export",
     "ja": "書き出す"
@@ -2855,6 +2862,7 @@ export const SCREEN_STRINGS = {
     "en": "Rename",
     "ja": "名前を変える"
   },
+  "worlds.renameDialog": { "en": "Rename world", "ja": "ワールド名を変更" },
   "worlds.rowDesc": {
     "en": "{mode} · {difficulty} · Played {playTime} · Last played {relative} · Day {days}",
     "ja": "{mode} · {difficulty} · プレイ {playTime} · 最終プレイ {relative} · {days}日目"
@@ -2886,7 +2894,8 @@ export const SCREEN_STRINGS = {
   "worlds.tooNew": {
     "en": "Can't open in this version (made in v{x})",
     "ja": "この版では開けません（作成: v{x}）"
-  }
+  },
+  "worlds.worldName": { "en": "World name", "ja": "ワールド名" }
 } as const
 
 export type ScreenStringKey = keyof typeof SCREEN_STRINGS

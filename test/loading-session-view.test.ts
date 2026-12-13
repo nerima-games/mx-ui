@@ -9,7 +9,7 @@ import { createLoadingSessionView, type LoadingSessionModel } from '../src/appli
 const number = Schema.decodeUnknownSync(ScreenNumberSchema)
 const index = Schema.decodeUnknownSync(ScreenIndexSchema)
 const message = Schema.decodeUnknownSync(UiMessageTextSchema)
-const base = { worldName: message('World'), mode: 'Survival', difficulty: 'Normal', multiplayer: false, elapsedWithoutProgressSeconds: number(0) } as const
+const base = { worldName: message('World'), mode: 'survival', difficulty: 'normal', multiplayer: false, elapsedWithoutProgressSeconds: number(0) } as const
 
 describe('loading session view', () => {
   it('handles cancellation, failures, and a new loading session', () => {

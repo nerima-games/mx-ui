@@ -6,6 +6,7 @@ import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
 import type { ScreenIndex } from '../screens/values.js'
+import { localizedAria } from './main-menu-localization.js'
 
 const FIRST_STEP = 0
 const SECOND_STEP = 1
@@ -41,10 +42,6 @@ export type QuitView = {
 }
 
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
-const statusLabels = {
-  en: { active: 'In progress', complete: 'Done', failed: 'Failed', waiting: 'Waiting' },
-  ja: { active: '処理中', complete: '完了', failed: '失敗', waiting: '待機' },
-} as const
 const localized = (key: ScreenStringKey, language: UiLanguage, values: Readonly<Record<string, string>> = {}) => {
   let result: string = SCREEN_STRINGS[key][language]
   for (const [name, value] of Object.entries(values)) { result = result.replaceAll(`{${name}}`, value) }
@@ -127,7 +124,7 @@ const createQuitButton = (parts: QuitParts, options: QuitButtonOptions): DomInte
 const createQuitDialog = (parts: QuitParts): DomElement => {
   const dialog = parts.factory.createElement('div')
   dialog.setAttribute('role', 'alertdialog')
-  dialog.setAttribute('aria-label', 'Quit without saving')
+  localizedAria(parts, { element: dialog, key: 'pause.quitNoSaveDialog', parent: dialog })
   parts.actions.appendChild(dialog)
   return dialog
 }
@@ -196,7 +193,7 @@ const updateQuitRow = (row: ReturnType<typeof createQuitRow>, model: QuitViewMod
   writeQuitStatus(row, status)
   writeLocalizedTextUsing(row.label, (language) => localized(key, language))
   const chunkDetail = quitChunkDetail(model, entry.index, status)
-  writeLocalizedTextUsing(row.status, (language) => text(`${statusLabels[language][status]}${chunkDetail}`))
+  writeLocalizedTextUsing(row.status, (language) => text(`${SCREEN_STRINGS[`save.status.${status}`][language]}${chunkDetail}`))
 }
 const updateQuitRows = (cells: QuitCells, model: QuitViewModel): void => {
   const keys = quitKeys(model)

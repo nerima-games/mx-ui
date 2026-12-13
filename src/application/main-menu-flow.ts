@@ -102,7 +102,7 @@ class MainMenuFlowController implements MainMenuFlow {
 
   private openExisting(world: WorldListItem): void {
     this.show('loading')
-    this.loading.render({ difficulty: '', elapsedWithoutProgressSeconds: initialScreenNumber, fraction: initialScreenNumber, mode: '', multiplayer: false, phase: 'loading', stage: INITIAL_PROGRESS, worldName: messageText(world.name) })
+    this.loading.render({ elapsedWithoutProgressSeconds: initialScreenNumber, fraction: initialScreenNumber, multiplayer: false, phase: 'loading', stage: INITIAL_PROGRESS, worldName: messageText(world.name) })
     this.options.callbacks.onLoadWorld?.(world)
   }
 

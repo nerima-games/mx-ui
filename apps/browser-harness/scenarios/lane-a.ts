@@ -3,7 +3,7 @@ import { createCreateWorldView } from '../../../src/application/create-world-vie
 import { createMainMenuTitleView } from '../../../src/application/main-menu-title-view'
 import { createWorldListView, type WorldListItem } from '../../../src/application/world-list-view'
 import { WorldIdSchema } from '@nerima-games/mc-kernel'
-import { WorldNameTextSchema } from '../../../src/domain/ui3-brand-schemas'
+import { WorldNameTextSchema, WorldSeedValueSchema } from '../../../src/domain/ui3-brand-schemas'
 import { Schema } from 'effect'
 import { ScreenIndexSchema, ScreenNumberSchema } from '../../../src/screens/values'
 import { UiMessageTextSchema } from '../../../src/domain/ui-language'
@@ -18,6 +18,7 @@ import type { ScenarioContext, ScenarioDefinition, ScenarioMount } from '../scen
 const screenIndex = Schema.decodeUnknownSync(ScreenIndexSchema)
 const number = Schema.decodeUnknownSync(ScreenNumberSchema)
 const message = Schema.decodeUnknownSync(UiMessageTextSchema)
+const seed = Schema.decodeUnknownSync(WorldSeedValueSchema)
 
 const travelStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: DimensionTravelViewModel }> = [
   { id: 'portalWait', title: 'Portal wait', model: { phase: 'portalWait', elapsedSeconds: number(2) } },
@@ -57,7 +58,7 @@ const mountQuit = (context: ScenarioContext, model: QuitViewModel): ScenarioMoun
 }
 
 const joinStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: MultiplayerJoinModel }> = [
-  { id: 'idle', title: 'Join server', model: { phase: 'idle', attempt: screenIndex(0), recent: [] } },
+  { id: 'idle', title: 'Join server', model: { phase: 'idle', attempt: screenIndex(0), recent: [{ name: message('Recent server'), address: message('example.invalid:25565'), players: screenIndex(1), capacity: screenIndex(4), pingMs: number(42) }] } },
   { id: 'connecting', title: 'Connecting', model: { phase: 'connecting', step: 1, attempt: screenIndex(1), recent: [] } },
   { id: 'failed', title: 'Connection failed', model: { phase: 'failed', failure: { tag: 'Timeout' }, attempt: screenIndex(1), recent: [] } },
 ]
@@ -73,7 +74,7 @@ const mountJoin = (context: ScenarioContext, model: MultiplayerJoinModel): Scena
   return { root: view.root, setTime: () => undefined, dispose: view.destroy, viewModel: () => model }
 }
 
-const loadingBase = { worldName: message('New World'), mode: 'Survival', difficulty: 'Normal', multiplayer: false, elapsedWithoutProgressSeconds: number(0) } as const
+const loadingBase = { worldName: message('New World'), mode: 'survival', difficulty: 'normal', multiplayer: false, elapsedWithoutProgressSeconds: number(0) } as const
 const loadingStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: LoadingSessionModel }> = [
   { id: 'default', title: 'Preparing', model: { ...loadingBase, phase: 'loading', stage: 0, fraction: number(0) } },
   { id: 'generate', title: 'Generating', model: { ...loadingBase, phase: 'loading', stage: 1, fraction: number(0.6), chunksDone: screenIndex(108), chunksTotal: screenIndex(169) } },
@@ -93,7 +94,7 @@ const mountLoading = (context: ScenarioContext, model: LoadingSessionModel): Sce
 const errorStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: StartupErrorModel }> = [
   { id: 'webgl', title: '3D unavailable', model: { kind: 'webgl' } },
   { id: 'storage', title: 'Storage unavailable', model: { kind: 'storage' } },
-  { id: 'crash', title: 'Stopped', model: { kind: 'crash', lastSave: message('14:02'), details: { version: message('1.2.3'), seed: number(123), session: 'ingame', stage: 'render', error: 'stage-failed' } } },
+  { id: 'crash', title: 'Stopped', model: { kind: 'crash', lastSave: message('14:02'), details: { version: message('1.2.3'), seed: seed(123), session: 'ingame', stage: 'render', error: 'stage-failed' } } },
   { id: 'outdated', title: 'Update available', model: { kind: 'outdated' } },
   { id: 'updated', title: 'Reload required', model: { kind: 'updated' } },
   { id: 'framed', title: 'Open directly', model: { kind: 'framed' } },

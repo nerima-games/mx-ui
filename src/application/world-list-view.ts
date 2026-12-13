@@ -5,6 +5,7 @@ import type { ScreenIndex, ScreenNumber } from '../screens/values.js'
 import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
+import { localizedAria, tooNewText } from './main-menu-localization.js'
 import type { SavedWorld } from '../domain/main-menu.js'
 import { Schema } from 'effect'
 
@@ -69,14 +70,6 @@ const createButton = (parts: ListParts, options: { readonly container: DomElemen
   options.container.appendChild(element)
   return element
 }
-const searchLabelText = (language: UiLanguage) => {
-  if (language === 'ja') { return decode('ワールドを検索') }
-  return decode('Search worlds')
-}
-const emptyText = (language: UiLanguage) => {
-  if (language === 'ja') { return decode('まだワールドがありません') }
-  return decode('No worlds yet')
-}
 const attachLabeledInput = (parts: ListParts, options: { readonly container: DomElement; readonly input: DomInputElement; readonly label: (language: UiLanguage) => ReturnType<typeof decode> }): void => {
   const wrapper = parts.factory.createElement('label')
   const labelText = parts.factory.createElement('span')
@@ -90,7 +83,8 @@ const createSearch = (parts: ListParts): DomInputElement => {
   const search = parts.factory.createElement('input')
   search.setAttribute('type', 'search')
   search.setAttribute('data-testid', 'input-S03-search')
-  attachLabeledInput(parts, { container: parts.panel, input: search, label: searchLabelText })
+  setStyles(search, { 'min-height': 'var(--ui-hit-min, 44px)' })
+  attachLabeledInput(parts, { container: parts.panel, input: search, label: (language) => localized('worlds.search', language) })
   return search
 }
 const addListHeading = (parts: ListParts): void => {
@@ -102,7 +96,7 @@ const addListHeading = (parts: ListParts): void => {
 const createListEmpty = (parts: ListParts): DomElement => {
   const empty = parts.factory.createElement('p')
   inheritUiLanguage(parts.root, empty)
-  writeLocalizedTextUsing(textCell(empty), emptyText)
+  writeLocalizedTextUsing(textCell(empty), (language) => localized('worlds.empty', language))
   parts.panel.appendChild(empty)
   return empty
 }
@@ -115,10 +109,10 @@ const createListElements = (parts: ListParts) => {
   const empty = createListEmpty(parts)
   return { empty, list, search }
 }
-const createDialog = (parts: ListParts, options: { readonly role: string; readonly label: string }): DomElement => {
+const createDialog = (parts: ListParts, options: { readonly role: string; readonly label: ScreenStringKey }): DomElement => {
   const dialog = parts.factory.createElement('div')
   dialog.setAttribute('role', options.role)
-  dialog.setAttribute('aria-label', options.label)
+  localizedAria(parts, { element: dialog, key: options.label, parent: dialog })
   dialog.setAttribute('hidden', '')
   parts.panel.appendChild(dialog)
   return dialog
@@ -127,6 +121,7 @@ const createDeleteInput = (parts: ListParts, dialog: DomElement) => {
   const input = parts.factory.createElement('input')
   input.setAttribute('type', 'text')
   input.setAttribute('data-testid', 'input-S03-confirm-name')
+  setStyles(input, { 'min-height': 'var(--ui-hit-min, 44px)' })
   attachLabeledInput(parts, { container: dialog, input, label: (language) => localized('worlds.deleteConfirmLabel', language) })
   return input
 }
@@ -149,7 +144,7 @@ const createDeleteDescription = (parts: ListParts, dialog: DomElement) => {
   return { body: textCell(body), heading: textCell(heading) }
 }
 const createDeleteDialog = (parts: ListParts, actions: DialogActions) => {
-  const dialog = createDialog(parts, { label: 'Delete world', role: 'alertdialog' })
+  const dialog = createDialog(parts, { label: 'worlds.deleteDialog', role: 'alertdialog' })
   const description = createDeleteDescription(parts, dialog)
   const input = createDeleteInput(parts, dialog)
   createButton(parts, { action: actions.exportDelete, container: dialog, key: 'worlds.deleteExport' })
@@ -160,10 +155,11 @@ const createDeleteDialog = (parts: ListParts, actions: DialogActions) => {
   return { cancel, confirm, description, dialog, input }
 }
 const createRenameDialog = (parts: ListParts, actions: DialogActions) => {
-  const dialog = createDialog(parts, { label: 'Rename world', role: 'dialog' })
+  const dialog = createDialog(parts, { label: 'worlds.renameDialog', role: 'dialog' })
   const input = parts.factory.createElement('input')
   input.setAttribute('type', 'text')
-  input.setAttribute('aria-label', 'World name')
+  setStyles(input, { 'min-height': 'var(--ui-hit-min, 44px)' })
+  localizedAria(parts, { element: input, key: 'worlds.worldName', parent: dialog })
   dialog.appendChild(input)
   const confirm = createButton(parts, { action: actions.confirmRename, container: dialog, key: 'worlds.rename' })
   const cancel = createButton(parts, { action: actions.cancelRename, container: dialog, key: 'common.cancel' })
@@ -242,10 +238,6 @@ const playKey = (world: WorldListItem): ScreenStringKey => {
   if (world.access === 'needs-recovery') { return 'worlds.recoverPlay' }
   if (world.access === 'upgrade') { return 'worlds.convertPlay' }
   return 'worlds.play'
-}
-const tooNewText = (language: UiLanguage): string => {
-  if (language === 'ja') { return 'この版では開けません' }
-  return "Can't open in this version"
 }
 const accessText = (world: WorldListItem, language: UiLanguage): string => {
   if (world.access === 'needs-recovery') { return localized('worlds.needsRecoveryDesc', language) }

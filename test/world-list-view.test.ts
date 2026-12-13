@@ -6,6 +6,7 @@ import { required } from './helpers/lane-a-dom.js'
 import { describe, expect, it, vi } from 'vitest'
 import { applyUiLanguage } from '../src/application/ui-localization'
 import { createWorldListView } from '../src/application/world-list-view'
+import { SCREEN_STRINGS } from '../src/screens/strings'
 import { asWorldId, asWorldNameText } from './helpers/ui3-brand-values'
 
 const index = Schema.decodeUnknownSync(ScreenIndexSchema)
@@ -64,7 +65,10 @@ describe('world list', () => {
     required([...document.querySelectorAll('button')].find((button) => button.textContent === 'Import from File')).click()
     expect(actions.importWorld).toHaveBeenCalledTimes(1)
     applyUiLanguage(document.body, 'ja')
-    expect(document.body.textContent).toContain('ワールドを検索')
+    expect(document.body.textContent).toContain(SCREEN_STRINGS['worlds.search'].ja)
+    expect(dialog.getAttribute('aria-label')).toBe(SCREEN_STRINGS['worlds.renameDialog'].ja)
+    expect(input.getAttribute('aria-label')).toBe(SCREEN_STRINGS['worlds.worldName'].ja)
+    expect(closedDelete.getAttribute('aria-label')).toBe(SCREEN_STRINGS['worlds.deleteDialog'].ja)
     view.destroy()
     expect(document.querySelector('[data-screen="S03"]')?.hasAttribute('hidden')).toBe(true)
   })
@@ -124,6 +128,10 @@ describe('world list', () => {
     expect(meter.hidden).toBe(false)
     expect(meter.getAttribute('aria-valuenow')).toBe('95')
     expect(meter.firstElementChild).toHaveProperty('style.backgroundColor', 'rgb(242, 169, 59)')
+    for (const [used, color] of [[89, 'rgb(108, 194, 74)'], [90, 'rgb(242, 169, 59)']] as const) {
+      view.render(worlds, { used: index(used), total: index(100), worldBytes: index(50), persistenceGranted: true })
+      expect(meter.firstElementChild).toHaveProperty('style.backgroundColor', color)
+    }
     view.render(worlds)
     expect(meter.hidden).toBe(true)
   })

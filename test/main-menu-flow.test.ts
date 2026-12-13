@@ -1,10 +1,12 @@
 import { JSDOM } from 'jsdom'
 import { Schema } from 'effect'
 import { ScreenNumberSchema } from '../src/screens/values'
-import { UiMessageTextSchema } from '../src/domain/ui-language'
+import { UiMessageTextSchema, translateUiMessage } from '../src/domain/ui-language'
 import { required } from './helpers/lane-a-dom.js'
 import { describe, expect, it, vi } from 'vitest'
 import { createMainMenuFlow } from '../src/application/main-menu-flow'
+import { applyUiLanguage } from '../src/application/ui-localization'
+import { SCREEN_STRINGS } from '../src/screens/strings'
 import { asWorldId, asWorldNameText } from './helpers/ui3-brand-values'
 
 const number = Schema.decodeUnknownSync(ScreenNumberSchema)
@@ -51,9 +53,10 @@ describe('main menu flow', () => {
     clickTitle('Worlds')
     required(row.querySelector<HTMLButtonElement>('button')).click()
     expect(callbacks.onLoadWorld).toHaveBeenCalledWith(world)
+    expect(document.querySelector('[data-screen="S04"] p')?.hasAttribute('hidden')).toBe(true)
     required(document.querySelector<HTMLButtonElement>('[data-testid="btn-S04-cancel"]')).click()
     expect(loadingActions.cancel).toHaveBeenCalledTimes(1)
-    view.renderLoading({ worldName: message('World'), mode: 'Survival', difficulty: 'Normal', multiplayer: false, elapsedWithoutProgressSeconds: number(0), phase: 'ready' })
+    view.renderLoading({ worldName: message('World'), mode: 'survival', difficulty: 'normal', multiplayer: false, elapsedWithoutProgressSeconds: number(0), phase: 'ready' })
     required(document.querySelector<HTMLButtonElement>('[data-testid="btn-S04-start"]')).click()
     expect(loadingActions.start).toHaveBeenCalledTimes(1)
     view.destroy()
@@ -72,6 +75,11 @@ describe('main menu flow', () => {
     required(document.querySelector<HTMLButtonElement>('[data-testid="btn-S02-create"]')).click()
     expect(onCreateWorld).toHaveBeenCalledTimes(1)
     expect(onCreateWorld).toHaveBeenCalledWith(expect.objectContaining({ mode: 'survival', difficulty: 'normal' }))
+    const loading = required(document.querySelector('[data-screen="S04"]'))
+    for (const language of ['ja', 'en'] as const) {
+      applyUiLanguage(document.body, language)
+      expect(loading.textContent).toContain(`${SCREEN_STRINGS['create.mode.survival'][language]} · ${translateUiMessage(language, 'settings.choice.difficulty.normal')}`)
+    }
     expect(document.querySelector('[data-screen="S02"]')?.hasAttribute('hidden')).toBe(true)
   })
 

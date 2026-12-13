@@ -64,6 +64,7 @@ describe('multiplayer join view', () => {
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(failure.en)
       applyUiLanguage(document.body, 'ja')
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(failure.ja)
+      expect(document.body.textContent).toContain(`${failure.value.tag} · protocol 11 · 試行 1 回目`)
       expect(address?.value).toBe('example.invalid:25565')
       expect(name?.value).toBe('Alex')
       expect(document.activeElement).toBe(address)
@@ -87,6 +88,11 @@ describe('multiplayer join view', () => {
     name.value = 'Alex'
     name.dispatchEvent(new (required(document.defaultView).Event)('input'))
     expect(join.disabled).toBe(false)
+    for (const [value, disabled] of [['ab', true], ['abc', false]] as const) {
+      name.value = value
+      name.dispatchEvent(new (required(document.defaultView).Event)('input'))
+      expect(join.disabled).toBe(disabled)
+    }
     address.value = 'bad host'
     address.dispatchEvent(new (required(document.defaultView).Event)('input'))
     expect(join.disabled).toBe(true)

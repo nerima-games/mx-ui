@@ -25,8 +25,7 @@ const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>
   for (const [property, value] of Object.entries(styles)) { element.style.setProperty(property, value) }
 }
 const names = {
-  en: { end: 'the End', nether: 'the Nether', overworld: 'the Overworld' },
-  ja: { end: 'エンド', nether: 'ネザー', overworld: '元の世界' },
+  end: 'common.dimEnd', nether: 'common.dimNether', overworld: 'common.dimOverworld',
 } as const
 
 const formatted = (key: ScreenStringKey, language: 'en' | 'ja', values: Readonly<Record<string, string>> = {}) => {
@@ -139,8 +138,8 @@ const travelNote = (model: DimensionTravelViewModel, language: 'en' | 'ja') => {
 
 const updateTravelText = (cells: TravelCells, model: DimensionTravelViewModel): void => {
   writeLocalizedTextUsing(cells.heading, (language) => {
-    if (model.phase === 'portalWait') { return formatted('travel.portalWait', language, { dimension: names[language].nether }) }
-    return formatted('travel.heading', language, { dimension: names[language][model.destination] })
+    if (model.phase === 'portalWait') { return formatted('travel.portalWait', language, { dimension: SCREEN_STRINGS[names.nether][language] }) }
+    return formatted('travel.heading', language, { dimension: SCREEN_STRINGS[names[model.destination]][language] })
   })
   writeLocalizedTextUsing(cells.detail, (language) => {
     if (model.phase === 'portalWait') { return formatted('travel.portalWaitNote', language, { secs: String(Math.max(ZERO, PORTAL_SECONDS - model.elapsedSeconds)) }) }

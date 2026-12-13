@@ -1,4 +1,32 @@
 import { expect, test } from '@playwright/test'
+import { LANE_A_SCENARIOS } from '../apps/browser-harness/scenarios/lane-a'
+
+for (const width of [320, 390]) {
+  for (const scenario of LANE_A_SCENARIOS.filter((entry) => /^S(?:01|02|03|04|13|15|25|30)$/.test(entry.screen))) {
+    test(`${scenario.screen}/${scenario.id} stays inside a ${width}px viewport`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(`/?screen=${scenario.screen}&scenario=${scenario.id}&panel=0&w=${width}&h=844&safe=44`)
+      const host = page.locator(`[data-harness-stage] [data-harness-host="${scenario.screen}"][data-harness-scenario="${scenario.id}"]`)
+      const root = host.locator(`[data-screen="${scenario.screen}"]`)
+      await expect(root).toBeVisible()
+      if (scenario.screen === 'S02') { await root.locator('details').evaluate((element) => { element.setAttribute('open', '') }) }
+      const geometry = await root.evaluate((element) => {
+        const controls = [...element.querySelectorAll<HTMLElement>('button, input, select, summary, [role="button"], [role="switch"], [role="radio"]')]
+          .filter((control) => control.getClientRects().length > 0)
+          .map((control) => ({ name: control.getAttribute('data-testid') ?? control.tagName, width: control.getBoundingClientRect().width, height: control.getBoundingClientRect().height }))
+        const box = element.getBoundingClientRect()
+        return { scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, top: box.top, bottom: box.bottom, controls }
+      })
+      expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth)
+      expect(geometry.top).toBeGreaterThanOrEqual(44)
+      expect(geometry.bottom).toBeLessThanOrEqual(800)
+      for (const control of geometry.controls) {
+        expect(control.width, control.name).toBeGreaterThanOrEqual(44)
+        expect(control.height, control.name).toBeGreaterThanOrEqual(44)
+      }
+    })
+  }
+}
 
 test('dimension travel states are available together in the gallery', async ({ page }) => {
   await page.goto('/?screen=S25&scenario=portalWait&layout=gallery')

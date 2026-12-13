@@ -4,6 +4,8 @@ import { ScreenIndexSchema } from '../src/screens/values'
 import { UiMessageTextSchema } from '../src/domain/ui-language'
 import { describe, expect, it, vi } from 'vitest'
 import { createQuitView, type QuitViewModel } from '../src/application/quit-view'
+import { applyUiLanguage } from '../src/application/ui-localization'
+import { SCREEN_STRINGS } from '../src/screens/strings'
 
 const index = Schema.decodeUnknownSync(ScreenIndexSchema)
 const message = Schema.decodeUnknownSync(UiMessageTextSchema)
@@ -59,6 +61,8 @@ describe('quit view', () => {
     expect(quit).not.toBeNull()
     expect(confirm?.hidden).toBe(true)
     quit?.click()
+    applyUiLanguage(document.body, 'ja')
+    expect(document.querySelector('[role="alertdialog"]')?.getAttribute('aria-label')).toBe(SCREEN_STRINGS['pause.quitNoSaveDialog'].ja)
     expect(quitWithoutSaving).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(cancel)
     view.render({ ...base, phase: 'failed', step: 1 })

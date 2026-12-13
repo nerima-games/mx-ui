@@ -1,11 +1,11 @@
 import { JSDOM } from 'jsdom'
 import { Schema } from 'effect'
-import { ScreenNumberSchema } from '../src/screens/values'
+import { WorldSeedValueSchema } from '../src/domain/ui3-brand-schemas'
 import { UiMessageTextSchema } from '../src/domain/ui-language'
 import { describe, expect, it, vi } from 'vitest'
 import { createStartupErrorView } from '../src/application/startup-error-view'
 
-const number = Schema.decodeUnknownSync(ScreenNumberSchema)
+const seed = Schema.decodeUnknownSync(WorldSeedValueSchema)
 const message = Schema.decodeUnknownSync(UiMessageTextSchema)
 
 describe('startup errors', () => {
@@ -27,7 +27,7 @@ describe('startup errors', () => {
       button?.click()
       expect(actions[action]).toHaveBeenCalledTimes(1)
     }
-    view.render({ kind: 'crash', lastSave: message('14:20'), details: { version: message('1'), seed: number(1), session: 'ingame', stage: 'render', error: 'stage-failed' } })
+    view.render({ kind: 'crash', lastSave: message('14:20'), details: { version: message('1'), seed: seed(1), session: 'ingame', stage: 'render', error: 'stage-failed' } })
     const title = document.querySelector<HTMLButtonElement>('[data-testid="btn-S30-toTitle"]')
     title?.click()
     expect(actions.toTitle).toHaveBeenCalledTimes(1)
@@ -47,7 +47,7 @@ describe('startup errors', () => {
       expect(document.querySelector('h1')?.textContent).not.toBe('')
     }
     view.render({ kind: 'crash', lastSave: message('14:20'), details: {
-      version: message('1.2.3'), seed: number(123), session: 'ingame', stage: 'render', error: 'stage-failed',
+      version: message('1.2.3'), seed: seed(123), session: 'ingame', stage: 'render', error: 'stage-failed',
     } })
     document.querySelector<HTMLButtonElement>('[data-testid="btn-S30-copyDetails"]')?.click()
     expect(copyDetails).toHaveBeenCalledWith('version: 1.2.3\nseed: 123\nsession: ingame\nstage: render\nerror: stage-failed')
