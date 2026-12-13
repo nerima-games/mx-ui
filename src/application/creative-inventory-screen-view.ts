@@ -5,12 +5,13 @@ import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { type SlotButtonView, type SlotElement, createSlotElement, setSlotButtonView, updateSlotElement } from './slot-element.js'
 import { type SlotView, slotView } from '../domain/hud-view-model.js'
-import { inheritUiLanguage, setLocalizedAttribute, uiLanguageForElement, writeLocalizedTextUsing } from './ui-localization.js'
+import { attributeCell, textCell } from './dom-write.js'
+import { clearLocalizedAttribute, inheritUiLanguage, uiLanguageForElement, writeLocalizedTextUsing } from './ui-localization.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 import { Schema } from 'effect'
 import { UiMessageTextSchema } from '../domain/ui-language.js'
+import { addWorkScreenStyle } from './inventory-screen-style.js'
 import { itemDisplayNameValue } from './item-display-name.js'
-import { textCell } from './dom-write.js'
 
 export type CreativeInventoryDragSource =
   | Readonly<{ kind: 'catalog'; operation: CreativeTakeItemOperation }>
@@ -79,7 +80,7 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
   identifyRoot(root)
   declarePalette(root)
   styleRoot(root)
-  setLocalizedAttribute(root, 'aria-label', 'creative.title')
+  addWorkScreenStyle(factory, root, 'S27')
   inheritUiLanguage(parent, root)
   parent.appendChild(root)
   addResponsiveStyle(factory, root)
@@ -103,6 +104,8 @@ const configureTab = (button: DomInteractiveElement, tab: CreativeScreenTab, ind
   button.setAttribute('data-focus-group', 'creative-screen-tabs')
   button.setAttribute('data-focus-index', String(index))
   button.setAttribute('data-focus-columns', String(CREATIVE_SCREEN_TABS.length))
+  button.style.setProperty('min-height', 'var(--ui-hit-min, 44px)')
+  button.style.setProperty('min-width', 'var(--ui-hit-min, 44px)')
 }
 const createTab = (context: ScreenContext, bar: DomElement, tab: CreativeScreenTab): TabButton => {
   const { factory, state } = context
@@ -151,6 +154,17 @@ const createCatalog = (context: ScreenContext): ReturnType<typeof createCreative
   }, { ...options, hideCategoryTabs: true, scrollItems: true })
   catalog.root.removeAttribute('data-screen')
   catalog.root.removeAttribute('data-screen-state')
+  clearLocalizedAttribute(attributeCell(catalog.search, 'aria-label'))
+  clearLocalizedAttribute(attributeCell(catalog.search, 'placeholder'))
+  catalog.search.style.setProperty('min-height', 'var(--ui-hit-min, 44px)')
+  writeLocalizedTextUsing(textCell(catalog.title), (language) => {
+    const title = SCREEN_STRINGS['creative.title'][language]
+    const search = SCREEN_STRINGS['creative.search'][language]
+    context.root.setAttribute('aria-label', title)
+    catalog.search.setAttribute('aria-label', search)
+    catalog.search.setAttribute('placeholder', search)
+    return text(title)
+  })
   return catalog
 }
 
@@ -198,7 +212,9 @@ const createTrash = (context: ScreenContext): void => {
   const trash = context.factory.createElement('button')
   trash.setAttribute('type', 'button')
   trash.setAttribute('data-mx-ui', 'creative-trash')
-  trash.style.setProperty('border', '2px dashed #FF6B5E')
+  trash.style.setProperty('border', '2px dashed var(--ui-danger)')
+  trash.style.setProperty('min-height', 'var(--ui-hit-min, 44px)')
+  trash.style.setProperty('min-width', 'var(--ui-hit-min, 44px)')
   context.root.appendChild(trash)
   inheritUiLanguage(context.root, trash)
   writeLocalizedTextUsing(textCell(trash), (language) => text(SCREEN_STRINGS['creative.trash'][language]))
@@ -252,7 +268,6 @@ const renderScreen = (context: ScreenContext, parts: ScreenParts, model: Creativ
   context.state.current = model
   for (const { button, tab } of parts.tabs) {
     button.setAttribute('aria-selected', String(tab === model.tab))
-    button.setAttribute('aria-pressed', String(tab === model.tab))
   }
   parts.catalog.render(model.catalog)
   if (model.tab === 'all') {

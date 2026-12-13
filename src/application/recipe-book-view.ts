@@ -1,3 +1,9 @@
+import {
+  type CraftingIngredient,
+  type Ingredient,
+  type Recipe,
+  type RecipeId,
+} from '@nerima-games/mc-kernel'
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import {
   type ItemDisplayNameOptions,
@@ -6,19 +12,18 @@ import {
 } from '../domain/item-display-name.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import {
-  type Recipe,
-  type RecipeId,
-} from '@nerima-games/mc-kernel'
-import {
   type RecipeBookEntry,
   type RecipeBookViewModel,
   type RecipeGridWidth,
   type RecipePlacementOperation,
   recipePlacementOperationOf,
 } from '../domain/recipe-book-view-model.js'
+import { Result, Schema } from 'effect'
 import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
-import { inheritUiLanguage, setLocalizedAttribute, uiLanguageForElement, writeLocalizedText } from './ui-localization.js'
-import { Result } from 'effect'
+import { inheritUiLanguage, setLocalizedAttribute, uiLanguageForElement, writeLocalizedText, writeLocalizedTextUsing } from './ui-localization.js'
+import type { CraftingTableRecipeDetail } from './crafting-table-view.js'
+import { SCREEN_STRINGS } from '../screens/strings.js'
+import { UiMessageTextSchema } from '../domain/ui-language.js'
 import { applyUiScale } from './ui-scale.js'
 import { itemDisplayNameText } from './item-display-name.js'
 import { slotView } from '../domain/hud-view-model.js'
@@ -29,6 +34,8 @@ export type RecipeBookViewActions = Readonly<{
 
 export type RecipeBookViewOptions = Readonly<{
   readonly displayNameResolver?: ItemDisplayNameResolver
+  readonly tablePresentation?: boolean
+  readonly tableDetails?: (recipeId: RecipeId) => CraftingTableRecipeDetail | undefined
 }>
 
 export type RecipeBookView = Readonly<{
@@ -47,6 +54,7 @@ type RecipeCard = Readonly<{
   readonly root: DomElement
   readonly hidden: ReturnType<typeof attributeCell>
   readonly placementButtons: ReadonlyMap<RecipeGridWidth, DomInteractiveElement>
+  readonly refresh?: () => void
 }>
 
 type RecipeCardShell = Omit<RecipeCard, 'placementButtons'>
@@ -360,8 +368,87 @@ const createRecipeCardShell = (input: RecipeCardInput): RecipeCardShell => {
   return { hidden, root: card }
 }
 
-const createRecipeCard = (input: RecipeCardInput): RecipeCard => {
-  const card = createRecipeCardShell(input)
+const ingredientName = (ingredient: Ingredient, options: ItemDisplayNameOptions): string => {
+  if (ingredient['_tag'] === 'ItemTag') {
+    return ingredient.tag
+  }
+  return itemDisplayNameText(slotView({ count: ingredient.count, itemId: ingredient.item }, FIRST_INDEX, { itemDisplayNameOptions: options, selectedIndex: NO_SELECTION }), options.language)
+}
+
+const ingredientLabel = (ingredient: CraftingIngredient, options: ItemDisplayNameOptions): string => {
+  if (ingredient['_tag'] === 'AnyOf') {
+    return ingredient.options.map((option) => ingredientName(option, options)).join(' / ')
+  }
+  return ingredientName(ingredient, options)
+}
+
+const recipeIngredients = (recipe: Recipe): ReadonlyArray<CraftingIngredient> => {
+  if (recipe['_tag'] === 'Shapeless') {
+    return recipe.ingredients
+  }
+  return recipe.pattern.cells.filter((item): item is CraftingIngredient => typeof item !== 'undefined')
+}
+
+const ingredientList = (recipe: Recipe, options: ItemDisplayNameOptions): string => {
+  const ingredients = recipeIngredients(recipe)
+  const counts = new Map<string, number>()
+  for (const ingredient of ingredients) {
+    const name = ingredientLabel(ingredient, options)
+    counts.set(name, (counts.get(name) ?? FIRST_INDEX) + ingredient.count)
+  }
+  return [...counts].map(([name, count]) => `${name} ${String(count)}`).join(' · ')
+}
+
+const appendTableIngredients = (input: RecipeCardInput, card: DomElement): void => {
+  const ingredients = input.factory.createElement('p')
+  ingredients.setAttribute('data-mx-ui', 'table-recipe-ingredients')
+  inheritUiLanguage(input.root, ingredients)
+  card.appendChild(ingredients)
+  writeLocalizedTextUsing(textCell(ingredients), (language) => Schema.decodeUnknownSync(UiMessageTextSchema)(
+    SCREEN_STRINGS['table.ingredients'][language].replace('{list}', () => ingredientList(input.entry.recipe, displayNameOptionsFor(language, input.options))),
+  ))
+}
+
+const appendTableDetailFields = (input: RecipeCardInput, card: DomElement): Readonly<{ badge: DomElement; missing: DomElement }> => {
+  const badge = input.factory.createElement('p')
+  const missing = input.factory.createElement('p')
+  badge.setAttribute('data-mx-ui', 'table-recipe-badge')
+  missing.setAttribute('data-mx-ui', 'table-recipe-missing')
+  inheritUiLanguage(input.root, badge)
+  inheritUiLanguage(input.root, missing)
+  card.appendChild(badge)
+  card.appendChild(missing)
+  return { badge, missing }
+}
+
+const tableBadgeKey = (input: RecipeCardInput, details: CraftingTableRecipeDetail | undefined): 'table.badge.missing' | 'table.badge.nextGoal' | 'table.badge.craftable' => {
+  if (input.section === 'uncraftable') {
+    return 'table.badge.missing'
+  }
+  if (details?.nextGoal === true) {
+    return 'table.badge.nextGoal'
+  }
+  return 'table.badge.craftable'
+}
+
+const createTableDetails = (input: RecipeCardInput, card: DomElement): (() => void) => {
+  const { badge, missing } = appendTableDetailFields(input, card)
+  const hidden = attributeCell(missing, 'hidden')
+  appendTableIngredients(input, card)
+  return () => {
+    const details = input.options?.tableDetails?.(input.entry.recipe.id)
+    const key = tableBadgeKey(input, details)
+    writeLocalizedTextUsing(textCell(badge), (language) => Schema.decodeUnknownSync(UiMessageTextSchema)(SCREEN_STRINGS[key][language]))
+    const shortage = details?.missing
+    writeHidden(hidden, input.section !== 'uncraftable' || typeof shortage === 'undefined' || shortage.length === FIRST_INDEX)
+    if (input.section === 'uncraftable' && typeof shortage !== 'undefined') {
+      writeLocalizedTextUsing(textCell(missing), (language) => Schema.decodeUnknownSync(UiMessageTextSchema)(shortage.map((item) => SCREEN_STRINGS['table.missing'][language]
+        .replace('{n}', () => String(item.count)).replace('{name}', () => item.name[language])).join(SCREEN_STRINGS['table.missingJoin'][language])))
+    }
+  }
+}
+
+const appendRecipeOutput = (input: RecipeCardInput, card: RecipeCardShell): ReturnType<typeof createRecipeOutput> => {
   const output = createRecipeOutput({
     entry: input.entry,
     factory: input.factory,
@@ -370,10 +457,27 @@ const createRecipeCard = (input: RecipeCardInput): RecipeCard => {
     root: input.root,
   })
   card.root.appendChild(output.element)
+  return output
+}
+
+const tableRefresh = (input: RecipeCardInput, card: DomElement): (() => void) | undefined => {
+  if (input.options?.tablePresentation === true) {
+    return createTableDetails(input, card)
+  }
+  return
+}
+
+const createRecipeCard = (input: RecipeCardInput): RecipeCard => {
+  const card = createRecipeCardShell(input)
+  const output = appendRecipeOutput(input, card)
+  const refresh = tableRefresh(input, card.root)
   createGridSizeNotes({ card: card.root, entry: input.entry, factory: input.factory, root: input.root })
   const placementButtons = appendGridButtons(input, card.root, output.itemName)
   input.list.appendChild(card.root)
-  return { ...card, placementButtons }
+  if (typeof refresh === 'undefined') {
+    return { ...card, placementButtons }
+  }
+  return { ...card, placementButtons, refresh }
 }
 
 type RecipeCardCopiesInput = Readonly<{
@@ -414,10 +518,14 @@ const createRecipeCardCache = (elements: RecipeBookElements): EnsureRecipeCards 
   const ensureCards = (entry: RecipeBookEntry, index: number): RecipeCards => {
     const existing = cards.get(entry.recipe.id)
     if (typeof existing !== 'undefined') {
+      existing.craftable.refresh?.()
+      existing.uncraftable.refresh?.()
       return existing
     }
     const created = createRecipeCardCopies({ elements, entry, index })
     cards.set(entry.recipe.id, created)
+    created.craftable.refresh?.()
+    created.uncraftable.refresh?.()
     return created
   }
   return ensureCards
@@ -520,6 +628,13 @@ const renderRecipeBookModel = (
   }
 }
 
+const createRecipeElements = (factory: DomElementFactory, root: DomElement, { actions, options }: Readonly<{ actions: RecipeBookViewActions | undefined; options: RecipeBookViewOptions | undefined }>): RecipeBookElements => {
+  const craftable = createRecipeSection(factory, root, 'craftable')
+  const uncraftable = createRecipeSection(factory, root, 'uncraftable')
+  const focusState: RecipeFocusState = { current: null }
+  return { actions, craftable, factory, focusState, options, root, uncraftable }
+}
+
 export const createRecipeBookView = (
   factory: DomElementFactory,
   parent: DomElement,
@@ -528,11 +643,20 @@ export const createRecipeBookView = (
   const [actions, options] = viewOptions
   const root = createRecipeBookRoot(factory, parent)
   createRecipeBookTitle(factory, root)
-  const craftable = createRecipeSection(factory, root, 'craftable')
-  const uncraftable = createRecipeSection(factory, root, 'uncraftable')
-  const focusState: RecipeFocusState = { current: null }
-  const elements: RecipeBookElements = { actions, craftable, factory, focusState, options, root, uncraftable }
+  const elements = createRecipeElements(factory, root, { actions, options })
   const ensureCards = createRecipeCardCache(elements)
-  const render = (model: RecipeBookViewModel): void => renderRecipeBookModel(model, ensureCards, focusState)
+  let previous: RecipeBookViewModel = { craftable: [], uncraftable: [] }
+  const render = (model: RecipeBookViewModel): void => {
+    const visible = new Set([...model.craftable, ...model.uncraftable].map(({ recipe }) => recipe.id))
+    for (const [index, entry] of [...previous.craftable, ...previous.uncraftable].entries()) {
+      if (!visible.has(entry.recipe.id)) {
+        const cards = ensureCards(entry, index)
+        writeHidden(cards.craftable.hidden, true)
+        writeHidden(cards.uncraftable.hidden, true)
+      }
+    }
+    renderRecipeBookModel(model, ensureCards, elements.focusState)
+    previous = model
+  }
   return { render, root, setUiScale: (input) => applyUiScale(root.style, input) }
 }

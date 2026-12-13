@@ -38,5 +38,9 @@ describe('machine storage screens', () => {
     const storage = { ...model.storage }
     expect(Reflect.set(storage, 'chest', null)).toBe(true)
     expect(Result.isFailure(view.render({ ...model, storage }))).toBe(true)
+    expect(view.render(null)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'model' }))
+    const invalidKind = { ...model }
+    expect(Reflect.set(invalidKind, 'kind', 'unknown')).toBe(true)
+    expect(view.render(invalidKind)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'kind' }))
   })
 })

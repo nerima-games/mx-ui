@@ -1,20 +1,35 @@
+import { type Brand, Schema } from 'effect'
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { type InventoryInteractionView, type InventoryView, type InventoryViewActions, createInventoryView } from './inventory-view.js'
-import { type RecipeBookView, type RecipeBookViewActions, createRecipeBookView } from './recipe-book-view.js'
-import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
+import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
+import { addWorkClose, addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
+import { attributeCell, textCell, writeHidden } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import type { InventoryViewModel } from '../domain/inventory-view-model.js'
+import type { RecipeBookViewActions } from './recipe-book-view.js'
 import type { RecipeBookViewModel } from '../domain/recipe-book-view-model.js'
-import { Schema } from 'effect'
-import { textCell } from './dom-write.js'
+import type { RecipeId } from '@nerima-games/mc-kernel'
+import { SCREEN_STRINGS } from '../screens/strings.js'
+import { createCraftingTableRecipes } from './crafting-table-recipes.js'
+
+export type CraftingMissingCount = number & Brand.Brand<'CraftingMissingCount'>
+export const CraftingMissingCountSchema: Schema.Codec<CraftingMissingCount, number> = Schema.Number.pipe(Schema.brand('CraftingMissingCount'))
+
+export type CraftingTableRecipeDetail = Readonly<{
+  recipeId: RecipeId
+  nextGoal?: boolean
+  missing?: ReadonlyArray<Readonly<{ name: Readonly<Record<UiLanguage, UiMessageText>>; count: CraftingMissingCount }>>
+}>
 
 export type CraftingTableViewModel = Readonly<{
   inventory: InventoryViewModel
   recipes: RecipeBookViewModel
+  recipeDetails?: ReadonlyArray<CraftingTableRecipeDetail>
 }>
 export type CraftingTableViewActions = Readonly<{
   inventory?: InventoryViewActions
   recipes?: RecipeBookViewActions
+  onClose?: () => void
 }>
 export type CraftingTableView = Readonly<{
   root: DomElement
@@ -23,13 +38,8 @@ export type CraftingTableView = Readonly<{
 
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
 const TABLE_GRID_WIDTH = 3
-
-const titleText = (language: UiLanguage): string => {
-  if (language === 'ja') {
-    return '作業台'
-  }
-  return 'Crafting table'
-}
+const HEADING_INCREMENT = 1
+let headingNumber = 0
 
 const identifyRoot = (root: DomElement): void => {
   root.setAttribute('data-screen', 'S09')
@@ -38,12 +48,19 @@ const identifyRoot = (root: DomElement): void => {
   root.setAttribute('role', 'dialog')
 }
 
-const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement => {
-  const root = factory.createElement('section')
-  identifyRoot(root)
+const styleRoot = (root: DomElement): void => {
   root.style.setProperty('display', 'grid')
   root.style.setProperty('grid-template-columns', 'minmax(0, 380px) minmax(0, 1fr)')
   root.style.setProperty('gap', '16px')
+  root.style.setProperty('max-height', 'calc(100dvh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))')
+  root.style.setProperty('overflow-y', 'auto')
+}
+
+const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement => {
+  const root = factory.createElement('section')
+  identifyRoot(root)
+  styleRoot(root)
+  addWorkScreenStyle(factory, root, 'S09')
   inheritUiLanguage(parent, root)
   parent.appendChild(root)
   return root
@@ -51,18 +68,41 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
 
 const createHeading = (factory: DomElementFactory, root: DomElement): void => {
   const heading = factory.createElement('h1')
+  headingNumber += HEADING_INCREMENT
+  const headingId = `crafting-table-title-${String(headingNumber)}`
+  heading.setAttribute('id', headingId)
+  root.setAttribute('aria-labelledby', headingId)
   heading.style.setProperty('grid-column', '1 / -1')
   inheritUiLanguage(root, heading)
   root.appendChild(heading)
-  writeLocalizedTextUsing(textCell(heading), (language) => text(titleText(language)))
+  writeLocalizedTextUsing(textCell(heading), (language) => text(SCREEN_STRINGS['table.title'][language]))
 }
 
 const forTable = (entries: RecipeBookViewModel['craftable']): RecipeBookViewModel['craftable'] =>
   entries.filter((entry) => entry.gridWidths.includes(TABLE_GRID_WIDTH)).map((entry) => ({ ...entry, gridWidths: [TABLE_GRID_WIDTH] }))
 
+const createDetails = (factory: DomElementFactory, root: DomElement): ((model: CraftingTableViewModel) => void) => {
+  const status = factory.createElement('p')
+  status.setAttribute('data-mx-ui', 'table-status')
+  inheritUiLanguage(root, status)
+  root.appendChild(status)
+  const statusHidden = attributeCell(status, 'hidden')
+  return (model) => {
+    const { kind } = model.inventory.crafting
+    writeHidden(statusHidden, kind === 'unknown')
+    if (kind !== 'unknown') {
+      let key: 'table.status.ok' | 'table.status.noMatch' = 'table.status.noMatch'
+      if (kind === 'match') {
+        key = 'table.status.ok'
+      }
+      writeLocalizedTextUsing(textCell(status), (language) => text(SCREEN_STRINGS[key][language]))
+    }
+  }
+}
+
 const renderTable = (
   inventory: InventoryView,
-  recipes: RecipeBookView,
+  recipes: ReturnType<typeof createCraftingTableRecipes>,
   model: CraftingTableViewModel,
   ...interaction: readonly [value?: InventoryInteractionView]
 ): ReturnType<InventoryView['render']> => {
@@ -71,7 +111,7 @@ const renderTable = (
     ...model.inventory,
     regions: model.inventory.regions.filter((region) => region.id === 'crafting-grid' || region.id === 'main' || region.id === 'hotbar'),
   }, requested)
-  recipes.render({ craftable: forTable(model.recipes.craftable), uncraftable: forTable(model.recipes.uncraftable) })
+  recipes.render({ craftable: forTable(model.recipes.craftable), uncraftable: forTable(model.recipes.uncraftable) }, model.recipeDetails)
   return result
 }
 
@@ -81,10 +121,13 @@ export const createCraftingTableView = (
   actions?: CraftingTableViewActions,
 ): CraftingTableView => {
   const root = createRoot(factory, parent)
+  addWorkClose(factory, root, actions?.onClose)
   createHeading(factory, root)
-  const recipes = createRecipeBookView(factory, root, actions?.recipes)
+  const recipes = createCraftingTableRecipes(factory, root, actions?.recipes)
   const inventory = createInventoryView(factory, root, actions?.inventory)
+  const renderDetails = createDetails(factory, root)
+  addWorkGuides(factory, root)
   inventory.root.removeAttribute('data-screen')
   inventory.root.removeAttribute('data-screen-state')
-  return { render: (model, interaction) => renderTable(inventory, recipes, model, interaction), root }
+  return { render: (model, interaction) => { renderDetails(model); return renderTable(inventory, recipes, model, interaction) }, root }
 }

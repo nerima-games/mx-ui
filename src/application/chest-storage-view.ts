@@ -60,9 +60,6 @@ type InteractiveSlotElement = {
 /** Cursor slot occupies index 0 of its own single-slot group — there is only one. */
 const CURSOR_SLOT_INDEX = 0
 const ZERO_INDEX = 0
-const HOPPER_CAPACITY = 5
-const DISPENSER_CAPACITY = 9
-const DISPENSER_COLUMNS = 3
 /** Players see slots numbered from 1, not from 0. */
 const SLOT_DISPLAY_OFFSET = 1
 const DEFAULT_FOCUSED_TARGET: ChestStorageSlotTarget = { region: 'chest', slot: 0 }
@@ -225,25 +222,28 @@ type GridFocus = {
   readonly target: ChestStorageSlotTarget
   readonly active: boolean
   readonly chestSlotCount: number
+  readonly layout: ChestStorageLayout | undefined
 }
 
+type ChestStorageLayout = Readonly<{
+  columns: (capacity: number) => number
+  focus: (input: Readonly<{ target: ChestStorageSlotTarget; focused: ChestStorageSlotTarget; fallback: Readonly<{ columns: number; group: string; index: number }>; capacity: number }>) => Readonly<{ columns: number; group: string; index: number; extraTabStop: boolean }>
+}>
+
 const setGridFocus = (element: InteractiveSlotElement, focus: GridFocus): void => {
-  if (focus.chestSlotCount === DISPENSER_CAPACITY && element.target.region === 'chest') {
-    setSlotFocusTarget(element.slot, { columns: DISPENSER_COLUMNS, group: 'dispenser-slots', index: element.target.slot })
-    return
-  }
-  setSlotFocusTarget(element.slot, {
+  const fallback = {
     columns: CHEST_STORAGE_COLUMNS,
     group: CHEST_STORAGE_FOCUS_GROUP,
     index: focusIndexForTarget(element.target, focus.chestSlotCount),
-  })
+  }
+  const target = focus.layout?.focus({ capacity: focus.chestSlotCount, fallback, focused: focus.target, target: element.target }) ?? fallback
+  setSlotFocusTarget(element.slot, target)
 }
 
-const isOtherGroupTabStop = (target: ChestStorageSlotTarget, focus: GridFocus): boolean =>
-  focus.chestSlotCount === DISPENSER_CAPACITY && (
-    (target.region === 'chest' && target.slot === ZERO_INDEX && focus.target.region === 'player') ||
-    (target.region === 'player' && target.slot === HOTBAR_SLOT_COUNT && focus.target.region === 'chest')
-  )
+const isOtherGroupTabStop = (target: ChestStorageSlotTarget, focus: GridFocus): boolean => {
+  const fallback = { columns: CHEST_STORAGE_COLUMNS, group: CHEST_STORAGE_FOCUS_GROUP, index: focusIndexForTarget(target, focus.chestSlotCount) }
+  return focus.layout?.focus({ capacity: focus.chestSlotCount, fallback, focused: focus.target, target }).extraTabStop ?? false
+}
 
 const updateGrid = (
   elements: ReadonlyArray<InteractiveSlotElement>,
@@ -607,52 +607,42 @@ type ChestStorageViewElements = Readonly<{
   statusText: TextCell
 }>
 
-const storageColumns = (capacity: number): number => {
-  if (capacity === HOPPER_CAPACITY) {
-    return HOPPER_CAPACITY
-  }
-  if (capacity === DISPENSER_CAPACITY) {
-    return DISPENSER_COLUMNS
-  }
-  return CHEST_STORAGE_COLUMNS
-}
-
-const resizeChestGrid = (grid: Grid, capacity: number): void => {
-  grid.root.style.setProperty('grid-template-columns', `repeat(${String(storageColumns(capacity))}, minmax(0, 1fr))`)
+const resizeChestGrid = (grid: Grid, capacity: number, layout: ChestStorageLayout | undefined): void => {
+  grid.root.style.setProperty('grid-template-columns', `repeat(${String(layout?.columns(capacity) ?? CHEST_STORAGE_COLUMNS)}, minmax(0, 1fr))`)
   while (grid.slots.length < capacity) {
     grid.append({ region: 'chest', slot: grid.slots.length })
   }
 }
 
+type ChestStorageRenderContext = Readonly<{ elements: ChestStorageViewElements; interaction: ChestStorageInteractionView | null | undefined; layout: ChestStorageLayout | undefined }>
+
 const projectChestStorageView = (
-  elements: ChestStorageViewElements,
+  { elements, interaction, layout }: ChestStorageRenderContext,
   model: ChestStorageViewModel,
-  interaction: ChestStorageInteractionView | null | undefined,
 ): void => {
   const focused = interaction?.focusedSlot ?? DEFAULT_FOCUSED_TARGET
   const active = typeof interaction !== 'undefined'
   const chestSlotCount = model.chest.length
-  resizeChestGrid(elements.grids.chest, chestSlotCount)
-  updateGrid(elements.grids.chest.slots, model.chest, { active, chestSlotCount, target: focused })
-  updateGrid(elements.grids.playerMain.slots, model.playerMain, { active, chestSlotCount, target: focused })
-  updateGrid(elements.grids.playerHotbar.slots, model.playerHotbar, { active, chestSlotCount, target: focused })
+  resizeChestGrid(elements.grids.chest, chestSlotCount, layout)
+  updateGrid(elements.grids.chest.slots, model.chest, { active, chestSlotCount, layout, target: focused })
+  updateGrid(elements.grids.playerMain.slots, model.playerMain, { active, chestSlotCount, layout, target: focused })
+  updateGrid(elements.grids.playerHotbar.slots, model.playerHotbar, { active, chestSlotCount, layout, target: focused })
   updateCursor(elements.cursor, model.cursor)
   writeText(elements.statusText, interaction?.status ?? '')
 }
 
 const renderChestStorageView = (
-  elements: ChestStorageViewElements,
+  context: ChestStorageRenderContext,
   model: ChestStorageViewModel | null,
-  interaction: ChestStorageInteractionView | null | undefined,
 ): Result.Result<void, ChestStorageViewInputFailure> => {
   if (model === null) {
     return Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'model' })
   }
-  const invalidField = invalidChestStorageViewInputField(model, interaction)
+  const invalidField = invalidChestStorageViewInputField(model, context.interaction)
   if (typeof invalidField !== 'undefined') {
     return Result.fail({ _tag: 'InvalidChestStorageViewInput', field: invalidField })
   }
-  projectChestStorageView(elements, model, interaction)
+  projectChestStorageView(context, model)
   return Result.void
 }
 
@@ -660,8 +650,9 @@ const renderChestStorageView = (
 export const createChestStorageView = (
   factory: DomElementFactory,
   parent: DomElement,
-  actions?: ChestStorageViewActions,
+  actions?: ChestStorageViewActions & Readonly<{ layout?: ChestStorageLayout }>,
 ): ChestStorageView => {
+  const layout = actions?.layout
   const root = createChestStorageRoot(factory, parent)
   createChestStorageCloseButton(factory, root, actions)
 
@@ -670,7 +661,7 @@ export const createChestStorageView = (
   const statusText = createChestStorageStatus(factory, root)
 
   return {
-    render: (model, interaction) => renderChestStorageView({ cursor, grids, statusText }, model, interaction),
+    render: (model, interaction) => renderChestStorageView({ elements: { cursor, grids, statusText }, interaction, layout }, model),
     root,
   }
 }

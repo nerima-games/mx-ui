@@ -62,13 +62,14 @@ describe('createChestStorageView', () => {
     expect(view.render(changing)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'chest' }))
   })
 
-  it('keeps a dispenser slot reachable when player inventory has focus', () => {
+  it('retains the shared nine-column focus group for a nine-slot chest', () => {
     const factory = fakeDocument()
     const view = createChestStorageView(factory, factory.createElement('main'))
     const model = chestStorageViewModel({ chest: [], chestSlotCount: 9, playerInventory: [], cursor: undefined, selectedSlot: undefined })
     expect(view.render(model, { focusedSlot: { region: 'player', slot: 9 }, status: '' })).toBe(Result.void)
     const first = fakeElement(view.root).find('data-interaction-region', 'chest')
-    expect(first?.attributes.get('tabindex')).toBe('0')
+    expect(first?.attributes.get('tabindex')).toBe('-1')
+    expect(first?.attributes.get('data-focus-group')).toBe('chest-storage-slots')
   })
 
   it('renders all slots of a large chest and accepts its last slot', () => {

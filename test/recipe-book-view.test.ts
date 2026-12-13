@@ -26,6 +26,19 @@ const placementButtonIn = (
     .find((button) => button.attributes.get('data-grid-width') === String(gridWidth))
 
 describe('recipe book view', () => {
+  it('hides recipes removed from a later model', () => {
+    const [first] = kernelEntries()
+    if (typeof first === 'undefined') {
+      return expect.fail('kernel recipes must not be empty')
+    }
+    const factory = fakeDocument()
+    const view = createRecipeBookView(factory, factory.createElement('main'))
+    view.render({ craftable: [first], uncraftable: [] })
+    const card = fakeElement(fakeElement(view.root).find('data-recipe-id', first.recipe.id))
+    expect(card.attributes.has('hidden')).toBe(false)
+    view.render({ craftable: [], uncraftable: [] })
+    expect(card.attributes.has('hidden')).toBe(true)
+  })
   it('shows both craftability sections and emits a typed grid placement intent', () => {
     const modelResult = recipeBookViewModel(emptyInventory())
     expect(Result.isSuccess(modelResult)).toBe(true)

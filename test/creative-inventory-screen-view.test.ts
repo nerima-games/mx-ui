@@ -6,8 +6,23 @@ import { CreativeSearchQuerySchema, creativeItemCategoryOf } from '../src/domain
 import { Result, Schema } from 'effect'
 import { fakeDocument, fakeElement } from './fake-dom'
 import { slotView } from '../src/domain/hud-view-model'
+import { applyUiLanguage } from '../src/application/ui-localization'
+import { SCREEN_STRINGS } from '../src/screens/strings'
 
 describe('creative screen categories', () => {
+  it('uses the screen title and search text in both languages', () => {
+    const factory = fakeDocument()
+    const root = fakeElement(createCreativeInventoryScreenView(factory, factory.createElement('main')).root)
+    const title = root.find('data-mx-ui', 'creative-title')
+    const search = root.find('data-mx-ui', 'creative-search')
+    for (const language of ['en', 'ja'] as const) {
+      expect(Result.isSuccess(applyUiLanguage({ querySelectorAll: () => [...root.walk()] }, language))).toBe(true)
+      expect(title?.textContent).toBe(SCREEN_STRINGS['creative.title'][language])
+      expect(root.attributes.get('aria-label')).toBe(SCREEN_STRINGS['creative.title'][language])
+      expect(search?.attributes.get('placeholder')).toBe(SCREEN_STRINGS['creative.search'][language])
+      expect(search?.attributes.get('aria-label')).toBe(SCREEN_STRINGS['creative.search'][language])
+    }
+  })
   it('decodes only the nine hotbar indices', () => {
     const decode = Schema.decodeUnknownResult(CreativeHotbarIndexSchema)
     for (const value of [0, 8]) {
@@ -60,7 +75,7 @@ describe('creative screen categories', () => {
     expect(root.findAll('data-mx-ui', 'creative-screen-tab').map((button) => button.attributes.get('data-creative-tab'))).toEqual([...CREATIVE_SCREEN_TABS])
     const colored = fakeElement(root.find('data-creative-tab', 'colored'))
     colored.dispatch('click')
-    expect(colored.attributes.get('aria-pressed')).toBe('true')
+    expect(colored.attributes.get('aria-selected')).toBe('true')
     expect(selected).toEqual(['colored'])
     const slots = root.find('data-mx-ui', 'creative-hotbar')?.findAll('data-mx-ui', 'slot') ?? []
     expect(slots).toHaveLength(9)

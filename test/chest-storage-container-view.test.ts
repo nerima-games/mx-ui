@@ -30,5 +30,10 @@ describe('storage containers', () => {
     expect(calls).toEqual(['sort', 'deposit', 'takeAll'])
     const storage = chestStorageViewModel({ chest: [], chestSlotCount: 27, playerInventory: [], cursor: undefined, selectedSlot: undefined })
     expect(Result.isFailure(view.render({ kind: 'chest', storage }, { focusedSlot: { region: 'chest', slot: 99 }, status: '' }))).toBe(true)
+    expect(view.render(null)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'model' }))
+    const invalid = { kind: 'chest' as const, storage }
+    expect(Reflect.set(invalid, 'kind', 'unknown')).toBe(true)
+    expect(view.render(invalid)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'kind' }))
   })
+
 })

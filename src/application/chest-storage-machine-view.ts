@@ -4,17 +4,25 @@ import { HOPPER_TRANSFER_COOLDOWN_TICKS, TICKS_PER_SECOND } from '@nerima-games/
 import { Result, Schema } from 'effect'
 import { type TextCell, textCell } from './dom-write.js'
 import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
+import { addWorkClose, addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import type { ChestStorageMachineViewModel } from '../domain/chest-storage-machine-view-model.js'
+import { HOTBAR_SLOT_COUNT } from '../domain/hud-view-model.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 
 export type ChestStorageMachineView = {
   readonly root: DomElement
-  readonly render: (model: ChestStorageMachineViewModel) => ReturnType<ChestStorageView['render']>
+  readonly render: (model: ChestStorageMachineViewModel | null) => ReturnType<ChestStorageView['render']>
 }
 
 type MachineElements = Readonly<{ root: DomElement; rules: TextCell; status: TextCell; title: TextCell }>
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
+let headingNumber = 0
+const HEADING_INCREMENT = 1
+const HOPPER_CAPACITY = 5
+const DISPENSER_CAPACITY = 9
+const DISPENSER_COLUMNS = 3
+const FIRST_SLOT = 0
 const transferSeconds = String(HOPPER_TRANSFER_COOLDOWN_TICKS / TICKS_PER_SECOND)
 
 const statusText = (model: ChestStorageMachineViewModel, language: UiLanguage): string => {
@@ -22,10 +30,10 @@ const statusText = (model: ChestStorageMachineViewModel, language: UiLanguage): 
     if (model.powered) {
       return SCREEN_STRINGS['hopper.locked'][language]
     }
-    return SCREEN_STRINGS['hopper.active'][language].replace('{target}', model.detail[language])
+    return SCREEN_STRINGS['hopper.active'][language].replace('{target}', () => model.detail[language])
   }
   if (model.powered) {
-    return SCREEN_STRINGS['dispenser.fired'][language].replace('{name}', model.detail[language])
+    return SCREEN_STRINGS['dispenser.fired'][language].replace('{name}', () => model.detail[language])
   }
   return SCREEN_STRINGS['dispenser.idle'][language]
 }
@@ -49,13 +57,25 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
   root.setAttribute('data-mx-ui', 'storage-machine')
   root.setAttribute('role', 'dialog')
   root.setAttribute('data-screen', 'S31')
+  root.style.setProperty('max-height', 'calc(100dvh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))')
+  root.style.setProperty('overflow-y', 'auto')
+  addWorkScreenStyle(factory, root, 'S31')
   inheritUiLanguage(parent, root)
   parent.appendChild(root)
   return root
 }
 
-const createElements = (factory: DomElementFactory, root: DomElement): MachineElements => {
+const createTitle = (factory: DomElementFactory, root: DomElement): DomElement => {
   const title = factory.createElement('h1')
+  headingNumber += HEADING_INCREMENT
+  const headingId = `storage-machine-title-${String(headingNumber)}`
+  title.setAttribute('id', headingId)
+  root.setAttribute('aria-labelledby', headingId)
+  return title
+}
+
+const createElements = (factory: DomElementFactory, root: DomElement): MachineElements => {
+  const title = createTitle(factory, root)
   const status = factory.createElement('p')
   const rules = factory.createElement('p')
   status.setAttribute('data-mx-ui', 'machine-status')
@@ -75,15 +95,25 @@ const screenState = (model: ChestStorageMachineViewModel): string => {
   return model.kind
 }
 
-const renderMachine = (elements: MachineElements, storage: ChestStorageView, model: ChestStorageMachineViewModel): ReturnType<ChestStorageView['render']> => {
-  const result = storage.render(model.storage)
-  if (Result.isFailure(result)) {
-    return result
-  }
+const updateReadings = (elements: MachineElements, model: ChestStorageMachineViewModel): void => {
   elements.root.setAttribute('data-screen-state', screenState(model))
   writeLocalizedTextUsing(elements.title, (language) => text(titleText(model, language)))
   writeLocalizedTextUsing(elements.status, (language) => text(statusText(model, language)))
   writeLocalizedTextUsing(elements.rules, (language) => text(ruleText(model, language)))
+}
+
+const renderMachine = (elements: MachineElements, storage: ChestStorageView, model: ChestStorageMachineViewModel | null): ReturnType<ChestStorageView['render']> => {
+  if (model === null) {
+    return Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'model' })
+  }
+  if (model.kind !== 'hopper' && model.kind !== 'dispenser') {
+    return Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'kind' })
+  }
+  const result = storage.render(model.storage)
+  if (Result.isFailure(result)) {
+    return result
+  }
+  updateReadings(elements, model)
   return result
 }
 
@@ -93,7 +123,27 @@ export const createChestStorageMachineView = (
   actions?: ChestStorageViewActions,
 ): ChestStorageMachineView => {
   const root = createRoot(factory, parent)
+  addWorkClose(factory, root, actions?.onClose)
   const elements = createElements(factory, root)
-  const storage = createChestStorageView(factory, root, actions)
+  const storage = createChestStorageView(factory, root, { ...actions, layout: {
+    columns: (capacity) => {
+      if (capacity === HOPPER_CAPACITY) {
+        return HOPPER_CAPACITY
+      }
+      return DISPENSER_COLUMNS
+    },
+    focus: ({ target, focused, fallback, capacity }) => {
+      if (capacity !== DISPENSER_CAPACITY) {
+        return { ...fallback, extraTabStop: false }
+      }
+      const extraTabStop = (target.region === 'chest' && target.slot === FIRST_SLOT && focused.region === 'player') ||
+        (target.region === 'player' && target.slot === HOTBAR_SLOT_COUNT && focused.region === 'chest')
+      if (target.region === 'chest') {
+        return { columns: DISPENSER_COLUMNS, extraTabStop, group: 'dispenser-slots', index: target.slot }
+      }
+      return { ...fallback, extraTabStop }
+    },
+  } })
+  addWorkGuides(factory, root)
   return { render: (model) => renderMachine(elements, storage, model), root }
 }

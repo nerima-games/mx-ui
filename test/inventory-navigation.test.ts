@@ -71,6 +71,48 @@ const createSlot = (index: string) => {
 }
 
 describe('inventory controller navigation', () => {
+  it.each([6, 9])('moves by the rendered %i-column positions without wrapping at edges', (columns) => {
+    const screen = document.createElement('section')
+    screen.setAttribute('data-screen', 'S08')
+    const grid = document.createElement('div')
+    grid.setAttribute('data-mx-ui', 'region-grid')
+    screen.append(grid)
+    document.body.append(screen)
+    const slots = Array.from({ length: columns * 2 }, (_value, index) => {
+      const slot = document.createElement('button')
+      slot.setAttribute('data-focus-group', 'main')
+      slot.setAttribute('data-focus-index', String(index))
+      slot.setAttribute('data-focus-columns', '9')
+      Object.defineProperty(slot, 'getBoundingClientRect', {
+        value: () => new DOMRect((index % columns) * 44, Math.floor(index / columns) * 44, 44, 44),
+      })
+      grid.append(slot)
+      return slot
+    })
+    const unmeasured = document.createElement('button')
+    unmeasured.setAttribute('data-focus-group', 'main')
+    unmeasured.setAttribute('data-focus-index', '999')
+    grid.append(unmeasured)
+    const offset = document.createElement('button')
+    offset.setAttribute('data-focus-group', 'main')
+    offset.setAttribute('data-focus-index', '1000')
+    Object.defineProperty(offset, 'getBoundingClientRect', { value: () => new DOMRect(44, 1, 44, 44) })
+    grid.append(offset)
+    expect(moveFocusTarget(screen, { group: 'main', index: 0 }, 'left')).toBe(false)
+    expect(moveFocusTarget(screen, { group: 'main', index: 0 }, 'up')).toBe(false)
+    expect(moveFocusTarget(screen, { group: 'main', index: 0 }, 'right')).toBe(true)
+    expect(document.activeElement).toBe(slots[1])
+    offset.remove()
+    expect(moveFocusTarget(screen, { group: 'main', index: 1 }, 'down')).toBe(true)
+    expect(document.activeElement).toBe(slots[columns + 1])
+    expect(moveFocusTarget(screen, { group: 'main', index: columns + 1 }, 'left')).toBe(true)
+    expect(document.activeElement).toBe(slots[columns])
+    expect(moveFocusTarget(screen, { group: 'main', index: columns }, 'up')).toBe(true)
+    expect(document.activeElement).toBe(slots[0])
+    expect(moveFocusTarget(screen, { group: 'main', index: columns - 1 }, 'right')).toBe(false)
+    expect(moveFocusTarget(screen, { group: 'main', index: columns * 2 - 1 }, 'down')).toBe(false)
+    screen.remove()
+  })
   it('resolves registered inventory, hotbar, and crafting-output members', () => {
     const { region } = createInventoryRegion('main')
     const slot = createSlot('4')

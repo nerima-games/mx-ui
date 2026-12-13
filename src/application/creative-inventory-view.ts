@@ -65,6 +65,8 @@ export type CreativeInventoryViewOptions = Readonly<{
 
 export type CreativeInventoryView = Readonly<{
   readonly categoryBar: DomElement
+  readonly title: DomElement
+  readonly search: DomInputElement
   readonly setCategoryHighlight: (category?: CreativeItemCategoryFilter) => void
   readonly root: DomElement
   readonly render: (model: CreativeInventoryViewModel) => void
@@ -126,12 +128,13 @@ const createCreativeRoot = (factory: DomElementFactory, parent: DomElement): Dom
   return root
 }
 
-const addTitle = (factory: DomElementFactory, root: DomElement): void => {
+const addTitle = (factory: DomElementFactory, root: DomElement): DomElement => {
   const title = factory.createElement('h2')
   title.setAttribute('data-mx-ui', 'creative-title')
   inheritUiLanguage(root, title)
   root.appendChild(title)
   writeLocalizedText(textCell(title), 'creative.title')
+  return title
 }
 
 const setSearchIdentity = (search: DomInputElement): void => {
@@ -442,6 +445,7 @@ const renderItems = ({ buttons, model, root, options }: RenderItemsOptions): num
 }
 
 type CreativeViewParts = Readonly<{
+  readonly title: DomElement
   readonly categoryBar: DomElement
   readonly categoryButtons: ReadonlyArray<CategoryButton>
   readonly grid: DomElement
@@ -466,13 +470,13 @@ const applyScreenOptions = (buttons: ReadonlyArray<CategoryButton>, grid: DomEle
 
 const createCreativeViewParts = (factory: DomElementFactory, parent: DomElement, options?: CreativeInventoryViewOptions): CreativeViewParts => {
   const root = createCreativeRoot(factory, parent)
-  addTitle(factory, root)
+  const title = addTitle(factory, root)
   const search = addSearch(factory, root)
   const categoryBar = createCategoryBar(factory, root)
   const noResults = addNoResults(factory, root)
   const grid = createItemGrid(factory, root)
   applyScreenOptions(categoryBar.buttons, grid, options)
-  return { categoryBar: categoryBar.element, categoryButtons: categoryBar.buttons, grid, noResults, root, search }
+  return { categoryBar: categoryBar.element, categoryButtons: categoryBar.buttons, grid, noResults, root, search, title }
 }
 
 type CreativeRenderState = {
@@ -551,7 +555,9 @@ export const createCreativeInventoryView = (
     categoryBar: parts.categoryBar,
     render,
     root: parts.root,
+    search: parts.search,
     setCategoryHighlight: (category) => renderCategoryButtons(parts.categoryButtons, category),
     setUiScale: (input) => applyUiScale(parts.root.style, input),
+    title: parts.title,
   }
 }
