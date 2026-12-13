@@ -20,7 +20,7 @@ describe('screen paths', () => {
     if (example === undefined) { throw new Error('scenario registry is empty') }
     const registry = [...SCENARIO_REGISTRY, { ...example, screen: 'S01', id: 'firstRun', isDefault: true }]
     expect(parseHarnessUrl('', registry, '/S01/firstRun').state).toMatchObject({ screen: 'S01', scenario: 'firstRun' })
-    expect(parseHarnessUrl('', registry, '/S01/returning').issues).toEqual([{ field: 'path', message: 'Unknown screen path "/S01/returning".' }])
+    expect(parseHarnessUrl('', registry, '/S01/notAState').issues).toEqual([{ field: 'path', message: 'Unknown screen path "/S01/notAState".' }])
     expect(parseHarnessUrl('', registry, '/invalid/path').issues[0]?.field).toBe('path')
   })
 

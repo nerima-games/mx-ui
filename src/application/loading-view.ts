@@ -305,9 +305,13 @@ const createFailedStateElement = (
   kind: 'failed',
 })
 
+const markLoadingRoot = (root: DomElement): void => {
+  root.setAttribute('data-mx-ui', 'loading')
+  root.setAttribute('data-screen', 'S04')
+}
 const buildLoadingRoot = (factory: DomElementFactory, parent: DomElement): DomElement => {
   const root = factory.createElement('div')
-  root.setAttribute('data-mx-ui', 'loading')
+  markLoadingRoot(root)
   declarePalette(root)
   root.style.setProperty('background-color', PALETTE_VAR.surface)
   root.style.setProperty('color', PALETTE_VAR.ink)

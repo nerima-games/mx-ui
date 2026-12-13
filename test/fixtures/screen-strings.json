@@ -2886,6 +2886,15 @@
    "ja": "ワールド一覧",
    "en": "Worlds"
   },
+  "mp.addressInvalid": { "en": "Enter a server address in host:port form", "ja": "サーバのアドレスを host:port の形式で入力してください" },
+  "save.status.active": { "en": "In progress", "ja": "処理中" },
+  "save.status.complete": { "en": "Done", "ja": "完了" },
+  "save.status.failed": { "en": "Failed", "ja": "失敗" },
+  "save.status.waiting": { "en": "Waiting", "ja": "待機" },
+  "pause.quitNoSaveDialog": { "en": "Quit without saving", "ja": "保存せずに終了" },
+  "worlds.deleteDialog": { "en": "Delete world", "ja": "ワールドを削除" },
+  "worlds.renameDialog": { "en": "Rename world", "ja": "ワールド名を変更" },
+  "worlds.worldName": { "en": "World name", "ja": "ワールド名" },
   "worlds.tooNew": {
    "ja": "この版では開けません（作成: v{x}）",
    "en": "Can't open in this version (made in v{x})"

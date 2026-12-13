@@ -140,7 +140,7 @@ test('screen foundation layout changes only below 960px', async ({ page }) => {
 })
 
 test('screen strings retain both dictionaries', () => {
-  expect(Object.keys(SCREEN_STRINGS)).toHaveLength(722)
+  expect(Object.keys(SCREEN_STRINGS)).toHaveLength(731)
   expect(Object.values(SCREEN_STRINGS).every((entry) => entry.en.length > 0 && entry.ja.length > 0)).toBe(true)
   expect(UI_MESSAGES['hud.armor']).toEqual({ en: 'Armor', ja: '防具' })
   expect(SCREEN_STRINGS['hud.armor']).toEqual({ en: 'Armor {armor} / 20', ja: '防具 {armor} / 20' })

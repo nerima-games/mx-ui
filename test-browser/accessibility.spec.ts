@@ -540,6 +540,15 @@ type SurfaceAccessibilityContract = {
 }
 
 const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibilityContract>> = {
+  createDimensionTravelView: { marker: 'S25', anchors: [{ role: 'status', root: true }, { role: 'progressbar' }] },
+  createMainMenuFlow: { marker: 'main-menu-flow', anchors: [] },
+  createMainMenuTitleView: { marker: 'S01', anchors: [] },
+  createCreateWorldView: { marker: 'S02', anchors: [] },
+  createWorldListView: { marker: 'S03', anchors: [] },
+  createLoadingSessionView: { marker: 'S04', anchors: [{ role: 'progressbar' }] },
+  createStartupErrorView: { marker: 'S30', anchors: [] },
+  createMultiplayerJoinView: { marker: 'S15', anchors: [] },
+  createQuitView: { marker: 'S13', anchors: [] },
   createNotificationView: { marker: 'notification-view', anchors: [] },
   createDeathMarkerView: { marker: 'death-marker', anchors: [{ role: 'status', name: 'Where you fell 84 m', root: true }] },
   createKeyCap: { marker: 'foundation-keycap', anchors: [] },
