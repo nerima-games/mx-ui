@@ -1,4 +1,5 @@
 import { Result, Schema } from 'effect'
+import { getDisplayName } from '@nerima-games/mc-kernel'
 import {
   BREWING_TIME_SECS,
   BrewingStateSchema,
@@ -6,16 +7,19 @@ import {
   type BrewingState,
 } from '@nerima-games/mc-sim'
 import { createAnvilView } from '../../../src/application/anvil-view'
+import { createAnvilScreen } from '../../../src/application/anvil-screen-view'
 import { createBrewingView } from '../../../src/application/brewing-view'
+import { BrewingBottleColorSchema, createBrewingScreen } from '../../../src/application/brewing-screen-view'
 import { createChestStorageView } from '../../../src/application/chest-storage-view'
 import { createChestStorageContainerView, type ChestStorageContainerKind } from '../../../src/application/chest-storage-container-view'
 import { createChestStorageMachineView } from '../../../src/application/chest-storage-machine-view'
 import { createEnchantingTableView } from '../../../src/application/enchanting-table-view'
+import { createEnchantingTableScreen } from '../../../src/application/enchanting-table-screen-view'
 import { createFurnaceView } from '../../../src/application/furnace-view'
 import { createFurnaceScreen } from '../../../src/application/furnace-screen-view'
-import { type InventoryWorkScreenId, createInventoryWorkScreen } from '../../../src/application/inventory-work-screen-view'
 import { emptyInventorySnapshot, inventoryViewModel } from '../../../src/domain/inventory-view-model'
 import { createTradeView } from '../../../src/application/trade-view'
+import { createTradeScreen } from '../../../src/application/trade-screen-view'
 import { anvilViewModel, type AnvilSnapshot, type AnvilSlotSnapshot } from '../../../src/domain/anvil-view-model'
 import { brewingViewModel } from '../../../src/domain/brewing-view-model'
 import { ChestStorageMachineDetailSchema, chestStorageMachineViewModel, type ChestStorageMachineKind } from '../../../src/domain/chest-storage-machine-view-model'
@@ -35,6 +39,8 @@ import { furnaceViewModel, type FurnaceSnapshot, type FurnaceSlotSnapshot } from
 import { FurnaceFuelItemsSchema, FurnaceSecondsSchema } from '../../../src/domain/furnace-screen-model'
 import { decodeTradeSnapshot, type TradeSnapshot } from '../../../src/domain/trade-snapshot'
 import { tradeViewModel } from '../../../src/domain/trade-view-model'
+import { ScreenIndexSchema } from '../../../src/screens/values'
+import { UiMessageTextSchema, translateUiMessage } from '../../../src/domain/ui-language'
 import type { ScenarioContext, ScenarioDefinition, ScenarioMount } from '../scenario-types'
 import { HARNESS_ITEM_DISPLAY_NAME_OPTIONS } from './inventory'
 
@@ -761,23 +767,60 @@ const TRADE_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   ),
 ]
 
-const screenScenario = (
-  screen: InventoryWorkScreenId, title: string, scenarios: ReadonlyArray<ScenarioDefinition>, fixture: string,
-): ScenarioDefinition => definition(screen, 'default', title, title, true, (context) => {
-  const scenario = scenarios.find((candidate) => candidate.id === fixture)
-  if (typeof scenario === 'undefined') {
-    throw new Error(`Missing scenario fixture: ${fixture}`)
+const screenIndex = Schema.decodeUnknownSync(ScreenIndexSchema)
+const screenText = Schema.decodeUnknownSync(UiMessageTextSchema)
+const displayText = (id: string) => {
+  const en = getDisplayName({ kind: 'item', id, language: 'en' })
+  const ja = getDisplayName({ kind: 'item', id, language: 'ja' })
+  if (Result.isFailure(en) || Result.isFailure(ja)) {
+    throw new Error('Missing item display name')
   }
-  const shell = createInventoryWorkScreen(context.factory, context.host, { screen })
-  const mounted = scenario.mount({ ...context, host: shell.content })
-  const inventory = inventoryViewModel(emptyInventorySnapshot, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
-  shell.renderInventory(inventory, { focused: { kind: 'slot', region: 'hotbar', index: 0 }, status: '' })
-  return {
-    ...mounted,
-    dispose: () => { mounted.dispose(); shell.root.textContent = '' },
-    root: shell.root,
+  return { en: screenText(en.success), ja: screenText(ja.success) }
+}
+const screenInventory = () => inventoryViewModel(emptyInventorySnapshot, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
+const screenMount = (root: ScenarioMount['root'], model: unknown): ScenarioMount => ({ root, setTime: noTime, dispose: () => { root.textContent = '' }, viewModel: () => model })
+
+const mountEnchantingScreen = (context: ScenarioContext): ScenarioMount => {
+  const view = createEnchantingTableScreen(context.factory, context.host, { enchanting: { onActivate: context.emitIntent } })
+  const enchanting = enchantingTableViewModel({ item: { itemId: 'minecraft:diamond_sword', count: 1 }, lapis: { itemId: 'minecraft:lapis_lazuli', count: 12 }, offers: [enchantingOffer('minecraft:sharpness', 3, 12, 1), enchantingOffer('minecraft:unbreaking', 2, 18, 2), enchantingOffer('minecraft:efficiency', 4, 30, 3)] }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
+  const model = {
+    enchanting, inventory: screenInventory(), playerLevel: screenIndex(8), bookshelves: screenIndex(12),
+    offers: [
+      { effect: { en: translateUiMessage('en', 'enchanting.name.sharpness'), ja: translateUiMessage('ja', 'enchanting.name.sharpness') }, requiredLevel: screenIndex(12), levelCost: screenIndex(1), lapisCost: screenIndex(1), reason: 'level' as const },
+      { effect: { en: translateUiMessage('en', 'enchanting.name.unbreaking'), ja: translateUiMessage('ja', 'enchanting.name.unbreaking') }, requiredLevel: screenIndex(18), levelCost: screenIndex(2), lapisCost: screenIndex(2), reason: 'level' as const },
+      { effect: { en: translateUiMessage('en', 'enchanting.name.efficiency'), ja: translateUiMessage('ja', 'enchanting.name.efficiency') }, requiredLevel: screenIndex(30), levelCost: screenIndex(3), lapisCost: screenIndex(3), reason: 'level' as const },
+    ],
   }
-})
+  view.render(model)
+  return screenMount(view.root, model)
+}
+
+const mountAnvilScreen = (context: ScenarioContext): ScenarioMount => {
+  const view = createAnvilScreen(context.factory, context.host)
+  const model = { anvil: anvilViewModel({ ...EMPTY_ANVIL, primaryInput: anvilSlot('minecraft:diamond_sword', 1, 0.5), secondaryInput: anvilSlot('minecraft:diamond', 2), output: anvilSlot('minecraft:diamond_sword', 1, 0.85), levelCost: 7 }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS), inventory: screenInventory(), playerLevel: screenIndex(8), condition: screenIndex(1), invalidCombination: false }
+  view.render(model)
+  return screenMount(view.root, model)
+}
+
+const mountBrewingScreen = (context: ScenarioContext): ScenarioMount => {
+  const view = createBrewingScreen(context.factory, context.host, { brewing: { onIntent: context.emitIntent } })
+  const water = { color: Schema.decodeUnknownSync(BrewingBottleColorSchema)('#3b6fd9'), tooltip: displayText('water_bottle') }
+  const model = { brewing: brewingViewModel(brewingState({ ...BREWING_WITH_BOTTLES, brewProgressSecs: BREWING_TIME_SECS / 2 })), bottleDetails: [water, water, water] as const, inventory: screenInventory(), resultName: displayText('awkward_potion'), resultCount: screenIndex(3) }
+  view.render(model)
+  return screenMount(view.root, model)
+}
+
+const mountTradeScreen = (context: ScenarioContext): ScenarioMount => {
+  const trade = tradeSnapshot('farmer', [tradeOffer('farmer-wheat', true, 'minecraft:wheat', 20, 'minecraft:emerald', 1, 2, 16)], 'Choose a trade')
+  const [offer] = trade.offers
+  if (!offer) {
+    throw new Error('Missing trade fixture')
+  }
+  const view = createTradeScreen(context.factory, context.host, { trade: { onIntent: context.emitIntent }, onSelect: () => undefined, onRequestBulk: () => undefined, onConfirmBulk: () => undefined })
+  const model = { trade, inventory: screenInventory(), profession: { en: translateUiMessage('en', 'trade.profession.farmer'), ja: translateUiMessage('ja', 'trade.profession.farmer') }, level: screenIndex(2), experience: screenIndex(60), experienceMax: screenIndex(100), selected: { id: offer.id, name: displayText('wheat'), give: displayText('wheat'), get: displayText('emerald'), have: screenIndex(34), missing: screenIndex(0), maxTrades: screenIndex(1) } }
+  view.render(model)
+  return screenMount(view.root, model)
+}
 
 const WORK_SCREEN_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   definition('S10', 'default', 'Furnace', 'Furnace', true, (context) => {
@@ -791,10 +834,10 @@ const WORK_SCREEN_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
     view.render(model)
     return { root: view.root, setTime: noTime, dispose: () => { view.root.textContent = '' }, viewModel: () => model }
   }),
-  screenScenario('S21', 'Enchanting table', ENCHANTING_SCENARIOS, 'three-offers'),
-  screenScenario('S22', 'Anvil', ANVIL_SCENARIOS, 'repairable'),
-  screenScenario('S23', 'Brewing stand', BREWING_SCENARIOS, 'in-progress'),
-  screenScenario('S24', 'Trade', TRADE_SCENARIOS, 'available'),
+  definition('S21', 'default', 'Enchanting table', 'Enchanting table', true, mountEnchantingScreen),
+  definition('S22', 'default', 'Anvil', 'Anvil', true, mountAnvilScreen),
+  definition('S23', 'default', 'Brewing stand', 'Brewing stand', true, mountBrewingScreen),
+  definition('S24', 'default', 'Trade', 'Trade', true, mountTradeScreen),
 ]
 
 export const STATION_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [

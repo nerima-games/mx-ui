@@ -10,6 +10,46 @@ for (const [screen, scenario] of [['S10', 'default'], ['S17', 'chest'], ['S31', 
   })
 }
 
+for (const [screen, title, close] of [
+  ['S21', 'Enchanting Table', 'Close Esc'], ['S22', 'Anvil', 'Close Esc'],
+  ['S23', 'Brewing Stand', 'Close Esc'], ['S24', 'Farmer (Apprentice · 2 / 5)', 'Close Esc'],
+] as const) {
+  test(`${screen} names its dialog and has one close control`, async ({ page }) => {
+    await openHarness(page, { screen, scenario: 'default' })
+    const root = page.locator(`[data-harness-host="${screen}"] [data-screen="${screen}"]`)
+    await expect(root).toHaveAccessibleName(title)
+    await expect(root.locator('[data-mx-ui="work-close"], [data-mx-ui="enchanting-close"], [data-mx-ui="anvil-close"], [data-brewing-operation="close"], [data-mx-ui="trade-close"]')).toHaveCount(1)
+    await expect(root.getByRole('button', { name: close, exact: true })).toHaveCount(1)
+  })
+}
+
+for (const [screen, selector, size] of [
+  ['S21', '[data-enchanting-slot="item"]', 64], ['S22', '[data-anvil-slot="primary-input"]', 64],
+  ['S23', '[data-mx-ui="brewing-screen-slot"]', 56], ['S24', '[data-mx-ui="trade-screen-input"]', 64],
+  ['S24', '[data-mx-ui="trade-screen-output"]', 76], ['S22', '[data-anvil-slot="output"]', 76],
+] as const) {
+  test(`${screen} renders the specified ${String(size)}px slot`, async ({ page }) => {
+    await openHarness(page, { screen, scenario: 'default' })
+    const box = await page.locator(`[data-harness-host="${screen}"] ${selector}`).first().boundingBox()
+    expect(box?.width).toBe(size)
+    expect(box?.height).toBe(size)
+  })
+}
+
+test('S24 places a 400px offer list to the left of the selected trade', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await openHarness(page, { screen: 'S24', scenario: 'default' })
+  const root = page.locator('[data-harness-host="S24"] [data-screen="S24"]')
+  const list = await root.locator('[data-mx-ui="trade-screen-offers"]').boundingBox()
+  const detail = await root.locator('[data-mx-ui="trade-screen-detail"]').boundingBox()
+  expect(list?.width).toBe(400)
+  expect(list).not.toBeNull()
+  expect(detail).not.toBeNull()
+  if (list && detail) {
+    expect(list.x + list.width).toBeLessThanOrEqual(detail.x)
+  }
+})
+
 
 
 for (const [screenId, surface] of [
@@ -224,6 +264,7 @@ for (const [state, count] of [
 for (const width of [320, 390, 500, 640, 641]) {
   const states = [
     ['S08', 'default'], ['S09', 'default'], ['S10', 'default'], ['S17', 'chest'], ['S17', 'ender'],
+    ['S21', 'default'], ['S22', 'default'], ['S23', 'default'], ['S24', 'default'],
     ['S17', 'shulker'], ['S27', 'default'], ['S31', 'hopper'], ['S31', 'hopperPowered'],
     ['S31', 'dispenser'], ['S31', 'dispenserPowered'],
   ] as const

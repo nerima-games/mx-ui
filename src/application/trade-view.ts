@@ -171,14 +171,15 @@ const renderTradeModel = (context: TradeRenderContext, model: TradeViewModel): v
 export const createTradeView = (
   factory: DomElementFactory,
   parent: DomElement,
-  actions: TradeViewActions,
+  actions: TradeViewActions & Readonly<{ close?: boolean }>,
 ): TradeView => {
   const root = createTradeRoot(factory, parent)
   const profession = createProfessionHeading(factory, root)
   const offerList = createOfferList(factory, root)
   const status = createTradeStatus(factory, root)
-  const close = createCloseButton(factory, actions)
-  root.appendChild(close)
+  if (actions.close !== false) {
+    root.appendChild(createCloseButton(factory, actions))
+  }
 
   const offers: Array<TradeOfferElement> = []
 
