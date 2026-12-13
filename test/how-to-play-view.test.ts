@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { messageText as text, quantity as count } from '../src/application/screen-text'
 import { describe, expect, it, vi } from 'vitest'
+import { PALETTE_VAR } from '../src/application/palette-css'
+import { quantity as exportedQuantity } from '../src/index'
+import { SCREEN_STRINGS, type ScreenStringKey } from '../src/screens/strings'
 import { applyUiLanguage } from '../src/application/ui-localization'
-import { createHowToPlayView, HOW_TO_PLAY_TABS, type HowToPlayModel } from '../src/application/how-to-play-view'
+import { createHowToPlayView, HELP_KEY_ACTIONS, HOW_TO_PLAY_TABS, type HowToPlayModel } from '../src/application/how-to-play-view'
 
 const model: HowToPlayModel = {
   keys: { chat: text('T'), drop: text('Q'), hotbar: text('1–9'), hud: text('F1'), inventory: text('E'), jump: text('Space'), mine: text('LMB'), move: text('WASD'), pick: text('MMB'), sneak: text('Shift'), sprint: text('Ctrl'), use: text('RMB'), view: text('F5') },
@@ -69,5 +72,68 @@ describe('how to play view', () => {
     view.render(undefined)
     expect(screenRoot(document)?.hidden).toBe(true)
     view.destroy()
+  })
+
+  const EXPECTED_PAGES: Readonly<Record<HowToPlayModel['tab'], ReadonlyArray<ScreenStringKey>>> = {
+    animals: ['help.animals'],
+    basics: [],
+    craft: ['help.firstNight.2', 'help.firstNight.4', 'help.firstNight.5'],
+    fight: ['help.iframes', 'help.sprintRule'],
+    survive: ['help.firstNight.1', 'help.firstNight.2', 'help.firstNight.3', 'help.firstNight.4', 'help.firstNight.5', 'help.firstNight.6', 'help.sleepRule'],
+    travel: ['help.netherEnd'],
+  }
+  const fill = (template: string): string => Object.entries(model.rules).reduce((current, [name, value]) => current.replaceAll(`{${name}}`, String(value)), template)
+
+  it('writes the body of every tab in order, in both languages', () => {
+    const { document, view } = setup()
+    for (const language of ['en', 'ja'] as const) {
+      applyUiLanguage(document.body, language)
+      for (const { tab: name } of HOW_TO_PLAY_TABS) {
+        view.render({ ...model, tab: name })
+        const lines = [...document.querySelectorAll<HTMLElement>('li')].filter((item) => !item.hidden).map((item) => item.textContent)
+        expect(lines, `${name} ${language}`).toEqual(EXPECTED_PAGES[name].map((key) => fill(SCREEN_STRINGS[key][language])))
+      }
+    }
+  })
+
+  it('labels each key card with its own action name, in order', () => {
+    const { document, view } = setup()
+    view.render(model)
+    const labels = [...document.querySelectorAll('kbd')].map((element) => element.previousElementSibling?.textContent)
+    expect(labels).toEqual(HELP_KEY_ACTIONS.map((action) => SCREEN_STRINGS[`help.key.${action}`].en))
+    expect(labels.every((label) => typeof label === 'string' && label !== '')).toBe(true)
+  })
+
+  it('moves focus with each arrow press so repeated presses keep advancing', () => {
+    const { callbacks, document, view } = setup()
+    callbacks.selectTab.mockImplementation((next: HowToPlayModel['tab']) => view.render({ ...model, tab: next }))
+    view.render(model)
+    tab(document, 'basics')?.focus()
+    for (const expected of ['survive', 'craft', 'animals'] as const) {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }))
+      expect(document.activeElement).toBe(tab(document, expected))
+      expect(tab(document, expected)?.getAttribute('aria-selected')).toBe('true')
+    }
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowLeft' }))
+    expect(document.activeElement).toBe(tab(document, 'craft'))
+  })
+
+  it('shows which tab is selected, and gives the page a solid ground and a real title', () => {
+    const { document, view } = setup()
+    view.render({ ...model, tab: 'fight' })
+    expect(tab(document, 'fight')?.style.fontWeight).toBe('700')
+    expect(tab(document, 'basics')?.style.fontWeight).toBe('400')
+    expect(tab(document, 'fight')?.style.getPropertyValue('border-bottom')).toContain(PALETTE_VAR.statusWarn)
+    expect(tab(document, 'basics')?.style.getPropertyValue('border-bottom')).toContain('transparent')
+    expect(screenRoot(document)?.style.getPropertyValue('background-color')).toBe(PALETTE_VAR.surface)
+    expect(screenRoot(document)?.style.fontFamily).toContain('Noto Sans JP')
+    const title = document.getElementById(screenRoot(document)?.getAttribute('aria-labelledby') ?? 'missing')
+    expect(title?.textContent).toBe(SCREEN_STRINGS['help.title'].en)
+    expect(title?.style.fontFamily).toContain('DotGothic16')
+    expect(document.querySelector<HTMLElement>('[data-testid="btn-S16-back"]')?.style.getPropertyValue('background-color')).toBe(PALETTE_VAR.surfaceRaised)
+  })
+
+  it('lets a host build the quantities the view needs from the public entry', () => {
+    expect(exportedQuantity(45)).toBe(45)
   })
 })

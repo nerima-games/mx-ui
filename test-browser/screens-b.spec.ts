@@ -58,3 +58,81 @@ test('the ending does not close on Escape and offers both exits', async ({ page 
   await expect(screen.getByTestId('btn-S26-return')).toBeFocused()
   await expect(screen.getByTestId('btn-S26-credits')).toBeVisible()
 })
+
+const SAFE_INSET = 44
+const VIEWPORTS = [{ height: 568, width: 320 }, { height: 844, width: 390 }] as const
+
+for (const viewport of VIEWPORTS) {
+  for (const scenario of LANE_B_SCENARIOS) {
+    test(`${scenario.screen}/${scenario.id} fits the safe rect and paints a solid ground at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto(`/?screen=${scenario.screen}&scenario=${scenario.id}&panel=0&w=${viewport.width}&h=${viewport.height}&safe=${SAFE_INSET}`)
+      const root = page.locator(host(scenario.screen)).locator(`[data-screen="${scenario.screen}"]`)
+      await expect(root).toBeVisible()
+      const measured = await root.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return { alpha: getComputedStyle(element).backgroundColor, bottom: box.bottom, left: box.left, right: box.right, top: box.top }
+      })
+      expect(measured.left).toBeGreaterThanOrEqual(SAFE_INSET)
+      expect(measured.top).toBeGreaterThanOrEqual(SAFE_INSET)
+      expect(measured.right).toBeLessThanOrEqual(viewport.width - SAFE_INSET)
+      expect(measured.bottom).toBeLessThanOrEqual(viewport.height - SAFE_INSET)
+      expect(measured.alpha).not.toBe('rgba(0, 0, 0, 0)')
+      expect(measured.alpha).not.toBe('transparent')
+    })
+  }
+}
+
+test('the first-controls checklist keeps its rows 56px tall with a 24px box and the key at the right edge', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/S05/default?lang=en')
+  const geometry = await page.locator(host('S05')).locator('[data-screen="S05"]').evaluate((root) => {
+    const panel = root.getBoundingClientRect()
+    return [...root.querySelectorAll<HTMLElement>('[role="checkbox"]')].map((row) => {
+      const box = row.getBoundingClientRect()
+      const mark = row.children[0]?.getBoundingClientRect()
+      const keys = row.querySelector('kbd')?.getBoundingClientRect()
+      const name = row.querySelector('strong')
+      return { height: box.height, keysRight: keys?.right ?? 0, markWidth: mark?.width ?? 0, nameSize: getComputedStyle(name ?? row).fontSize, panelRight: panel.right }
+    })
+  })
+  expect(geometry).toHaveLength(5)
+  for (const row of geometry) {
+    expect(row.height).toBeGreaterThanOrEqual(56)
+    expect(row.markWidth).toBe(24)
+    expect(row.nameSize).toBe('16px')
+    expect(row.panelRight - row.keysRight).toBeLessThanOrEqual(24)
+  }
+})
+
+test('how to play marks the selected tab and separates each key card label from its key', async ({ page }) => {
+  await page.goto('/S16/default?lang=en')
+  const screen = page.locator(host('S16'))
+  const weights = await screen.locator('[role="tab"]').evaluateAll((tabs) => tabs.map((tab) => getComputedStyle(tab).fontWeight))
+  expect(weights[0]).toBe('700')
+  expect(new Set(weights.slice(1))).toEqual(new Set(['400']))
+  const gaps = await screen.locator('kbd').evaluateAll((keys) => keys.map((key) => key.getBoundingClientRect().left - (key.previousElementSibling?.getBoundingClientRect().right ?? 0)))
+  expect(gaps).toHaveLength(13)
+  for (const gap of gaps) { expect(gap).toBeGreaterThanOrEqual(8) }
+})
+
+test('how to play keeps advancing through the tabs on repeated ArrowRight', async ({ page }) => {
+  await page.goto('/S16/default?lang=en')
+  const screen = page.locator(host('S16'))
+  await screen.getByTestId('tab-S16-basics').focus()
+  for (const expected of ['survive', 'craft', 'animals']) {
+    await page.keyboard.press('ArrowRight')
+    await expect(screen.getByTestId(`tab-S16-${expected}`)).toBeFocused()
+    await expect(screen.getByTestId(`tab-S16-${expected}`)).toHaveAttribute('aria-selected', 'true')
+  }
+})
+
+for (const lang of ['en', 'ja']) {
+  test(`the ending opens at the top without scrolling at 320x568 in ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ height: 568, width: 320 })
+    await page.goto(`/?screen=S26&scenario=default&panel=0&w=320&h=568&safe=0&lang=${lang}`)
+    const root = page.locator(host('S26')).locator('[data-screen="S26"]')
+    await expect(page.locator(host('S26')).getByTestId('btn-S26-return')).toBeFocused()
+    expect(await root.evaluate((element) => element.scrollTop)).toBe(0)
+  })
+}

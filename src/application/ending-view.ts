@@ -67,13 +67,15 @@ const createText = (factory: DomElementFactory, root: DomElement, options: TextO
   return element
 }
 
+const BUTTON_STYLES = { 'background-color': PALETTE_VAR.surfaceRaised, border: `2px solid ${PALETTE_VAR.slotBorder}`, color: PALETTE_VAR.screenText, 'font-family': 'inherit', 'font-size': '16px', 'min-height': '56px', 'min-width': '48px', padding: '0 24px' } as const
+
 type ButtonOptions = { readonly name: string; readonly key: ScreenStringKey; readonly action: () => void; readonly parent: DomElement }
 const createButton = (factory: DomElementFactory, root: DomElement, options: ButtonOptions): DomInteractiveElement => {
   const button = factory.createElement('button')
   inheritUiLanguage(root, button)
   button.setAttribute('type', 'button')
   button.setAttribute('data-testid', `btn-S26-${options.name}`)
-  setStyles(button, { 'min-height': '56px', padding: '0 24px' })
+  setStyles(button, BUTTON_STYLES)
   writeLocalizedTextUsing(textCell(button), (language) => screenText(options.key, language))
   button.addEventListener('click', options.action)
   options.parent.appendChild(button)
@@ -83,6 +85,7 @@ const createButton = (factory: DomElementFactory, root: DomElement, options: But
 const createBody = (factory: DomElementFactory, root: DomElement, content: DomElement) => {
   const heading = createText(factory, root, { parent: content, tag: 'h1' })
   heading.setAttribute('id', 'S26-heading')
+  setStyles(heading, { 'font-family': 'DotGothic16, monospace', 'font-size': '40px', 'font-weight': '400', 'text-align': 'center' })
   const paragraphs = PARAGRAPHS.map((key) => ({ cell: textCell(createText(factory, root, { parent: content, tag: 'p' })), key }))
   const stats = createText(factory, root, { parent: content, tag: 'p' })
   stats.setAttribute('data-testid', 'stats-S26')
@@ -95,6 +98,7 @@ const createEndingParts = (factory: DomElementFactory, parent: DomElement, callb
   setStyles(content, { margin: '0 auto', 'max-width': '640px' })
   const body = createBody(factory, root, content)
   const actions = createText(factory, root, { parent: content, tag: 'div' })
+  setStyles(actions, { display: 'flex', 'flex-wrap': 'wrap', gap: '12px', 'margin-top': '24px' })
   const back = createButton(factory, root, { action: callbacks.returnToOverworld, key: 'ending.return', name: 'return', parent: actions })
   const credits = createButton(factory, root, { action: callbacks.openCredits, key: 'ending.credits', name: 'credits', parent: actions })
   return { ...body, back, credits, root }
@@ -112,12 +116,12 @@ const renderEnding = (parts: EndingParts, model: EndingViewModel): void => {
   }
   writeLocalizedTextUsing(parts.stats, (language) => screenText('ending.stats', language, { days: model.days, deaths: model.deaths, mined: model.blocksMined, time: model.playTime }))
   parts.root.removeAttribute('hidden')
-  parts.back.focus()
 }
 
 /** The first-clear ending. It never closes on Escape and never scrolls by itself. */
 export const createEndingView = (factory: DomElementFactory, parent: DomElement, callbacks: EndingViewCallbacks): EndingView => {
   const parts = createEndingParts(factory, parent, callbacks)
+  let shown = false
   return {
     destroy: () => {
       parts.back.removeEventListener?.('click', callbacks.returnToOverworld)
@@ -125,8 +129,10 @@ export const createEndingView = (factory: DomElementFactory, parent: DomElement,
       parts.root.setAttribute('hidden', '')
     },
     render: (model) => {
-      if (typeof model === 'undefined') { parts.root.setAttribute('hidden', ''); return }
+      if (typeof model === 'undefined') { parts.root.setAttribute('hidden', ''); shown = false; return }
       renderEnding(parts, model)
+      if (!shown) { parts.back.focus({ preventScroll: true }) }
+      shown = true
     },
     root: parts.root,
   }

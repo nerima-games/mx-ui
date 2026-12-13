@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { messageText as text } from '../src/application/screen-text'
 import { describe, expect, it } from 'vitest'
+import { PALETTE_VAR } from '../src/application/palette-css'
 import { applyUiLanguage } from '../src/application/ui-localization'
 import { createOnboardingGuideView, type OnboardingGuideModel } from '../src/application/onboarding-guide-view'
 import { SCREEN_STRINGS } from '../src/screens/strings'
@@ -61,5 +62,47 @@ describe('onboarding guide view', () => {
     expect(view.observation().look).toBe(false)
     view.destroy()
     expect(screenRoot(document)?.hidden).toBe(true)
+  })
+
+  it('writes every row name and how-to line for keyboard and touch input', () => {
+    document.body.replaceChildren()
+    const view = createOnboardingGuideView(document, document.body)
+    const names = {
+      keyboard: { inventory: 'onboarding.inventory', look: 'onboarding.look', mine: 'onboarding.mine', move: 'onboarding.move', pause: 'onboarding.pause' },
+      touch: { inventory: 'onboarding.inventory', look: 'onboarding.touch.look', mine: 'onboarding.touch.mine', move: 'onboarding.touch.move', pause: 'onboarding.pause' },
+    } as const
+    const hows = {
+      keyboard: { inventory: 'onboarding.inventoryHow', look: 'onboarding.lookHow', mine: 'onboarding.mineHow', move: 'onboarding.moveHow', pause: 'onboarding.pauseHow' },
+      touch: { inventory: 'onboarding.inventoryHow', look: 'onboarding.touch.lookHow', mine: 'onboarding.touch.mineHow', move: 'onboarding.touch.moveHow', pause: 'onboarding.pauseHow' },
+    } as const
+    for (const input of ['keyboard', 'touch'] as const) {
+      view.render({ ...base, input })
+      for (const action of ['look', 'move', 'mine', 'inventory', 'pause'] as const) {
+        const parts = row(document, action)?.querySelectorAll('strong, span')
+        const fill = (template: string): string => template.replaceAll('{keys}', base.keys[action]).replaceAll('{jump}', base.jumpKey)
+        expect(parts?.[1]?.textContent, `${input} ${action} name`).toBe(SCREEN_STRINGS[names[input][action]].en)
+        expect(parts?.[2]?.textContent, `${input} ${action} how`).toBe(fill(SCREEN_STRINGS[hows[input][action]].en))
+      }
+    }
+  })
+
+  it('lays rows out as specified: 56px rows, a 24px box, 16px bold name over 13px how, a warn outline when overdue', () => {
+    document.body.replaceChildren()
+    const view = createOnboardingGuideView(document, document.body)
+    view.render({ ...base, overdue: true })
+    const root = screenRoot(document)
+    expect(root?.style.getPropertyValue('background-color')).toBe(PALETTE_VAR.onboardingPanel)
+    expect(root?.style.maxHeight).toContain('--mx-ui-safe-area-top')
+    expect(root?.style.maxHeight).toContain('--mx-ui-safe-area-bottom')
+    for (const action of ['look', 'move', 'mine', 'inventory', 'pause']) {
+      const line = row(document, action)
+      expect(line?.style.minHeight, action).toBe('56px')
+      expect(line?.getAttribute('aria-readonly'), action).toBe('true')
+      expect(line?.querySelector<HTMLElement>('span')?.style.width, action).toBe('24px')
+      expect(line?.querySelector<HTMLElement>('strong')?.style.fontSize, action).toBe('16px')
+      expect(line?.querySelector<HTMLElement>('strong')?.style.fontWeight, action).toBe('700')
+    }
+    expect(row(document, 'mine')?.querySelectorAll<HTMLElement>('span')[1]?.style.fontSize).toBe('13px')
+    expect(row(document, 'mine')?.style.outline).toContain(PALETTE_VAR.statusWarn)
   })
 })

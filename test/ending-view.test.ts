@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { messageText as text, quantity as count } from '../src/application/screen-text'
 import { describe, expect, it, vi } from 'vitest'
+import { PALETTE_VAR } from '../src/application/palette-css'
 import { applyUiLanguage } from '../src/application/ui-localization'
 import { createEndingView } from '../src/application/ending-view'
 import { SCREEN_STRINGS } from '../src/screens/strings'
@@ -44,5 +45,50 @@ describe('ending view', () => {
     view.render(model)
     view.destroy()
     expect(screenRoot(document)?.hidden).toBe(true)
+  })
+
+  it('writes the eight paragraphs in order and links the dialog to its heading', () => {
+    document.body.replaceChildren()
+    const view = createEndingView(document, document.body, { openCredits: vi.fn(), returnToOverworld: vi.fn() })
+    view.render(model)
+    const paragraphs = [...document.querySelectorAll('p')].slice(0, 8).map((element) => element.textContent)
+    const keys = ['ending.p1', 'ending.p2', 'ending.p3', 'ending.p4', 'ending.p5', 'ending.p6', 'ending.p7', 'ending.p8'] as const
+    const expected = keys.map((key) => SCREEN_STRINGS[key].en.replaceAll('{days}', '12'))
+    expect(paragraphs).toEqual(expected)
+    const heading = document.getElementById(screenRoot(document)?.getAttribute('aria-labelledby') ?? 'missing')
+    expect(heading?.textContent).toBe(SCREEN_STRINGS['ending.heading'].en)
+    expect(heading?.style.fontFamily).toContain('DotGothic16')
+  })
+
+  it('has a solid ground, bounded by the safe area, with styled exits', () => {
+    document.body.replaceChildren()
+    const view = createEndingView(document, document.body, { openCredits: vi.fn(), returnToOverworld: vi.fn() })
+    view.render(model)
+    const root = screenRoot(document)
+    expect(root?.style.getPropertyValue('background-color')).toBe(PALETTE_VAR.loadingBackground)
+    expect(root?.style.height).toContain('--mx-ui-safe-area-top')
+    expect(root?.style.height).toContain('--mx-ui-safe-area-bottom')
+    for (const name of ['return', 'credits']) {
+      const button = document.querySelector<HTMLElement>(`[data-testid="btn-S26-${name}"]`)
+      expect(button?.style.getPropertyValue('background-color')).toBe(PALETTE_VAR.surfaceRaised)
+      expect(button?.style.minHeight).toBe('56px')
+    }
+  })
+
+  it('moves focus once without scrolling, and keeps it where the player put it on re-render', () => {
+    document.body.replaceChildren()
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus')
+    const view = createEndingView(document, document.body, { openCredits: vi.fn(), returnToOverworld: vi.fn() })
+    view.render(model)
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy).toHaveBeenLastCalledWith({ preventScroll: true })
+    const credits = document.querySelector<HTMLButtonElement>('[data-testid="btn-S26-credits"]')
+    credits?.focus()
+    view.render({ ...model, deaths: count(4) })
+    expect(document.activeElement).toBe(credits)
+    view.render(undefined)
+    view.render(model)
+    expect(document.activeElement).toBe(document.querySelector('[data-testid="btn-S26-return"]'))
+    spy.mockRestore()
   })
 })

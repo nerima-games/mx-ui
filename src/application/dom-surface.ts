@@ -158,7 +158,7 @@ export type DomHoverElement = DomElement & {
 export type DomInteractiveElement = DomElement & {
   addEventListener(type: string, callback: EventListenerOrEventListenerObject | null): void
   removeEventListener?(type: string, callback: EventListenerOrEventListenerObject | null): void
-  focus(): void
+  focus(options?: { readonly preventScroll?: boolean }): void
 }
 
 /** The extra writable state exposed by a native text input. */

@@ -81,68 +81,104 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
   root.setAttribute('aria-labelledby', 'S16-title')
   root.setAttribute('hidden', '')
   declarePalette(root)
-  setStyles(root, { 'background-color': PALETTE_VAR.surface, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'max-height': '100%', 'overflow-y': 'auto', padding: '16px' })
+  setStyles(root, { 'background-color': PALETTE_VAR.surface, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', 'max-height': '100%', 'overflow-y': 'auto', padding: '16px' })
   parent.appendChild(root)
   return root
 }
 
-const createButton = (factory: DomElementFactory, root: DomElement, parent: DomElement): DomInteractiveElement => {
+const BUTTON_STYLES = { 'background-color': PALETTE_VAR.surfaceRaised, border: `2px solid ${PALETTE_VAR.slotBorder}`, color: PALETTE_VAR.screenText, 'font-family': 'inherit', 'font-size': '16px', 'min-height': '48px', 'min-width': '48px', padding: '0 16px' } as const
+
+const createButton = (factory: DomElementFactory, root: DomElement): DomInteractiveElement => {
   const button = factory.createElement('button')
   inheritUiLanguage(root, button)
   button.setAttribute('type', 'button')
-  setStyles(button, { 'min-height': '48px', 'min-width': '48px' })
-  parent.appendChild(button)
+  setStyles(button, BUTTON_STYLES)
   return button
 }
 
+const tabRecord = <Value>(make: (tab: HelpTab) => Value): Readonly<Record<HelpTab, Value>> => ({
+  animals: make('animals'), basics: make('basics'), craft: make('craft'), fight: make('fight'), survive: make('survive'), travel: make('travel'),
+})
+
+type TabButtons = Readonly<Record<HelpTab, DomInteractiveElement>>
 type TabOptions = { readonly callbacks: HowToPlayCallbacks; readonly list: DomElement }
 const arrowTargets = (event: Event): Readonly<Record<HelpTab, HelpTab>> | null => {
   if (!(event instanceof KeyboardEvent)) { return null }
   return ARROW_TARGETS.get(event.key) ?? null
 }
-const bindTab = (button: DomInteractiveElement, tab: HelpTab, callbacks: HowToPlayCallbacks): void => {
-  button.addEventListener('click', () => callbacks.selectTab(tab))
-  button.addEventListener('keydown', (event) => {
+const bindTab = (buttons: TabButtons, tab: HelpTab, callbacks: HowToPlayCallbacks): void => {
+  buttons[tab].addEventListener('click', () => callbacks.selectTab(tab))
+  buttons[tab].addEventListener('keydown', (event) => {
     const targets = arrowTargets(event)
     if (targets === null) { return }
     event.preventDefault()
     callbacks.selectTab(targets[tab])
+    buttons[targets[tab]].focus()
   })
 }
 
-const createTabs = (factory: DomElementFactory, root: DomElement, options: TabOptions) => HOW_TO_PLAY_TABS.map(({ label, tab }) => {
-  const button = createButton(factory, root, options.list)
-  button.setAttribute('role', 'tab')
-  button.setAttribute('data-testid', `tab-S16-${tab}`)
-  bindTab(button, tab, options.callbacks)
-  return { aria: attributeCell(button, 'aria-selected'), label: textCell(button), name: label, tab, tabIndex: attributeCell(button, 'tabindex') }
-})
+const createTabs = (factory: DomElementFactory, root: DomElement, options: TabOptions) => {
+  const buttons: TabButtons = tabRecord(() => createButton(factory, root))
+  return HOW_TO_PLAY_TABS.map(({ label, tab }) => {
+    const button = buttons[tab]
+    options.list.appendChild(button)
+    button.setAttribute('role', 'tab')
+    button.setAttribute('data-testid', `tab-S16-${tab}`)
+    bindTab(buttons, tab, options.callbacks)
+    return { aria: attributeCell(button, 'aria-selected'), button, label: textCell(button), name: label, tab, tabIndex: attributeCell(button, 'tabindex') }
+  })
+}
 
-const createCards = (factory: DomElementFactory, root: DomElement, grid: DomElement) => HELP_KEY_ACTIONS.map((action) => {
+const CARD_STYLES = { 'align-items': 'center', 'background-color': PALETTE_VAR.surfaceRaised, border: `2px solid ${PALETTE_VAR.slotBorder}`, 'box-sizing': 'border-box', display: 'flex', gap: '12px', 'justify-content': 'space-between', 'min-height': '48px', padding: '8px 12px' } as const
+const DECK_STYLES = { display: 'grid', gap: '8px', 'grid-template-columns': 'repeat(auto-fill, minmax(140px, 1fr))' } as const
+
+type CardParts = { readonly card: DomElement; readonly keys: DomElement; readonly label: DomElement }
+const styleCard = (parts: CardParts): void => {
+  setStyles(parts.card, CARD_STYLES)
+  setStyles(parts.label, { 'font-size': '13px' })
+  setStyles(parts.keys, { 'font-family': 'DotGothic16, monospace', 'font-size': '18px', 'font-weight': '700' })
+}
+
+const createCards = (factory: DomElementFactory, root: DomElement, deck: DomElement) => HELP_KEY_ACTIONS.map((action) => {
   const card = factory.createElement('div')
   const label = factory.createElement('span')
   const keys = factory.createElement('kbd')
   for (const element of [label, keys]) { inheritUiLanguage(root, element); card.appendChild(element) }
-  grid.appendChild(card)
+  styleCard({ card, keys, label })
+  deck.appendChild(card)
   return { action, keys: textCell(keys), label: textCell(label) }
 })
 
 const createLines = (factory: DomElementFactory, root: DomElement, list: DomElement) => Array.from({ length: LINE_COUNT }, () => {
   const item = factory.createElement('li')
   inheritUiLanguage(root, item)
+  setStyles(item, { margin: '8px 0' })
   list.appendChild(item)
   return { hidden: attributeCell(item, 'hidden'), text: textCell(item) }
 })
 
+const stylePanel = (deck: DomElement, list: DomElement): void => {
+  setStyles(deck, DECK_STYLES)
+  setStyles(list, { margin: '12px 0', 'padding-left': '20px' })
+}
+
+type PanelElements = { readonly deck: DomElement; readonly grid: DomElement; readonly list: DomElement; readonly panel: DomElement }
+const assemblePanel = (elements: PanelElements): void => {
+  stylePanel(elements.deck, elements.list)
+  elements.grid.appendChild(elements.deck)
+  elements.panel.appendChild(elements.grid)
+  elements.panel.appendChild(elements.list)
+}
+
 const createPanel = (factory: DomElementFactory, root: DomElement) => {
   const panel = factory.createElement('div')
   const grid = factory.createElement('div')
+  const deck = factory.createElement('div')
   const list = factory.createElement('ul')
   panel.setAttribute('role', 'tabpanel')
-  for (const element of [panel, grid, list]) { inheritUiLanguage(root, element) }
-  panel.appendChild(grid)
-  panel.appendChild(list)
-  return { cards: createCards(factory, root, grid), grid, lines: createLines(factory, root, list), panel }
+  for (const element of [panel, grid, deck, list]) { inheritUiLanguage(root, element) }
+  assemblePanel({ deck, grid, list, panel })
+  return { cards: createCards(factory, root, deck), grid, lines: createLines(factory, root, list), panel }
 }
 
 const createHeader = (factory: DomElementFactory, root: DomElement) => {
@@ -150,12 +186,15 @@ const createHeader = (factory: DomElementFactory, root: DomElement) => {
   const list = factory.createElement('div')
   title.setAttribute('id', 'S16-title')
   list.setAttribute('role', 'tablist')
+  setStyles(title, { 'font-family': 'DotGothic16, monospace', 'font-size': '32px', 'font-weight': '400', margin: '0 0 12px' })
+  setStyles(list, { display: 'flex', 'flex-wrap': 'wrap', gap: '4px' })
   for (const element of [title, list]) { inheritUiLanguage(root, element); root.appendChild(element) }
   return { list, title }
 }
 
 const createBack = (factory: DomElementFactory, root: DomElement, callbacks: HowToPlayCallbacks): DomInteractiveElement => {
-  const back = createButton(factory, root, root)
+  const back = createButton(factory, root)
+  root.appendChild(back)
   back.setAttribute('data-testid', 'btn-S16-back')
   back.addEventListener('click', callbacks.back)
   return back
@@ -174,9 +213,14 @@ const createHelpParts = (factory: DomElementFactory, parent: DomElement, callbac
 }
 type HelpParts = ReturnType<typeof createHelpParts>
 
+const TAB_WEIGHTS = { false: '400', true: '700' } as const
+const TAB_UNDERLINES = { false: '4px solid transparent', true: `4px solid ${PALETTE_VAR.statusWarn}` } as const
+const TAB_GROUNDS = { false: PALETTE_VAR.surface, true: PALETTE_VAR.surfaceRaised } as const
+
 const renderTabs = (parts: HelpParts, model: HowToPlayModel): void => {
   for (const entry of parts.tabs) {
     const selected = entry.tab === model.tab
+    setStyles(entry.button, { 'background-color': TAB_GROUNDS[`${selected}`], 'border-bottom': TAB_UNDERLINES[`${selected}`], 'font-weight': TAB_WEIGHTS[`${selected}`] })
     writeLocalizedTextUsing(entry.label, (language) => screenText(entry.name, language))
     writeAttribute(entry.aria, String(selected))
     writeAttribute(entry.tabIndex, TAB_INDEX[`${selected}`])
