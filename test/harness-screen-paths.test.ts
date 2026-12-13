@@ -6,7 +6,7 @@ describe('screen paths', () => {
   it.each([
     ['/S01/default', 'main-menu', 'default'],
     ['/S07/default', 'pause', 'paused'],
-    ['/S08/default', 'inventory', 'default'],
+    ['/S08/default', 'S08', 'default'],
   ])('resolves %s to the same state as its query form', (path, screen, scenario) => {
     const pathState = parseHarnessUrl('?lang=ja', SCENARIO_REGISTRY, path)
     const queryState = parseHarnessUrl(`?screen=${screen}&scenario=${scenario}&lang=ja`, SCENARIO_REGISTRY)

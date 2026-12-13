@@ -1,6 +1,9 @@
 import { Result } from 'effect'
 import { itemStack as makeItemStack, type ItemStack } from '@nerima-games/mc-sim'
 import { createInventoryView, type InventoryInteractionView } from '../../../src/application/inventory-view'
+import { createCraftingTableView } from '../../../src/application/crafting-table-view'
+import { createInventoryScreen } from '../../../src/application/inventory-screen-view'
+import { createUi1CraftableInventory, createUi1RecipeBookModel } from '../ui1-item-surface-fixture'
 import {
   emptyInventorySnapshot,
   inventoryViewModel,
@@ -90,6 +93,30 @@ const scenario = (
 })
 
 export const INVENTORY_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  {
+    screen: 'S08', id: 'default', title: 'Inventory', surface: 'Inventory', isDefault: true,
+    mount: (context) => {
+      const snapshot = knownRegionsSnapshot()
+      const view = createInventoryScreen(context.factory, context.host, { recipes: { onPlaceRecipe: context.emitIntent } })
+      const model = { inventory: inventoryViewModel(snapshot, HARNESS_ITEM_DISPLAY_NAME_OPTIONS), recipes: createUi1RecipeBookModel(undefined, snapshot.inventory) }
+      view.render(model, withInteraction('Choose a recipe'))
+      return { root: view.root, setTime: noTime, dispose: noTime, viewModel: () => model }
+    },
+  },
+  {
+    screen: 'S09', id: 'default', title: 'Crafting table', surface: 'Crafting table', isDefault: true,
+    mount: (context) => {
+      const view = createCraftingTableView(context.factory, context.host, { recipes: { onPlaceRecipe: context.emitIntent } })
+      const snapshot: InventorySnapshot = {
+        ...emptyInventorySnapshot,
+        inventory: createUi1CraftableInventory(),
+        crafting: { gridWidth: 3, grid: Array.from({ length: 9 }, () => undefined), result: { _tag: 'NoMatch' } },
+      }
+      const model = { inventory: inventoryViewModel(snapshot, HARNESS_ITEM_DISPLAY_NAME_OPTIONS), recipes: createUi1RecipeBookModel(undefined, snapshot.inventory) }
+      view.render(model, withInteraction('Choose a recipe'))
+      return { root: view.root, setTime: noTime, dispose: noTime, viewModel: () => model }
+    },
+  },
   scenario('regions-known', 'All five regions populated', (context) =>
     mountInventory(context, knownRegionsSnapshot()),
   ),

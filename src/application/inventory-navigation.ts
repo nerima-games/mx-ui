@@ -14,6 +14,7 @@ const FIRST_INDEX = 0
 const MINIMUM_COLUMNS = 1
 const FOCUS_STEP_BACKWARD = -1
 const FOCUS_STEP_FORWARD = 1
+const CENTER_DIVISOR = 2
 
 const navigableRegions = (model: InventoryViewModel): ReadonlyArray<NavigableRegion> =>
   model.regions.filter(
@@ -299,11 +300,72 @@ const focusCandidates = (
       return leftDistance - rightDistance
     })
 
+const RESPONSIVE_SCREEN_SELECTOR = '[data-screen="S08"], [data-screen="S09"], [data-screen="S10"], [data-screen="S17"], [data-screen="S27"], [data-screen="S31"]'
+const RESPONSIVE_GRID_SELECTOR = '[data-mx-ui="region-grid"], [data-region="chest"], [data-region="player-main"], [data-region="player-hotbar"], [data-mx-ui="creative-items"], [data-mx-ui="creative-hotbar"]'
+
+type FocusPosition = Readonly<{ horizontal: number; vertical: number; width: number; height: number }>
+
+const focusPosition = (element: Element): FocusPosition | undefined => {
+  const bounds = element.getBoundingClientRect()
+  if (bounds.width <= FIRST_INDEX || bounds.height <= FIRST_INDEX) {
+    return
+  }
+  return { height: bounds.height, horizontal: bounds.x + bounds.width / CENTER_DIVISOR, vertical: bounds.y + bounds.height / CENTER_DIVISOR, width: bounds.width }
+}
+
+const spatialAxes = (from: FocusPosition, to: FocusPosition, direction: FocusNavigationDirection): Readonly<{ primary: number; cross: number; tolerance: number }> => {
+  const horizontal = direction === 'left' || direction === 'right'
+  let primary = to.vertical - from.vertical
+  let cross = Math.abs(to.horizontal - from.horizontal)
+  let tolerance = Math.min(from.width, to.width) / CENTER_DIVISOR
+  if (horizontal) {
+    primary = to.horizontal - from.horizontal
+    cross = Math.abs(to.vertical - from.vertical)
+    tolerance = Math.min(from.height, to.height) / CENTER_DIVISOR
+  }
+  return { cross, primary, tolerance }
+}
+
+const spatialDistance = (from: FocusPosition, to: FocusPosition, direction: FocusNavigationDirection): Readonly<{ primary: number; cross: number }> | undefined => {
+  const { primary, cross, tolerance } = spatialAxes(from, to, direction)
+  if (primary * focusStep(direction) <= FIRST_INDEX || cross >= tolerance) {
+    return
+  }
+  return { cross, primary: Math.abs(primary) }
+}
+
+const spatialCandidate = (members: ReadonlyArray<FocusMember>, current: FocusMember, direction: FocusNavigationDirection): Readonly<{ next: Element | undefined }> | undefined => {
+  if (current.element.closest(RESPONSIVE_SCREEN_SELECTOR) === null || current.element.parentElement?.matches(RESPONSIVE_GRID_SELECTOR) !== true) {
+    return
+  }
+  const origin = focusPosition(current.element)
+  if (typeof origin === 'undefined') {
+    return
+  }
+  const candidates = members.flatMap((member) => {
+    const position = focusPosition(member.element)
+    if (typeof position === 'undefined') {
+      return []
+    }
+    const distance = spatialDistance(origin, position, direction)
+    if (typeof distance === 'undefined') {
+      return []
+    }
+    return [{ distance, element: member.element }]
+  })
+  candidates.sort((left, right) => left.distance.primary - right.distance.primary || left.distance.cross - right.distance.cross)
+  return { next: candidates[FIRST_INDEX]?.element }
+}
+
 const candidateForDirection = (
   members: ReadonlyArray<FocusMember>,
   current: FocusMember,
   direction: FocusNavigationDirection,
 ): Element | undefined => {
+  const spatial = spatialCandidate(members, current, direction)
+  if (typeof spatial !== 'undefined') {
+    return spatial.next
+  }
   const context = focusCandidateContext(current, direction)
   return focusCandidates(members, context)[FIRST_INDEX]?.element
 }

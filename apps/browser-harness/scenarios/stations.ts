@@ -8,13 +8,20 @@ import {
 import { createAnvilView } from '../../../src/application/anvil-view'
 import { createBrewingView } from '../../../src/application/brewing-view'
 import { createChestStorageView } from '../../../src/application/chest-storage-view'
+import { createChestStorageContainerView, type ChestStorageContainerKind } from '../../../src/application/chest-storage-container-view'
+import { createChestStorageMachineView } from '../../../src/application/chest-storage-machine-view'
 import { createEnchantingTableView } from '../../../src/application/enchanting-table-view'
 import { createFurnaceView } from '../../../src/application/furnace-view'
+import { createFurnaceScreen } from '../../../src/application/furnace-screen-view'
+import { type InventoryWorkScreenId, createInventoryWorkScreen } from '../../../src/application/inventory-work-screen-view'
+import { emptyInventorySnapshot, inventoryViewModel } from '../../../src/domain/inventory-view-model'
 import { createTradeView } from '../../../src/application/trade-view'
 import { anvilViewModel, type AnvilSnapshot, type AnvilSlotSnapshot } from '../../../src/domain/anvil-view-model'
 import { brewingViewModel } from '../../../src/domain/brewing-view-model'
+import { ChestStorageMachineDetailSchema, chestStorageMachineViewModel, type ChestStorageMachineKind } from '../../../src/domain/chest-storage-machine-view-model'
 import {
   CHEST_STORAGE_SLOT_COUNT,
+  LARGE_CHEST_STORAGE_SLOT_COUNT,
   chestStorageViewModel,
   type ChestStorageSnapshot,
   type ChestStorageStackSnapshot,
@@ -25,6 +32,7 @@ import {
   type EnchantingTableSnapshot,
 } from '../../../src/domain/enchanting-table-view-model'
 import { furnaceViewModel, type FurnaceSnapshot, type FurnaceSlotSnapshot } from '../../../src/domain/furnace-view-model'
+import { FurnaceFuelItemsSchema, FurnaceSecondsSchema } from '../../../src/domain/furnace-screen-model'
 import { decodeTradeSnapshot, type TradeSnapshot } from '../../../src/domain/trade-snapshot'
 import { tradeViewModel } from '../../../src/domain/trade-view-model'
 import type { ScenarioContext, ScenarioDefinition, ScenarioMount } from '../scenario-types'
@@ -527,6 +535,14 @@ const mountChest = (
 }
 
 const CHEST_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  definition('chest-storage', 'large-chest', 'Large chest', 'Chest storage', false, (context) => {
+    const snapshot = chestSnapshot([chestStack('minecraft:stone', 64)])
+    const storage = chestStorageViewModel({ ...snapshot, chestSlotCount: LARGE_CHEST_STORAGE_SLOT_COUNT }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
+    const model = { kind: 'chest' as const, storage }
+    const view = createChestStorageContainerView(context.factory, context.host)
+    view.render(model, { focusedSlot: { region: 'chest', slot: 53 }, status: 'Large chest' })
+    return { root: view.root, setTime: noTime, dispose: () => { view.root.textContent = '' }, viewModel: () => model }
+  }),
   definition('chest-storage', 'empty', 'Empty chest and player inventory', 'Chest storage', true, (context) =>
     mountChest(context, chestSnapshot(), 'Chest and player inventory empty'),
   ),
@@ -578,6 +594,41 @@ const CHEST_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
     const snapshot = chestSnapshot([chestStack('minecraft:chest', 1)])
     return mountChest(context, { ...snapshot, chestSlotCount: 5 }, 'Five-slot container capacity')
   }),
+]
+
+const mountStorageContainer = (context: ScenarioContext, kind: ChestStorageContainerKind): ScenarioMount => {
+  const view = createChestStorageContainerView(context.factory, context.host)
+  const storage = chestStorageViewModel(chestSnapshot([chestStack('minecraft:stone', 32)]), HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
+  const model = { kind, storage }
+  view.render(model, { focusedSlot: { region: 'chest', slot: 0 }, status: '' })
+  const { root } = view
+  return { root, setTime: noTime, dispose: () => { root.textContent = '' }, viewModel: () => model }
+}
+
+const STORAGE_CONTAINER_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  definition('S17', 'chest', 'Chest', 'Storage container', true, (context) => mountStorageContainer(context, 'chest')),
+  definition('S17', 'ender', 'Ender chest', 'Storage container', false, (context) => mountStorageContainer(context, 'ender')),
+  definition('S17', 'shulker', 'Shulker box', 'Storage container', false, (context) => mountStorageContainer(context, 'shulker')),
+]
+
+const mountStorageMachine = (context: ScenarioContext, kind: ChestStorageMachineKind, powered: boolean): ScenarioMount => {
+  const view = createChestStorageMachineView(context.factory, context.host)
+  const model = chestStorageMachineViewModel({
+    ...chestSnapshot([chestStack('minecraft:stone', 16)]), kind, powered,
+    detail: kind === 'hopper'
+      ? { ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('下のかまど'), en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('the furnace below') }
+      : { ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('矢'), en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('Arrow') },
+  }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
+  view.render(model)
+  const { root } = view
+  return { root, setTime: noTime, dispose: () => { root.textContent = '' }, viewModel: () => model }
+}
+
+const STORAGE_MACHINE_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  definition('S31', 'hopper', 'Hopper', 'Storage machine', true, (context) => mountStorageMachine(context, 'hopper', false)),
+  definition('S31', 'hopperPowered', 'Hopper powered', 'Storage machine', false, (context) => mountStorageMachine(context, 'hopper', true)),
+  definition('S31', 'dispenser', 'Dispenser', 'Storage machine', false, (context) => mountStorageMachine(context, 'dispenser', false)),
+  definition('S31', 'dispenserPowered', 'Dispenser powered', 'Storage machine', false, (context) => mountStorageMachine(context, 'dispenser', true)),
 ]
 
 const tradeOffer = (
@@ -710,11 +761,50 @@ const TRADE_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   ),
 ]
 
+const screenScenario = (
+  screen: InventoryWorkScreenId, title: string, scenarios: ReadonlyArray<ScenarioDefinition>, fixture: string,
+): ScenarioDefinition => definition(screen, 'default', title, title, true, (context) => {
+  const scenario = scenarios.find((candidate) => candidate.id === fixture)
+  if (typeof scenario === 'undefined') {
+    throw new Error(`Missing scenario fixture: ${fixture}`)
+  }
+  const shell = createInventoryWorkScreen(context.factory, context.host, { screen })
+  const mounted = scenario.mount({ ...context, host: shell.content })
+  const inventory = inventoryViewModel(emptyInventorySnapshot, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
+  shell.renderInventory(inventory, { focused: { kind: 'slot', region: 'hotbar', index: 0 }, status: '' })
+  return {
+    ...mounted,
+    dispose: () => { mounted.dispose(); shell.root.textContent = '' },
+    root: shell.root,
+  }
+})
+
+const WORK_SCREEN_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  definition('S10', 'default', 'Furnace', 'Furnace', true, (context) => {
+    const view = createFurnaceScreen(context.factory, context.host)
+    const model = {
+      furnace: furnaceViewModel({ ...EMPTY_FURNACE, input: furnaceSlot('minecraft:raw_iron', 4), fuel: furnaceSlot('minecraft:coal', 2), cookProgress: 0.6, burnProgress: 0.35 }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS),
+      inventory: inventoryViewModel(emptyInventorySnapshot, HARNESS_ITEM_DISPLAY_NAME_OPTIONS),
+      fuelItemsRemaining: Schema.decodeUnknownSync(FurnaceFuelItemsSchema)(2.8),
+      cookingSecondsRemaining: Schema.decodeUnknownSync(FurnaceSecondsSchema)(4),
+    }
+    view.render(model)
+    return { root: view.root, setTime: noTime, dispose: () => { view.root.textContent = '' }, viewModel: () => model }
+  }),
+  screenScenario('S21', 'Enchanting table', ENCHANTING_SCENARIOS, 'three-offers'),
+  screenScenario('S22', 'Anvil', ANVIL_SCENARIOS, 'repairable'),
+  screenScenario('S23', 'Brewing stand', BREWING_SCENARIOS, 'in-progress'),
+  screenScenario('S24', 'Trade', TRADE_SCENARIOS, 'available'),
+]
+
 export const STATION_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  ...WORK_SCREEN_SCENARIOS,
   ...FURNACE_SCENARIOS,
   ...BREWING_SCENARIOS,
   ...ANVIL_SCENARIOS,
   ...ENCHANTING_SCENARIOS,
   ...CHEST_SCENARIOS,
+  ...STORAGE_CONTAINER_SCENARIOS,
+  ...STORAGE_MACHINE_SCENARIOS,
   ...TRADE_SCENARIOS,
 ]

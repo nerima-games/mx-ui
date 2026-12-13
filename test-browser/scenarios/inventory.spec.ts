@@ -4,7 +4,8 @@ import { openHarness } from '../harness'
 
 test.describe('inventory scenarios', () => {
   for (const scenario of INVENTORY_SCENARIOS) {
-    test(scenario.id, async ({ page }, testInfo) => {
+    const title = scenario.screen === 'inventory' ? scenario.id : `${scenario.screen}/${scenario.id}`
+    test(title, async ({ page }, testInfo) => {
       const pageErrors: Array<string> = []
       const consoleErrors: Array<string> = []
       page.on('pageerror', (error) => pageErrors.push(error.message))
@@ -14,11 +15,11 @@ test.describe('inventory scenarios', () => {
         }
       })
 
-      await openHarness(page, { screen: 'inventory', scenario: scenario.id, layout: 'single' })
+      await openHarness(page, { screen: scenario.screen, scenario: scenario.id, layout: 'single' })
 
-      const inventory = page.locator('[data-harness-host] [data-mx-ui="inventory"]')
+      const inventory = page.locator(`[data-harness-host="${scenario.screen}"] [data-mx-ui="inventory"]`)
       await expect(inventory).toBeVisible()
-      await expect(inventory.locator('[data-mx-ui="region"]')).toHaveCount(5)
+      await expect(inventory.locator('[data-mx-ui="region"]')).toHaveCount(scenario.screen === 'S09' ? 3 : 5)
       await expect(inventory.locator('[data-mx-ui="region"] [data-mx-ui="slot"]')).not.toHaveCount(0)
 
       if (scenario.id === 'regions-known') {

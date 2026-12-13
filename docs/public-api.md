@@ -14,6 +14,14 @@ The root export provides `createScreenButton`, `createScreenPanel`, `createScree
 
 Decode inputs with `ScreenIdentifierSchema`, `ScreenAssetSourceSchema`, `ScreenIndexSchema`, `ScreenNumberSchema`, and `UiMessageTextSchema`. `SCREEN_STRINGS` contains the specification's Japanese and English messages. `resolveUiScale` resolves `'auto'` from viewport dimensions or returns an explicit number; `makeUiMount` validates and applies the result. Import `@nerima-games/mx-ui/tokens.css` to apply screen tokens and button styles.
 
+## Work screens
+
+`createInventoryScreen`, `createCraftingTableView`, `createFurnaceScreen`, `createChestStorageContainerView`, `createChestStorageMachineView`, and `createCreativeInventoryScreenView` compose the existing inventory and station views. The host supplies their models and handles the actions passed to each constructor. The crafting table accepts optional `recipeDetails` keyed by recipe ID for the next goal and missing materials. The furnace screen requires fuel items remaining and cooking seconds remaining; seconds must be finite and nonnegative. Machine storage receives its powered state from the host and accepts the existing chest interaction when rendering. Crafting shortage counts and furnace hunger goals must be finite and nonnegative.
+
+`RecipeBookViewOptions.tablePresentation` enables the crafting table's recipe badges and ingredient details. Its optional `tableDetails` callback supplies the matching recipe's goal and shortage details.
+
+Decode branded host values with their exported schemas, including `CraftingMissingCountSchema`, `FurnaceFuelItemsSchema`, `FurnaceSecondsSchema`, `FurnaceGoalHungerSchema`, `UiChatDraftSchema`, `UiFallHeightSchema`, `UiPlayerNameSchema`, and `UiReconnectAttemptSchema`. `inventoryOverlayTags()` reads the mount's currently open inventory overlays; the host can register it with the QA observer's `registerOverlaySource`.
+
 ## 1. mx-ui には stage 登録とは別に mount 面が要る
 
 Registering a stage does not display the UI; the mc-compose host must:
@@ -149,6 +157,7 @@ export type UiMount = {
   >
   readonly stop: Effect.Effect<void, UiMountError | Schema.SchemaError>
   readonly current: () => UiMountedViews | undefined
+  readonly inventoryOverlayTags: () => ReadonlyArray<UiOverlay['_tag']>
   readonly updateHud: (model: HudViewModel) => void
   readonly updateCrosshair: (model: CrosshairViewModel | undefined) => void
   readonly notifyHit: () => void

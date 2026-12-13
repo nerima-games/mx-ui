@@ -63,6 +63,12 @@ const EXPECTED_SCENARIO_IDS = [
   'trade/status-text-boundaries',
 ] as const
 
+const ADDED_SCENARIO_IDS = [
+  'S10/default', 'S21/default', 'S22/default', 'S23/default', 'S24/default',
+  'chest-storage/large-chest', 'S17/chest', 'S17/ender', 'S17/shulker',
+  'S31/hopper', 'S31/hopperPowered', 'S31/dispenser', 'S31/dispenserPowered',
+] as const
+
 const ENVIRONMENT: HarnessEnvironment = {
   motion: 'full',
   cvd: 'off',
@@ -104,10 +110,17 @@ const emulateRootTextContentClearing = (root: ReturnType<typeof fakeElement>): v
 
 describe('station scenario catalog', () => {
   it('registers the complete, stable station scenario set', () => {
-    expect(STATION_SCENARIOS.map(({ screen, id }) => `${screen}/${id}`)).toStrictEqual(
-      EXPECTED_SCENARIO_IDS,
-    )
-    expect([...new Set(STATION_SCENARIOS.map(({ screen }) => screen))]).toStrictEqual(SCREENS)
+    const ids = STATION_SCENARIOS.map(({ screen, id }) => `${screen}/${id}`)
+    const added = new Set<string>(ADDED_SCENARIO_IDS)
+    expect(ids.filter((id) => !added.has(id))).toStrictEqual(EXPECTED_SCENARIO_IDS)
+    expect(EXPECTED_SCENARIO_IDS).toHaveLength(47)
+    expect(ids.filter((id) => added.has(id))).toStrictEqual(ADDED_SCENARIO_IDS)
+    const legacy = STATION_SCENARIOS.filter(({ screen, id }) => !added.has(`${screen}/${id}`))
+    expect([...new Set(legacy.map(({ screen }) => screen))]).toStrictEqual(SCREENS)
+    expect(STATION_SCENARIOS.filter(({ screen, isDefault }) => screen.startsWith('S') && isDefault)
+      .map(({ screen, id }) => `${screen}/${id}`)).toStrictEqual([
+      'S10/default', 'S21/default', 'S22/default', 'S23/default', 'S24/default', 'S17/chest', 'S31/hopper',
+    ])
 
     for (const screen of SCREENS) {
       const defaults = STATION_SCENARIOS.filter((scenario) => scenario.screen === screen && scenario.isDefault)

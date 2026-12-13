@@ -518,6 +518,7 @@ type AccessibleRole =
   | 'button'
   | 'dialog'
   | 'group'
+  | 'meter'
   | 'navigation'
   | 'progressbar'
   | 'region'
@@ -577,6 +578,9 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
     ],
   },
   createCaptionView: { marker: 'captions', anchors: [{ role: 'status', root: true }] },
+  createCraftingTableView: { marker: 'crafting-table', anchors: [{ role: 'dialog', name: 'Crafting Table', root: true }] },
+  createChestStorageContainerView: { marker: 'storage-container', anchors: [{ role: 'dialog', root: true }] },
+  createChestStorageMachineView: { marker: 'storage-machine', anchors: [{ role: 'dialog', root: true }] },
   createChatView: {
     marker: 'chat',
     anchors: [{ role: 'region', name: 'Chat', root: true }],
@@ -598,6 +602,7 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
       { role: 'navigation', name: 'Creative inventory' },
     ],
   },
+  createCreativeInventoryScreenView: { marker: 'creative-inventory-screen', anchors: [{ role: 'dialog', name: 'All Items', root: true }] },
   createDebugOverlayView: {
     marker: 'debug-overlay',
     anchors: [{ role: 'region', name: 'Debug overlay', root: true }],
@@ -614,6 +619,10 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
       { role: 'status', selector: 'furnace-status' },
     ],
   },
+  createFurnaceScreen: {
+    marker: 'inventory-work-screen',
+    anchors: [{ role: 'dialog', name: 'Furnace', root: true }, { role: 'meter', name: 'Fuel remaining' }],
+  },
   createHudView: {
     marker: 'hud',
     anchors: [
@@ -626,6 +635,8 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
     marker: 'inventory',
     anchors: [{ role: 'status', selector: 'inventory-status' }],
   },
+  createInventoryScreen: { marker: 'inventory-screen', anchors: [{ role: 'dialog', name: 'Inventory', root: true }] },
+  createInventoryWorkScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }] },
   createLoadingView: { marker: 'loading', anchors: [] },
   createMainMenuView: { marker: 'main-menu', anchors: [] },
   createOnboardingView: { marker: 'onboarding', anchors: [] },
@@ -702,8 +713,8 @@ const browserAccessibilityAudit = (
 ): Array<string> => {
   const validRoles = new Set([
     'alert', 'alertdialog', 'button', 'checkbox', 'combobox', 'dialog', 'group', 'img', 'list', 'listitem', 'main', 'navigation',
-    'log', 'menu', 'menuitem', 'note', 'option', 'progressbar', 'radio', 'radiogroup', 'region', 'slider',
-    'searchbox', 'status', 'switch', 'tab', 'tabpanel', 'textbox',
+    'log', 'menu', 'menuitem', 'meter', 'note', 'option', 'progressbar', 'radio', 'radiogroup', 'region', 'slider',
+    'searchbox', 'status', 'switch', 'tab', 'tablist', 'tabpanel', 'textbox',
     'tooltip',
   ])
   const namedRoles = new Set(['button', 'checkbox', 'combobox', 'radio', 'searchbox', 'slider', 'switch', 'tab', 'textbox'])
@@ -1101,12 +1112,13 @@ const assertSettingsState = async (surface: Locator): Promise<void> => {
   ])
 }
 
-const assertCreativeInventoryState = async (surface: Locator): Promise<void> => {
-  const search = surface.getByRole('searchbox', { name: 'Search items', exact: true })
+const assertCreativeInventoryState = async (scenarioId: string, surface: Locator): Promise<void> => {
+  const searchName = scenarioId === 'S27/default' ? 'Search (kana or English)' : 'Search items'
+  const search = surface.getByRole('searchbox', { name: searchName, exact: true })
   const categoryNavigation = surface.getByRole('navigation', { name: 'Creative inventory', exact: true })
   await Promise.all([
     expect(search).toHaveAttribute('type', 'search'),
-    expect(search).toHaveAttribute('placeholder', 'Search items'),
+    expect(search).toHaveAttribute('placeholder', searchName),
     expect(categoryNavigation.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -1138,7 +1150,7 @@ const assertScenarioState = async (
     case 'createAnvilView': return assertAnvilState(scenarioId, surface)
     case 'createAchievementToastView': return assertToastState(surface)
     case 'createBrewingView': return assertBrewingState(surface)
-    case 'createCreativeInventoryView': return assertCreativeInventoryState(surface)
+    case 'createCreativeInventoryView': return assertCreativeInventoryState(scenarioId, surface)
     case 'createCrosshairView': return assertCrosshairState(scenarioId, surface)
     case 'createCaptionView': return assertCaptionState(surface)
     case 'createDebugOverlayView':
@@ -1227,27 +1239,34 @@ test.describe('T06 ledger-driven surface accessibility', () => {
       await expect(surface).toHaveCount(1)
 
       await Promise.all(contract.anchors.map(async (anchor) => {
+        const name = surfaceId === 'createCreativeInventoryView' && reference === 'S27/default' && anchor.role === 'searchbox'
+          ? 'Search (kana or English)'
+          : anchor.name
         const locator = anchor.root
-          ? anchor.implicitRole === true && anchor.name !== undefined
-            ? host.getByRole(anchor.role, { name: anchor.name })
+          ? anchor.implicitRole === true && name !== undefined
+            ? host.getByRole(anchor.role, { name })
             : surface
           : anchor.selector !== undefined
             ? surface.locator(`[data-mx-ui="${anchor.selector}"]`)
-            : anchor.name === undefined
+            : name === undefined
               ? surface.getByRole(anchor.role)
-              : surface.getByRole(anchor.role, { name: anchor.name })
+              : surface.getByRole(anchor.role, { name })
         await expect(
           locator,
-          `${reference}: expected ${anchor.role}${anchor.name ? ` named ${anchor.name}` : ''}`,
+          `${reference}: expected ${anchor.role}${name ? ` named ${name}` : ''}`,
         ).toHaveCount(1)
         if ((anchor.root === true || anchor.selector !== undefined) && anchor.implicitRole !== true) {
           await expect(locator).toHaveAttribute('role', anchor.role)
         }
-        if ((anchor.root === true || anchor.selector !== undefined) && anchor.name !== undefined) {
-          await expect(locator).toHaveAttribute('aria-label', anchor.name)
+        if ((anchor.root === true || anchor.selector !== undefined) && name !== undefined) {
+          if (['createCraftingTableView', 'createCreativeInventoryScreenView', 'createFurnaceScreen', 'createInventoryScreen'].includes(surfaceId) && anchor.role === 'dialog') {
+            await expect(locator).toHaveAccessibleName(name)
+          } else {
+            await expect(locator).toHaveAttribute('aria-label', name)
+          }
         }
       }))
-      await assertScenarioState(surfaceId, scenario.id, surface)
+      await assertScenarioState(surfaceId, surfaceId === 'createCreativeInventoryView' ? reference : scenario.id, surface)
       const ignoredMarkers = surfaceId === 'createHudView' ? ['slot'] : []
       const issues = await auditRenderedSemantics(surface, ignoredMarkers)
       expect(issues, `${reference}: ${issues.join('; ')}`).toStrictEqual([])

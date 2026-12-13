@@ -52,6 +52,50 @@ const expectStatusAndCloseButton = (root: FakeElement): void => {
 }
 
 describe('createChestStorageView', () => {
+  it('rejects a chest value that changes while validation reads it', () => {
+    const factory = fakeDocument()
+    const view = createChestStorageView(factory, factory.createElement('main'))
+    const valid = chestStorageViewModel({ chest: [], chestSlotCount: 27, playerInventory: [], cursor: undefined, selectedSlot: undefined })
+    let reads = 0
+    const changing = { ...valid }
+    Object.defineProperty(changing, 'chest', { get: () => { reads += 1; return reads === 1 ? valid.chest : null } })
+    expect(view.render(changing)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'chest' }))
+  })
+
+  it('retains the shared nine-column focus group for a nine-slot chest', () => {
+    const factory = fakeDocument()
+    const view = createChestStorageView(factory, factory.createElement('main'))
+    const model = chestStorageViewModel({ chest: [], chestSlotCount: 9, playerInventory: [], cursor: undefined, selectedSlot: undefined })
+    expect(view.render(model, { focusedSlot: { region: 'player', slot: 9 }, status: '' })).toBe(Result.void)
+    const first = fakeElement(view.root).find('data-interaction-region', 'chest')
+    expect(first?.attributes.get('tabindex')).toBe('-1')
+    expect(first?.attributes.get('data-focus-group')).toBe('chest-storage-slots')
+  })
+
+  it('renders all slots of a large chest and accepts its last slot', () => {
+    const factory = fakeDocument()
+    const view = createChestStorageView(factory, factory.createElement('main'))
+    const snapshot = { chest: [], chestSlotCount: 54, playerInventory: [], cursor: undefined, selectedSlot: undefined } as const
+    const model = chestStorageViewModel(snapshot)
+    expect(view.render(model, { focusedSlot: { region: 'chest', slot: 53 }, status: '' })).toBe(Result.void)
+    const root = fakeElement(view.root)
+    const slots = root.find('data-region', 'chest')?.findAll('data-mx-ui', 'slot')
+    expect(slots).toHaveLength(54)
+    expect(slots?.[53]?.attributes.has('hidden')).toBe(false)
+    const smaller = chestStorageViewModel({ ...snapshot, chestSlotCount: 27 })
+    expect(view.render(smaller)).toBe(Result.void)
+    expect(slots?.[53]?.attributes.has('hidden')).toBe(true)
+  })
+
+  it('rejects a container larger than a large chest before rendering', () => {
+    const factory = fakeDocument()
+    const view = createChestStorageView(factory, factory.createElement('main'))
+    const valid = chestStorageViewModel({ chest: [], chestSlotCount: 27, playerInventory: [], cursor: undefined, selectedSlot: undefined })
+    const invalid = { ...valid }
+    expect(Reflect.set(invalid, 'chest', Array.from({ length: 55 }, () => undefined))).toBe(true)
+    expect(view.render(invalid)).toEqual(Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'chest' }))
+  })
+
   it('returns a typed failure for a null model', () => {
     const factory = fakeDocument()
     const view = createChestStorageView(factory, factory.createElement('main'))

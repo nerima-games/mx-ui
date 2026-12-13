@@ -987,6 +987,8 @@ const wireCraftingOutput = (
 const buildInventoryRoot = (factory: DomElementFactory, parent: DomElement): DomElement => {
   const root = factory.createElement('div')
   root.setAttribute('data-mx-ui', 'inventory')
+  root.setAttribute('data-screen', 'S08')
+  root.setAttribute('data-screen-state', 'default')
   declarePalette(root)
   // SURFACE, not SCRIM. `domain/palette.ts`: a modal panel 「has no reason to let
   // The world through, and a translucent one would drag the same

@@ -17,6 +17,7 @@ import {
   GpuTimeMillisecondsSchema,
   LoadedChunkCountSchema,
 } from './debug-overlay.js'
+import type { UiOverlay } from './ui-overlay.js'
 
 const literals = Schema.Literals
 const nullOr = Schema.NullOr
@@ -27,7 +28,7 @@ const MIN_GOAL_STAGE = 1
 export type UiQaText = string & Brand.Brand<'UiQaText'>
 export type UiQaMilliseconds = number & Brand.Brand<'UiQaMilliseconds'>
 export type UiQaGoalStage = number & Brand.Brand<'UiQaGoalStage'>
-export type UiQaOverlayTag = 'inventory' | 'creativeInventory' | 'container' | 'chat' | 'playerList' | 'sleeping' | 'death' | 'dimensionTravel' | 'ending' | 'disconnected' | 'pause' | 'settings' | 'howToPlay'
+export type UiQaOverlayTag = UiOverlay['_tag']
 export type UiQaOnboarding = Readonly<{ look: boolean; move: boolean; mine: boolean; inventory: boolean; pause: boolean }>
 export type UiQaTiming = Readonly<{ screen: UiQaText; firstPaintMs: UiQaMilliseconds; readyMs: UiQaMilliseconds | null }>
 export type UiQaToast = Readonly<{ kind: UiQaText; shownAtMs: UiQaMilliseconds }>

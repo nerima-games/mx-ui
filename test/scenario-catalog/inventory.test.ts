@@ -41,16 +41,21 @@ const mountScenario = (id: string) => {
 
 describe('inventory scenario catalog', () => {
   it('registers each requested state under a stable inventory scenario id', () => {
-    const ids = INVENTORY_SCENARIOS.map((scenario) => scenario.id)
+    const legacy = INVENTORY_SCENARIOS.filter((scenario) => scenario.screen === 'inventory')
+    const added = INVENTORY_SCENARIOS.filter((scenario) => scenario.screen !== 'inventory')
+    const ids = legacy.map((scenario) => scenario.id)
     expect(ids).toStrictEqual(EXPECTED_SCENARIO_IDS)
-    expect(new Set(ids).size).toBe(EXPECTED_SCENARIO_IDS.length)
-    expect(INVENTORY_SCENARIOS.every((scenario) => scenario.screen === 'inventory')).toBe(true)
-    expect(INVENTORY_SCENARIOS.every((scenario) => scenario.isDefault === false)).toBe(true)
+    expect(new Set(ids).size).toBe(12)
+    expect(legacy.every((scenario) => scenario.isDefault === false)).toBe(true)
+    expect(added.map(({ screen, id, isDefault }) => ({ screen, id, isDefault }))).toStrictEqual([
+      { screen: 'S08', id: 'default', isDefault: true },
+      { screen: 'S09', id: 'default', isDefault: true },
+    ])
     expect(INVENTORY_SCENARIOS.every((scenario) => scenario.title.trim().length > 0)).toBe(true)
   })
 
   it('mounts every scenario into a non-empty inventory root without listeners', () => {
-    for (const scenario of INVENTORY_SCENARIOS) {
+    for (const scenario of INVENTORY_SCENARIOS.filter((entry) => entry.screen === 'inventory')) {
       const factory = fakeDocument()
       const host = fakeElement(factory.createElement('div'))
       const mounted = scenario.mount({

@@ -30,9 +30,11 @@ export const CHEST_STORAGE_ROWS = 3
 // A literal, not `CHEST_STORAGE_COLUMNS * CHEST_STORAGE_ROWS`: --isolatedDeclarations
 // Cannot infer an arithmetic expression's result without evaluating it, and this
 // Needs to stay the exact literal `27` for `ChestStorageSlotCount` below to remain a
-// Union of the three real slot counts rather than widening to plain `number`.
+// Union of the real slot counts rather than widening to plain `number`.
 export const CHEST_STORAGE_SLOT_COUNT = 27 // === CHEST_STORAGE_COLUMNS * CHEST_STORAGE_ROWS
+export const LARGE_CHEST_STORAGE_SLOT_COUNT = 54
 export type ChestStorageSlotCount =
+  | typeof LARGE_CHEST_STORAGE_SLOT_COUNT
   | typeof HOPPER_SLOT_COUNT
   | typeof DISPENSER_SLOT_COUNT
   | typeof CHEST_STORAGE_SLOT_COUNT
