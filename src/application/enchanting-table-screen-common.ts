@@ -4,6 +4,7 @@ import { type Result, Schema } from 'effect'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
 import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
+import type { AnvilViewModel } from '../domain/anvil-view-model.js'
 import type { InventoryViewActions } from './inventory-view.js'
 import type { ScreenIndex } from '../screens/values.js'
 import { addWorkGuides } from './inventory-screen-style.js'
@@ -14,6 +15,8 @@ export type StationFailure<Rendered> = Rendered extends Result.Result<unknown, i
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
 let nextHeading = 0
 const HEADING_INCREMENT = 1
+type StationLineMarker = 'anvil-screen-rename' | 'anvil-screen-hint' | 'anvil-screen-cost' | 'anvil-screen-warning' | 'anvil-screen-note' | 'anvil-screen-condition' | 'brewing-screen-guide' | 'brewing-screen-guide-step' | 'brewing-screen-fuel' | 'brewing-screen-time' | 'brewing-screen-keeps-going' | 'enchant-item' | 'enchant-lapis' | 'enchant-level' | 'enchant-shelves' | 'enchant-shelves-hint' | 'trade-screen-offer-reason' | 'trade-screen-stock' | 'trade-screen-status' | 'trade-screen-confirmation'
+type StationSubstitutions = Readonly<Partial<Record<'a' | 'b' | 'c' | 'n' | 'cost' | 'level', AnvilViewModel['levelCost'] | ScreenIndex>>>
 
 const createHeading = (factory: DomElementFactory, shell: InventoryWorkScreen, title: ScreenStringKey): DomElement => {
   const heading = factory.createElement('h1')
@@ -41,7 +44,7 @@ export const createStationScreen = (factory: DomElementFactory, parent: DomEleme
   return { ...shell, heading }
 }
 
-export const createStationLine = (factory: DomElementFactory, parent: DomElement, name: string): DomElement => {
+export const createStationLine = (factory: DomElementFactory, parent: DomElement, name: StationLineMarker): DomElement => {
   const element = factory.createElement('p')
   element.setAttribute('data-mx-ui', name)
   inheritUiLanguage(parent, element)
@@ -49,7 +52,7 @@ export const createStationLine = (factory: DomElementFactory, parent: DomElement
   return element
 }
 
-export const writeStationLine = (element: DomElement, key: ScreenStringKey, values: Readonly<Record<string, string | number>> = {}): void => {
+export const writeStationLine = (element: DomElement, key: ScreenStringKey, values: StationSubstitutions = {}): void => {
   writeLocalizedTextUsing(textCell(element), (language) => {
     let result: string = SCREEN_STRINGS[key][language]
     for (const [name, value] of Object.entries(values)) {
