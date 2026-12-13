@@ -551,8 +551,8 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
   createQuitView: { marker: 'S13', anchors: [] },
   createEnchantingTableScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }] },
   createAnvilScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'textbox', name: 'Item name' }, { role: 'button', name: 'Close Esc' }] },
-  createBrewingScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close' }, { role: 'progressbar', name: 'Brewing Stand' }] },
-  createTradeScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close' }, { role: 'meter', name: 'Farmer' }] },
+  createBrewingScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }, { role: 'progressbar', name: 'Brewing Stand' }] },
+  createTradeScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }, { role: 'meter', name: 'Farmer' }] },
   createNotificationView: { marker: 'notification-view', anchors: [] },
   createDeathMarkerView: { marker: 'death-marker', anchors: [{ role: 'status', name: 'Where you fell 84 m', root: true }] },
   createKeyCap: { marker: 'foundation-keycap', anchors: [] },
@@ -725,7 +725,7 @@ const browserAccessibilityAudit = (
   ignoredMarkers: ReadonlyArray<string>,
 ): Array<string> => {
   const validRoles = new Set([
-    'alert', 'alertdialog', 'button', 'checkbox', 'combobox', 'dialog', 'group', 'img', 'list', 'listitem', 'main', 'navigation',
+    'alert', 'alertdialog', 'button', 'checkbox', 'combobox', 'dialog', 'group', 'img', 'list', 'listbox', 'listitem', 'main', 'navigation',
     'log', 'menu', 'menuitem', 'meter', 'note', 'option', 'progressbar', 'radio', 'radiogroup', 'region', 'slider',
     'searchbox', 'status', 'switch', 'tab', 'tablist', 'tabpanel', 'textbox',
     'tooltip',
@@ -1172,7 +1172,7 @@ const assertStationScreenState = async (surfaceId: string, surface: Locator): Pr
   } else if (surfaceId === 'createBrewingScreen') {
     await expect(surface).toHaveAccessibleName('Brewing Stand')
     await expect(surface.locator('[data-mx-ui="brewing-screen-fuel"]')).toHaveText('Fuel · 3 uses left')
-    await expect(surface.getByRole('progressbar', { name: 'Brewing Stand' })).toHaveAttribute('aria-valuenow', '50')
+    await expect(surface.getByRole('progressbar', { name: 'Brewing Stand' })).toHaveAttribute('aria-valuenow', '50.0')
     await expect(surface.getByRole('button', { name: 'Water Bottle ×1' }).first()).toHaveAttribute('title', 'Water Bottle')
   } else {
     await expect(surface).toHaveAccessibleName('Farmer (Apprentice · 2 / 5)')

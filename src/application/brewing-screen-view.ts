@@ -9,6 +9,7 @@ import { inheritUiLanguage, setLocalizedAttribute, setLocalizedText, writeLocali
 import type { InventoryViewModel } from '../domain/inventory-view-model.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 import type { ScreenIndex } from '../screens/values.js'
+import { addWorkClose } from './inventory-screen-style.js'
 import { brewingViewModel } from '../domain/brewing-view-model.js'
 import { textCell } from './dom-write.js'
 
@@ -86,7 +87,16 @@ const createGuideStages = (factory: DomElementFactory, root: DomElement): readon
   return stages
 }
 
-const createGuide = (factory: DomElementFactory, root: DomElement): void => {
+const createGuidePanel = (factory: DomElementFactory, root: DomElement): DomElement => {
+  const guide = factory.createElement('div')
+  guide.setAttribute('data-mx-ui', 'brewing-screen-guide-panel')
+  root.appendChild(guide)
+  inheritUiLanguage(root, guide)
+  return guide
+}
+
+const createGuide = (factory: DomElementFactory, parent: DomElement): void => {
+  const root = createGuidePanel(factory, parent)
   const title = createStationLine(factory, root, 'brewing-screen-guide')
   writeStationLine(title, 'brew.guide')
   const stages = createGuideStages(factory, root)
@@ -151,7 +161,7 @@ const configureProgress = (progress: DomElement): void => {
   progress.setAttribute('aria-valuemin', '0')
   progress.setAttribute('aria-valuemax', '100')
   progress.style.setProperty('height', '80px')
-  progress.style.setProperty('width', '8px')
+  progress.style.setProperty('width', '12px')
   progress.style.setProperty('background', 'linear-gradient(to top, var(--ui-accent) var(--brewing-progress, 0%), var(--ui-line) var(--brewing-progress, 0%))')
 }
 
@@ -176,11 +186,11 @@ const createReadings = (factory: DomElementFactory, content: DomElement, actions
 
 const renderActiveProgress = (readings: BrewingReadings, model: BrewingScreenModel, remainingSecs: number): void => {
   const percent = Math.max(ZERO, Math.min(HUNDRED, HUNDRED * (ONE - remainingSecs / BREWING_TIME_SECS)))
-  readings.progress.setAttribute('aria-valuenow', String(percent))
+  readings.progress.setAttribute('aria-valuenow', percent.toFixed(ONE))
   readings.progress.style.setProperty('--brewing-progress', `${String(percent)}%`)
   readings.time.removeAttribute('hidden')
   writeLocalizedTextUsing(textCell(readings.time), (language) => text(SCREEN_STRINGS['brew.timeLeft'][language]
-    .replace('{secs}', () => String(remainingSecs))
+    .replace('{secs}', () => remainingSecs.toFixed(ONE))
     .replace('{result}', () => model.resultName[language])
     .replace('{n}', () => String(model.resultCount))))
 }
@@ -209,9 +219,13 @@ const renderReadings = (readings: BrewingReadings, model: BrewingScreenModel): v
 
 export const createBrewingScreen = (factory: DomElementFactory, parent: DomElement, actions: Readonly<{ brewing: BrewingViewActions; inventory?: InventoryViewActions }>): BrewingScreen => {
   const shell = createStationScreen(factory, parent, { inventory: actions.inventory, screen: 'S23', title: 'brew.title' })
-  const brewing = createBrewingView(factory, shell.content, actions.brewing)
+  addWorkClose(factory, shell.root, () => actions.brewing.onIntent({ _tag: 'Close' }))
+  const brewing = createBrewingView(factory, shell.content, { ...actions.brewing, close: false })
   const readings = createReadings(factory, shell.content, actions.brewing)
   createGuide(factory, shell.content)
+  const style = factory.createElement('style')
+  style.textContent = '[data-screen="S23"] [data-mx-ui="work-screen-content"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } [data-screen="S23"] [data-mx-ui="work-screen-content"] > h1 { grid-column: 1 / -1; } [data-screen="S23"] [data-mx-ui="brewing-screen-guide-panel"] { grid-column: 2; grid-row: 2 / span 12; min-width: 0; } @media (max-width: 640px) { [data-screen="S23"] [data-mx-ui="work-screen-content"] { display: block; } }'
+  shell.root.appendChild(style)
   return {
     render: (model: BrewingScreenModel): Result.Result<void, StationFailure<ReturnType<InventoryView['render']>> | { readonly _tag: 'InvalidBrewingScreenInput' }> => {
       if (!validBrewingModel(model.brewing) || !knownItems(model.brewing) || !hasBottleDetails(model)) {

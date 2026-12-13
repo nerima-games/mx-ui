@@ -1,4 +1,5 @@
 import { BrewingStateSchema, itemStack } from '@nerima-games/mc-sim'
+import { VANILLA_BREWING_RECIPES, getDisplayName } from '@nerima-games/mc-kernel'
 import { Result, Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 import { BrewingBottleColorSchema, createBrewingScreen } from '../src/application/brewing-screen-view'
@@ -19,6 +20,10 @@ describe('brewing work screen', () => {
     const model = { brewing: brewingViewModel(state), bottleDetails: [null, null, null] as const, inventory: inventoryViewModel(emptyInventorySnapshot), resultName: { en: text('Awkward Potion'), ja: text('奇妙なポーション') }, resultCount: Schema.decodeUnknownSync(ScreenIndexSchema)(3) }
     expect(view.render(model)).toBe(Result.void)
     const root = fakeElement(view.root)
+    expect(root.findAll('data-brewing-operation', 'close')).toHaveLength(0)
+    fakeElement(root.find('data-mx-ui', 'work-close')).dispatch('click')
+    expect(intents).toEqual([{ _tag: 'Close' }])
+    intents.length = 0
     expect(root.find('data-mx-ui', 'brewing-screen-fuel')?.textContent).toContain('3')
     expect(root.find('data-mx-ui', 'brewing-screen-time')?.textContent).toContain('Awkward Potion')
     expect(root.findAll('data-mx-ui', 'brewing-screen-slot')).toHaveLength(5)
@@ -27,15 +32,21 @@ describe('brewing work screen', () => {
     fakeElement(bottleSlot).dispatch('click')
     expect(intents).toEqual([{ _tag: 'InsertSelectedItem' }, { _tag: 'CollectBottle' }])
     const guide = root.findAll('data-mx-ui', 'brewing-screen-guide-step').map((line) => line.textContent)
-    expect(guide).toEqual([
-      'Water Bottle + Nether Wart → Awkward Potion',
-      'Awkward Potion + Spider Eye → Potion Of Poison',
-      'Awkward Potion + Ghast Tear → Potion Of Regeneration',
-      'Awkward Potion + Glowstone Dust → Potion Of Healing',
-      'Potion Of Swiftness + Glowstone Dust → Potion of Swiftness II',
-      'Potion Of Swiftness + Redstone Dust → Extended Potion of Swiftness',
-      'Potion Of Healing + Glowstone Dust → Potion of Healing II',
-    ])
+    const excluded = new Set(['sugar', 'glistering_melon_slice'])
+    const name = (id: string): string => Result.getOrThrow(getDisplayName({ id, kind: 'item', language: 'en' }))
+    const expected = VANILLA_BREWING_RECIPES.filter((recipe) => !excluded.has(recipe.ingredient) && !excluded.has(recipe.output)).map((recipe) => `${name(recipe.input)} + ${name(recipe.ingredient)} → ${name(recipe.output)}`)
+    expect(guide).toHaveLength(expected.length)
+    for (const line of expected) {
+      expect(guide.filter((entry) => entry === line)).toHaveLength(1)
+    }
+    expect(guide.join(' ')).not.toContain(name('sugar'))
+    expect(guide.join(' ')).not.toContain(name('glistering_melon_slice'))
+    for (const progress of [19.95, 20 / 3, 7.3]) {
+      const fractional = Schema.decodeUnknownSync(BrewingStateSchema)({ ...state, brewProgressSecs: progress })
+      expect(view.render({ ...model, brewing: brewingViewModel(fractional) })).toBe(Result.void)
+      expect(root.find('data-mx-ui', 'brewing-screen-time')?.textContent).toContain((20 - progress).toFixed(1))
+      expect(root.find('data-mx-ui', 'brewing-screen-progress')?.attributes.get('aria-valuenow')).toBe((progress * 5).toFixed(1))
+    }
     expect(root.findAll('data-mx-ui', 'brewing-screen-guide-stage')).toHaveLength(3)
     const invalid = { ...model.inventory }
     Reflect.set(invalid, 'regions', null)

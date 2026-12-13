@@ -14,6 +14,9 @@ describe('anvil work screen', () => {
     const model = { anvil: anvilViewModel({ primaryInput: undefined, secondaryInput: undefined, output: undefined, name: '', levelCost: 40, rejectionReason: undefined }), inventory: inventoryViewModel(emptyInventorySnapshot), playerLevel: index(8), condition: index(1), invalidCombination: false }
     expect(view.render(model)).toBe(Result.void)
     const root = fakeElement(view.root)
+    expect(view.render(model, { focusedTarget: 'name', status: 'Name selected' })).toBe(Result.void)
+    expect(root.find('data-mx-ui', 'anvil-status')?.textContent).toBe('Name selected')
+    expect(root.find('data-mx-ui', 'anvil-name')?.attributes.get('tabindex')).toBe('0')
     expect(root.find('data-mx-ui', 'anvil-screen-cost')?.textContent).toContain('40')
     expect(root.find('data-mx-ui', 'anvil-screen-warning')?.textContent).toBe('Too expensive')
     expect(root.attributes.has('data-invalid-output')).toBe(true)

@@ -93,7 +93,7 @@ const createCloseControl = (
 const createControls = (
   factory: DomElementFactory,
   root: DomElement,
-  actions: BrewingViewActions,
+  actions: BrewingViewActions & Readonly<{ close?: boolean }>,
 ): void => {
   const context: BrewingControlContext = { actions, factory, root }
   const controls: ReadonlyArray<BrewingIntentControl> = [
@@ -116,7 +116,9 @@ const createControls = (
   for (const control of controls) {
     createIntentButton(context, control)
   }
-  createCloseControl(factory, root, actions)
+  if (actions.close !== false) {
+    createCloseControl(factory, root, actions)
+  }
 }
 
 const summaryText = (language: UiLanguage, model: BrewingViewModel): UiMessageText => {
@@ -177,7 +179,7 @@ const createStatusCell = (factory: DomElementFactory, root: DomElement): TextCel
 const createBrewingParts = (
   factory: DomElementFactory,
   root: DomElement,
-  actions: BrewingViewActions,
+  actions: BrewingViewActions & Readonly<{ close?: boolean }>,
 ): BrewingParts => {
   const title = factory.createElement('h2')
   setLocalizedText(title, 'brewing.stand')
@@ -202,7 +204,7 @@ const renderBrewingParts = (parts: BrewingParts, model: BrewingViewModel): void 
 export const createBrewingView = (
   factory: DomElementFactory,
   parent: DomElement,
-  actions: BrewingViewActions,
+  actions: BrewingViewActions & Readonly<{ close?: boolean }>,
 ): BrewingView => {
   const root = createRoot(factory, parent)
   const parts = createBrewingParts(factory, root, actions)

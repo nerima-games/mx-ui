@@ -1,4 +1,4 @@
-import { type AnvilView, type AnvilViewActions, createAnvilView } from './anvil-view.js'
+import { type AnvilInteractionView, type AnvilView, type AnvilViewActions, createAnvilView } from './anvil-view.js'
 import type { DomElement, DomElementFactory, DomInputElement, DomInteractiveElement } from './dom-surface.js'
 import { type InventoryView, type InventoryViewActions } from './inventory-view.js'
 import { type StationFailure, createStationLine, createStationScreen, writeStationCondition, writeStationLine } from './enchanting-table-screen-common.js'
@@ -18,7 +18,7 @@ export type AnvilScreenModel = Readonly<{
 
 type AnvilScreen = Readonly<{
   root: DomElement
-  render: (model: AnvilScreenModel) => Result.Result<void, StationFailure<ReturnType<AnvilView['render']>> | StationFailure<ReturnType<InventoryView['render']>> | { readonly _tag: 'InvalidAnvilCondition' }>
+  render: (model: AnvilScreenModel, interaction?: AnvilInteractionView | null) => Result.Result<void, StationFailure<ReturnType<AnvilView['render']>> | StationFailure<ReturnType<InventoryView['render']>> | { readonly _tag: 'InvalidAnvilCondition' }>
 }>
 type AnvilReadings = Readonly<{ cost: DomElement; warning: DomElement; condition: DomElement; disabledOutput: DomElement }>
 const TOO_EXPENSIVE = 40
@@ -53,7 +53,7 @@ const createReadings = (factory: DomElementFactory, content: DomElement): AnvilR
 
 const addStyle = (factory: DomElementFactory, root: DomElement): void => {
   const style = factory.createElement('style')
-  style.textContent = '[data-screen="S22"][data-invalid-output] [data-anvil-slot="output"] { display: none; } [data-screen="S22"] [data-anvil-slot] { width: 64px; height: 64px; } [data-screen="S22"] [data-mx-ui="anvil-screen-warning"] { color: var(--ui-danger); }'
+  style.textContent = '[data-screen="S22"][data-invalid-output] [data-anvil-slot="output"] { display: none; } [data-screen="S22"] [data-anvil-slot] { width: 64px; height: 64px; } [data-screen="S22"] [data-anvil-slot="output"] { width: 76px; height: 76px; } [data-screen="S22"] [data-mx-ui="anvil-screen-warning"] { color: var(--ui-danger); } [data-screen="S22"] [data-mx-ui="anvil"] { display: flex; flex-direction: column; } [data-screen="S22"] [data-mx-ui="anvil-name"] { order: -1; }'
   root.appendChild(style)
 }
 
@@ -109,14 +109,14 @@ const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: 
   return Result.void
 }
 
-const renderAnvilScreen = (model: AnvilScreenModel, anvil: AnvilView, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings }>): ReturnType<AnvilScreen['render']> => {
+const renderAnvilScreen = (model: AnvilScreenModel, anvil: AnvilView, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; interaction?: AnvilInteractionView | null | undefined }>): ReturnType<AnvilScreen['render']> => {
   if (model.condition < MIN_CONDITION || model.condition > MAX_CONDITION) {
     return Result.fail({ _tag: 'InvalidAnvilCondition' as const })
   }
   if (model.anvil === null) {
-    return anvil.render(null)
+    return anvil.render(null, context.interaction)
   }
-  const result = anvil.render(model.anvil)
+  const result = anvil.render(model.anvil, context.interaction)
   if (Result.isFailure(result)) {
     return result
   }
@@ -131,7 +131,7 @@ export const createAnvilScreen = (factory: DomElementFactory, parent: DomElement
   const readings = createReadings(factory, shell.content)
   addStyle(factory, shell.root)
   return {
-    render: (model) => renderAnvilScreen(model, anvil, { readings, shell }),
+    render: (model, interaction) => renderAnvilScreen(model, anvil, { interaction, readings, shell }),
     root: shell.root,
   }
 }

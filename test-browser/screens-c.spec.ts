@@ -12,7 +12,7 @@ for (const [screen, scenario] of [['S10', 'default'], ['S17', 'chest'], ['S31', 
 
 for (const [screen, title, close] of [
   ['S21', 'Enchanting Table', 'Close Esc'], ['S22', 'Anvil', 'Close Esc'],
-  ['S23', 'Brewing Stand', 'Close'], ['S24', 'Farmer (Apprentice · 2 / 5)', 'Close'],
+  ['S23', 'Brewing Stand', 'Close Esc'], ['S24', 'Farmer (Apprentice · 2 / 5)', 'Close Esc'],
 ] as const) {
   test(`${screen} names its dialog and has one close control`, async ({ page }) => {
     await openHarness(page, { screen, scenario: 'default' })
@@ -26,7 +26,7 @@ for (const [screen, title, close] of [
 for (const [screen, selector, size] of [
   ['S21', '[data-enchanting-slot="item"]', 64], ['S22', '[data-anvil-slot="primary-input"]', 64],
   ['S23', '[data-mx-ui="brewing-screen-slot"]', 56], ['S24', '[data-mx-ui="trade-screen-input"]', 64],
-  ['S24', '[data-mx-ui="trade-screen-output"]', 76],
+  ['S24', '[data-mx-ui="trade-screen-output"]', 76], ['S22', '[data-anvil-slot="output"]', 76],
 ] as const) {
   test(`${screen} renders the specified ${String(size)}px slot`, async ({ page }) => {
     await openHarness(page, { screen, scenario: 'default' })
@@ -35,6 +35,20 @@ for (const [screen, selector, size] of [
     expect(box?.height).toBe(size)
   })
 }
+
+test('S24 places a 400px offer list to the left of the selected trade', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await openHarness(page, { screen: 'S24', scenario: 'default' })
+  const root = page.locator('[data-harness-host="S24"] [data-screen="S24"]')
+  const list = await root.locator('[data-mx-ui="trade-screen-offers"]').boundingBox()
+  const detail = await root.locator('[data-mx-ui="trade-screen-detail"]').boundingBox()
+  expect(list?.width).toBe(400)
+  expect(list).not.toBeNull()
+  expect(detail).not.toBeNull()
+  if (list && detail) {
+    expect(list.x + list.width).toBeLessThanOrEqual(detail.x)
+  }
+})
 
 
 

@@ -20,6 +20,9 @@ describe('enchanting work screen', () => {
     }
     expect(view.render(model)).toBe(Result.void)
     const root = fakeElement(view.root)
+    expect(view.render(model, { focusedTarget: 'lapis', status: 'Lapis selected' })).toBe(Result.void)
+    expect(root.find('data-mx-ui', 'enchanting-status')?.textContent).toBe('Lapis selected')
+    expect(root.find('data-enchanting-slot', 'lapis')?.attributes.get('tabindex')).toBe('0')
     expect(root.find('data-mx-ui', 'enchant-level')?.textContent).toBe('Your level: 8')
     expect(root.find('data-mx-ui', 'enchant-shelves')?.textContent).toContain('12 / 15')
     expect(root.find('data-mx-ui', 'enchant-reason')?.textContent).toContain('24')

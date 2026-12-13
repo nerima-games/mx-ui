@@ -9,6 +9,7 @@ import type { InventoryViewModel } from '../domain/inventory-view-model.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 import type { ScreenIndex } from '../screens/values.js'
 import type { TradeViewActions } from '../domain/trade-view-model.js'
+import { addWorkClose } from './inventory-screen-style.js'
 import { createTradeView } from './trade-view.js'
 import { getDisplayName } from '@nerima-games/mc-kernel'
 import { textCell } from './dom-write.js'
@@ -103,6 +104,7 @@ const createOfferRow = (factory: DomElementFactory, content: DomElement, actions
   const root = factory.createElement('div')
   inheritUiLanguage(content, root)
   root.setAttribute('data-mx-ui', 'trade-screen-offer-row')
+  root.setAttribute('role', 'option')
   const button = createOfferButton(factory, root)
   const reason = createStationLine(factory, root, 'trade-screen-offer-reason')
   const row: TradeOfferRow = { button, enabled: false, id: null, reason, root }
@@ -118,6 +120,7 @@ const createOfferRow = (factory: DomElementFactory, content: DomElement, actions
 const renderOfferRow = (row: TradeOfferRow, model: TradeScreenModel, offer: TradeSnapshot['offers'][number]): void => {
   const level = unlockLevel(model, offer.id)
   row.id = offer.id
+  row.root.setAttribute('aria-selected', String(model.selected?.id === offer.id))
   row.enabled = offer.available && typeof level === 'undefined'
   row.root.removeAttribute('hidden')
   if (row.enabled) {
@@ -284,10 +287,11 @@ const renderConfirmation = (readings: TradeReadings, model: TradeScreenModel): v
 
 const createOfferList = (factory: DomElementFactory, shell: ReturnType<typeof createStationScreen>, actions: TradeScreenActions): OfferList => {
   const style = factory.createElement('style')
-  style.textContent = '[data-screen="S24"] [data-mx-ui="trade-offers"] { display: none; } [data-screen="S24"] [data-mx-ui="trade-screen-offer"]:disabled { border-style: dashed; }'
+  style.textContent = '[data-screen="S24"] [data-mx-ui="trade-offers"] { display: none; } [data-screen="S24"] [data-mx-ui="trade-screen-offer"]:disabled { border-style: dashed; } [data-screen="S24"] [data-mx-ui="trade-screen-offer-row"][aria-selected="true"] { outline: 2px solid var(--ui-accent); outline-offset: -2px; } [data-screen="S24"] [data-mx-ui="work-screen-content"] { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 8px; } [data-screen="S24"] [data-mx-ui="work-screen-content"] > h1 { grid-column: 1 / -1; } [data-screen="S24"] [data-mx-ui="trade-screen-offers"] { width: 400px; grid-column: 1; grid-row: 3 / span 10; } [data-screen="S24"] [data-mx-ui="trade-screen-detail"] { grid-column: 2; } @media (max-width: 700px) { [data-screen="S24"] [data-mx-ui="work-screen-content"] { display: block; } [data-screen="S24"] [data-mx-ui="trade-screen-offers"] { width: 100%; } }'
   shell.root.appendChild(style)
   const offers = factory.createElement('div')
   offers.setAttribute('data-mx-ui', 'trade-screen-offers')
+  offers.setAttribute('role', 'listbox')
   shell.content.appendChild(offers)
   return { actions, content: offers, factory, rows: [] }
 }
@@ -329,12 +333,20 @@ const renderTradeReadings = (view: Readonly<{ shell: ReturnType<typeof createSta
   renderConfirmation(view.readings, model)
 }
 
+const createDetail = (factory: DomElementFactory, parent: DomElement): DomElement => {
+  const detail = factory.createElement('div')
+  detail.setAttribute('data-mx-ui', 'trade-screen-detail')
+  parent.appendChild(detail)
+  return detail
+}
+
 export const createTradeScreen = (factory: DomElementFactory, parent: DomElement, actions: TradeScreenActions): TradeScreen => {
   const shell = createStationScreen(factory, parent, { inventory: actions.inventory, screen: 'S24', title: 'trade.level' })
+  addWorkClose(factory, shell.root, () => actions.trade.onIntent({ _tag: 'CloseTradeUi' }))
   const current: CurrentTrade = { model: null }
-  const trade = createTradeView(factory, shell.content, actions.trade)
+  const trade = createTradeView(factory, shell.content, { ...actions.trade, close: false })
   const list = createOfferList(factory, shell, actions)
-  const readings = createReadings(factory, shell.content, actions)
+  const readings = createReadings(factory, createDetail(factory, shell.content), actions)
   readings.output.addEventListener('click', (event) => handleOutput(current, actions, event))
   return {
     render: (model) => {

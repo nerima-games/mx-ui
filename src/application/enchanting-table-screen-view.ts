@@ -1,6 +1,6 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import { ENCHANTING_OFFER_IDS, type EnchantingOfferId, type EnchantingTableViewModel } from '../domain/enchanting-table-view-model.js'
-import { type EnchantingTableView, type EnchantingTableViewActions, createEnchantingTableView } from './enchanting-table-view.js'
+import { type EnchantingInteractionView, type EnchantingTableView, type EnchantingTableViewActions, createEnchantingTableView } from './enchanting-table-view.js'
 import { type InventoryView, type InventoryViewActions } from './inventory-view.js'
 import { Result, Schema } from 'effect'
 import { type StationFailure, createStationLine, createStationScreen, writeStationEffect, writeStationLine } from './enchanting-table-screen-common.js'
@@ -28,7 +28,7 @@ export type EnchantingScreenModel = Readonly<{
 
 type EnchantingScreen = Readonly<{
   root: DomElement
-  render: (model: EnchantingScreenModel) => Result.Result<void, StationFailure<ReturnType<EnchantingTableView['render']>> | StationFailure<ReturnType<InventoryView['render']>>>
+  render: (model: EnchantingScreenModel, interaction?: EnchantingInteractionView | null) => Result.Result<void, StationFailure<ReturnType<EnchantingTableView['render']>> | StationFailure<ReturnType<InventoryView['render']>>>
 }>
 type OfferLines = { button: DomInteractiveElement; required: DomElement; effect: DomElement; cost: DomElement; reason: DomElement; activate: (() => void) | null }
 type Readings = Readonly<{ level: DomElement; shelves: DomElement; hint: DomElement; offers: ReadonlyArray<OfferLines> }>
@@ -136,7 +136,7 @@ const renderReadings = (readings: Readings, model: EnchantingScreenModel, action
 
 const addStyle = (factory: DomElementFactory, root: DomElement): void => {
   const style = factory.createElement('style')
-  style.textContent = '[data-screen="S21"] [data-enchanting-slot] { width: 64px; height: 64px; } [data-screen="S21"] [data-mx-ui="enchanting-offers"] { display: none; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"] { min-height: 72px; width: 100%; text-align: left; } [data-screen="S21"] [data-mx-ui="enchant-required-level"] { font-size: 24px; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"]:disabled { border-style: dashed; }'
+  style.textContent = '[data-screen="S21"] [data-enchanting-slot] { width: 64px; height: 64px; } [data-screen="S21"] [data-mx-ui="enchanting-offers"] { display: none; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"] { min-height: 72px; width: 100%; text-align: left; } [data-screen="S21"] [data-mx-ui="enchant-required-level"] { font-size: 24px; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"]:disabled { border-style: dashed; } @media (min-width: 641px) { [data-screen="S21"] [data-mx-ui="work-screen-content"] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } [data-screen="S21"] [data-mx-ui="work-screen-content"] > h1 { grid-column: 1 / -1; } [data-screen="S21"] [data-mx-ui="work-screen-content"] > :not(h1):not([data-mx-ui="enchanting-screen-offer"]) { grid-column: 1; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"] { grid-column: 2; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"]:nth-of-type(1) { grid-row: 2; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"]:nth-of-type(2) { grid-row: 3; } [data-screen="S21"] [data-mx-ui="enchanting-screen-offer"]:nth-of-type(3) { grid-row: 4; } }'
   root.appendChild(style)
 }
 
@@ -154,8 +154,8 @@ export const createEnchantingTableScreen = (factory: DomElementFactory, parent: 
   addStyle(factory, shell.root)
   const readings = createReadings(factory, shell.content)
   return {
-    render: (model) => {
-      const result = enchanting.render(model.enchanting)
+    render: (model, interaction) => {
+      const result = enchanting.render(model.enchanting, interaction)
       if (Result.isFailure(result)) {
         return result
       }
