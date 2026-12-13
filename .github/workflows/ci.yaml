@@ -51,6 +51,8 @@ jobs:
           public-api-baseline: .ast-grep/public-api-baseline.json
 
   ci:
+    outputs:
+      status_checks: ${{ steps.suite-count.outputs.status_checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -109,7 +111,11 @@ jobs:
           fi
 
       - name: Coverage
-        run: nix develop --command pnpm test:coverage
+        run: nix develop --command pnpm test:coverage --reporter=json --outputFile=vitest-report.json
+
+      - name: Count unit tests
+        id: suite-count
+        run: nix develop --command pnpm exec tsx scripts/status/suite-count.ts mx-ui vitest-report.json >> "$GITHUB_OUTPUT"
 
       # Exercise the exact packed bytes in a clean consumer before a release
       # can be created. verify-package.mjs's consumer install resolves
@@ -223,6 +229,13 @@ jobs:
       # Verify outcome as its verdict, once a row is measured by an mx-ui test.
       - name: Write status checks
         run: printf '[]\n' > status-checks.json
+
+      - name: Add unit test count checks
+        env:
+          STATUS_CHECKS: ${{ needs.ci.outputs.status_checks }}
+        run: |
+          jq --argjson counts "${STATUS_CHECKS:-[]}" '. + $counts' status-checks.json > status-checks.merged.json
+          mv status-checks.merged.json status-checks.json
 
       # Pinned to a commit (SUPPLY_CHAIN.md "アクションの固定").
       - name: Publish status
