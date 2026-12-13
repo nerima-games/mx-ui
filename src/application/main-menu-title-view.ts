@@ -58,7 +58,7 @@ const createTitleParts = (factory: DomElementFactory, parent: DomElement): Title
   inheritUiLanguage(parent, root)
   root.setAttribute('data-screen', 'S01')
   root.setAttribute('data-mx-ui', 'S01')
-  setStyles(root, { 'background-image': 'linear-gradient(180deg, #0E1630 0%, #22335C 55%, #5B4E6E 100%)', 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', height: 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))', 'min-height': '100%', 'overflow-y': 'auto', padding: 'clamp(32px, 12vh, 88px) clamp(24px, 7.5vw, 96px)', position: 'relative' })
+  setStyles(root, { 'background-image': 'linear-gradient(180deg, #0E1630 0%, #22335C 55%, #5B4E6E 100%)', 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', height: 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))', 'min-height': '100%', 'overflow-wrap': 'anywhere', 'overflow-y': 'auto', padding: 'clamp(32px, 12vh, 88px) clamp(24px, 7.5vw, 96px)', position: 'relative' })
   declarePalette(root)
   addTitleHills(factory, root)
   const panel = createTitlePanel(factory, root)

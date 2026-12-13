@@ -44,7 +44,7 @@ const createBonusButton = (factory: DomElementFactory, parent: DomElement): DomI
   root.setAttribute('role', 'switch')
   root.setAttribute('aria-checked', 'false')
   root.setAttribute('data-mx-ui', 'menu-bonus-chest')
-  setStyles(root, { 'background-color': PALETTE_VAR.surfaceRaised, color: PALETTE_VAR.ink, 'min-height': 'var(--ui-hit-min, 44px)', 'min-width': 'var(--ui-hit-min, 44px)' })
+  setStyles(root, { 'background-color': PALETTE_VAR.surfaceRaised, color: PALETTE_VAR.ink })
   writeLocalizedTextUsing(textCell(root), (language) => decode(SCREEN_STRINGS['create.bonusChest'][language]))
   parent.appendChild(root)
   return root
@@ -62,7 +62,7 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
   inheritUiLanguage(parent, root)
   root.setAttribute('data-screen', 'S02')
   root.setAttribute('data-mx-ui', 'S02')
-  setStyles(root, { 'background-image': 'linear-gradient(180deg, #0E1630 0%, #22335C 55%, #5B4E6E 100%)', 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', height: 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))', 'min-height': '100%', 'overflow-y': 'auto', padding: '32px 16px' })
+  setStyles(root, { 'background-image': 'linear-gradient(180deg, #0E1630 0%, #22335C 55%, #5B4E6E 100%)', 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', height: 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))', 'min-height': '100%', 'overflow-wrap': 'anywhere', 'overflow-y': 'auto', padding: '32px 16px' })
   declarePalette(root)
   parent.appendChild(root)
   return root
@@ -171,7 +171,7 @@ const createTypeItem = (parts: CreateParts, group: DomElement, options: { readon
 const createSeed = (parts: CreateParts, advanced: DomElement) => {
   const seed = parts.factory.createElement('input')
   seed.setAttribute('data-testid', 'input-S02-seed')
-  setStyles(seed, { 'min-height': 'var(--ui-hit-min, 44px)' })
+  setStyles(seed, { 'box-sizing': 'border-box', 'min-height': 'var(--ui-hit-min, 44px)', width: '100%' })
   attachInputLabel(parts, { container: advanced, input: seed, key: 'create.seed' })
   const error = parts.factory.createElement('p')
   inheritUiLanguage(parts.root, error)
@@ -185,15 +185,19 @@ const createWorldTypes = (parts: CreateParts, advanced: DomElement, choose: Radi
   advanced.appendChild(group)
   return (['standard', 'flat'] as const).map((value) => createTypeItem(parts, group, { choose, value }))
 }
-const createAdvanced = (parts: CreateParts, choose: RadioHandlers['worldType']) => {
-  const advanced = parts.factory.createElement('details')
+const createAdvancedSummary = (parts: CreateParts): DomElement => {
   const summary = parts.factory.createElement('summary')
   setStyles(summary, { 'min-height': 'var(--ui-hit-min, 44px)' })
   localized(parts.root, summary, 'create.advanced')
-  advanced.appendChild(summary)
+  return summary
+}
+const createAdvanced = (parts: CreateParts, choose: RadioHandlers['worldType']) => {
+  const advanced = parts.factory.createElement('details')
+  advanced.appendChild(createAdvancedSummary(parts))
   const { error, seed } = createSeed(parts, advanced)
   const types = createWorldTypes(parts, advanced, choose)
   const bonus = createBonusChestControl(parts.factory, advanced)
+  setStyles(bonus.root, { 'min-height': 'var(--ui-hit-min, 44px)', 'min-width': 'var(--ui-hit-min, 44px)' })
   parts.panel.appendChild(advanced)
   return { bonus, error, seed, types }
 }
