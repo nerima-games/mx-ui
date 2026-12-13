@@ -16,7 +16,7 @@ Decode inputs with `ScreenIdentifierSchema`, `ScreenAssetSourceSchema`, `ScreenI
 
 ## Work screens
 
-`createInventoryScreen`, `createCraftingTableView`, `createFurnaceScreen`, `createChestStorageContainerView`, `createChestStorageMachineView`, and `createCreativeInventoryScreenView` compose the existing inventory and station views. The host supplies their models and handles the actions passed to each constructor. The crafting table accepts optional `recipeDetails` keyed by recipe ID for the next goal and missing materials. The furnace screen requires fuel items remaining and cooking seconds remaining; seconds must be finite and nonnegative. Machine storage receives its powered state from the host.
+`createInventoryScreen`, `createCraftingTableView`, `createFurnaceScreen`, `createChestStorageContainerView`, `createChestStorageMachineView`, and `createCreativeInventoryScreenView` compose the existing inventory and station views. The host supplies their models and handles the actions passed to each constructor. The crafting table accepts optional `recipeDetails` keyed by recipe ID for the next goal and missing materials. The furnace screen requires fuel items remaining and cooking seconds remaining; seconds must be finite and nonnegative. Machine storage receives its powered state from the host and accepts the existing chest interaction when rendering. Crafting shortage counts and furnace hunger goals must be finite and nonnegative.
 
 `RecipeBookViewOptions.tablePresentation` enables the crafting table's recipe badges and ingredient details. Its optional `tableDetails` callback supplies the matching recipe's goal and shortage details.
 

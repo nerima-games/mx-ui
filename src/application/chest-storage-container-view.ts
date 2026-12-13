@@ -4,7 +4,7 @@ import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { Result, Schema } from 'effect'
 import { type TextCell, textCell } from './dom-write.js'
 import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
-import { addWorkClose, addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
+import { addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 
@@ -146,7 +146,6 @@ export const createChestStorageContainerView = (
   actions?: ChestStorageContainerActions,
 ): ChestStorageContainerView => {
   const root = createRoot(factory, parent)
-  addWorkClose(factory, root, actions?.onClose)
   const elements = createElements(factory, root)
   createButtons(factory, root, actions)
   const storage = createChestStorageView(factory, root, actions)

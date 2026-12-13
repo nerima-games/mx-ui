@@ -10,6 +10,25 @@ import { recipeBookViewModel } from '../src/domain/recipe-book-view-model'
 import { craftingIngredient } from '@nerima-games/mc-kernel'
 
 describe('crafting table', () => {
+  it('rejects invalid shortage counts', () => {
+    const decode = Schema.decodeUnknownResult(CraftingMissingCountSchema)
+    for (const value of [0, 0.25, 8]) {
+      expect(Result.isSuccess(decode(value))).toBe(true)
+    }
+    for (const value of [-0.01, Infinity, -Infinity, NaN]) {
+      expect(Result.isFailure(decode(value))).toBe(true)
+    }
+  })
+
+  it('returns a typed failure for invalid inventory regions', () => {
+    const factory = fakeDocument()
+    const view = createCraftingTableView(factory, factory.createElement('main'))
+    for (const regions of [null, 'invalid', [null], [{ id: 'invalid' }]]) {
+      const inventory = { ...inventoryViewModel(emptyInventorySnapshot) }
+      expect(Reflect.set(inventory, 'regions', regions)).toBe(true)
+      expect(view.render({ inventory, recipes: { craftable: [], uncraftable: [] } })).toEqual(Result.fail({ _tag: 'InvalidInventoryViewInput', field: 'model' }))
+    }
+  })
   it('renders a three by three grid and player storage alongside the recipe book', () => {
     const document = fakeDocument()
     const view = createCraftingTableView(document, document.createElement('main'))

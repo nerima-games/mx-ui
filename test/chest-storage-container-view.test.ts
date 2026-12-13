@@ -5,12 +5,22 @@ import { chestStorageViewModel } from '../src/domain/chest-storage-view-model'
 import { fakeDocument, fakeElement } from './fake-dom'
 
 describe('storage containers', () => {
+  it('dispatches the single close button to the host', () => {
+    const factory = fakeDocument()
+    let calls = 0
+    const view = createChestStorageContainerView(factory, factory.createElement('main'), { onClose: () => { calls += 1 } })
+    const root = fakeElement(view.root)
+    expect(root.findAll('data-mx-ui', 'work-close').length + root.findAll('data-mx-ui', 'chest-storage-close').length).toBe(1)
+    fakeElement(root.find('data-mx-ui', 'chest-storage-close')).dispatch('click')
+    expect(calls).toBe(1)
+  })
   it.each(['chest', 'ender', 'shulker'] as const)('renders the %s state', (kind) => {
     const factory = fakeDocument()
     const view = createChestStorageContainerView(factory, factory.createElement('main'))
     const storage = chestStorageViewModel({ chest: [], chestSlotCount: 27, playerInventory: [], cursor: undefined, selectedSlot: undefined })
     expect(view.render({ kind, storage })).toBe(Result.void)
     const root = fakeElement(view.root)
+    expect(root.findAll('data-mx-ui', 'work-close').length + root.findAll('data-mx-ui', 'chest-storage-close').length).toBe(1)
     expect(root.attributes.get('data-screen-state')).toBe(kind)
     expect(root.find('data-mx-ui', 'storage-used')?.textContent).toContain('0 / 27')
     expect(root.find('data-mx-ui', 'storage-description')?.textContent).not.toBe('')

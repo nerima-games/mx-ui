@@ -2,6 +2,14 @@ import { expect, type Page, test } from '@playwright/test'
 import { openHarness } from './harness'
 import { fileURLToPath } from 'node:url'
 
+for (const [screen, scenario] of [['S10', 'default'], ['S17', 'chest'], ['S31', 'hopper'], ['S31', 'dispenser']] as const) {
+  test(`${screen}/${scenario} has one close button`, async ({ page }) => {
+    await openHarness(page, { screen, scenario })
+    const root = page.locator(`[data-harness-host="${screen}"][data-harness-scenario="${scenario}"] [data-screen="${screen}"]`)
+    await expect(root.locator('[data-mx-ui="work-close"], [data-mx-ui="chest-storage-close"], [data-mx-ui="furnace-close"]')).toHaveCount(1)
+  })
+}
+
 
 
 for (const [screenId, surface] of [

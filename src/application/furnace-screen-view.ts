@@ -117,7 +117,8 @@ export const createFurnaceScreen = (
   addWorkClose(factory, shell.root, actions?.furnace?.onClose)
   createHeading(factory, shell.root)
   hideLegacyReadings(factory, shell.root)
-  const furnace = createFurnaceView(factory, shell.content, actions?.furnace)
+  const { onClose: _onClose, ...furnaceActions } = actions?.furnace ?? {}
+  const furnace = createFurnaceView(factory, shell.content, furnaceActions)
   const readings = createReadings(factory, shell.content)
   addWorkGuides(factory, shell.root)
   return {

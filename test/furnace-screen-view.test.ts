@@ -8,6 +8,27 @@ import { fakeDocument, fakeElement } from './fake-dom'
 import { applyUiLanguage } from '../src/application/ui-localization'
 
 describe('furnace screen', () => {
+  it.each([false, true])('has one close button with callback=%s', (hasCallback) => {
+    const factory = fakeDocument()
+    let calls = 0
+    const view = createFurnaceScreen(factory, factory.createElement('main'), hasCallback ? { furnace: { onClose: () => { calls += 1 } } } : {})
+    const root = fakeElement(view.root)
+    const buttons = [...root.findAll('data-mx-ui', 'work-close'), ...root.findAll('data-mx-ui', 'furnace-close')]
+    expect(buttons).toHaveLength(1)
+    if (hasCallback) {
+      buttons[0]?.dispatch('click')
+      expect(calls).toBe(1)
+    }
+  })
+  it('rejects invalid goal hunger values', () => {
+    const decode = Schema.decodeUnknownResult(FurnaceGoalHungerSchema)
+    for (const value of [0, 0.25, 8]) {
+      expect(Result.isSuccess(decode(value))).toBe(true)
+    }
+    for (const value of [-0.01, Infinity, -Infinity, NaN]) {
+      expect(Result.isFailure(decode(value))).toBe(true)
+    }
+  })
   it('inherits a language applied before the work screen is mounted', () => {
     const factory = fakeDocument()
     const parent = Object.assign(factory.createElement('main'), { querySelectorAll: () => [] })

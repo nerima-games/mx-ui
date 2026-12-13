@@ -1,10 +1,10 @@
-import { type ChestStorageView, type ChestStorageViewActions, createChestStorageView } from './chest-storage-view.js'
+import { type ChestStorageInteractionView, type ChestStorageView, type ChestStorageViewActions, createChestStorageView } from './chest-storage-view.js'
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { HOPPER_TRANSFER_COOLDOWN_TICKS, TICKS_PER_SECOND } from '@nerima-games/mc-sim'
 import { Result, Schema } from 'effect'
 import { type TextCell, textCell } from './dom-write.js'
 import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
-import { addWorkClose, addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
+import { addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import type { ChestStorageMachineViewModel } from '../domain/chest-storage-machine-view-model.js'
 import { HOTBAR_SLOT_COUNT } from '../domain/hud-view-model.js'
@@ -12,7 +12,7 @@ import { SCREEN_STRINGS } from '../screens/strings.js'
 
 export type ChestStorageMachineView = {
   readonly root: DomElement
-  readonly render: (model: ChestStorageMachineViewModel | null) => ReturnType<ChestStorageView['render']>
+  readonly render: (model: ChestStorageMachineViewModel | null, interaction?: ChestStorageInteractionView) => ReturnType<ChestStorageView['render']>
 }
 
 type MachineElements = Readonly<{ root: DomElement; rules: TextCell; status: TextCell; title: TextCell }>
@@ -102,14 +102,15 @@ const updateReadings = (elements: MachineElements, model: ChestStorageMachineVie
   writeLocalizedTextUsing(elements.rules, (language) => text(ruleText(model, language)))
 }
 
-const renderMachine = (elements: MachineElements, storage: ChestStorageView, model: ChestStorageMachineViewModel | null): ReturnType<ChestStorageView['render']> => {
+const renderMachine = (elements: MachineElements, storage: ChestStorageView, input: readonly [ChestStorageMachineViewModel | null, ChestStorageInteractionView | undefined]): ReturnType<ChestStorageView['render']> => {
+  const [model, interaction] = input
   if (model === null) {
     return Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'model' })
   }
   if (model.kind !== 'hopper' && model.kind !== 'dispenser') {
     return Result.fail({ _tag: 'InvalidChestStorageViewInput', field: 'kind' })
   }
-  const result = storage.render(model.storage)
+  const result = storage.render(model.storage, interaction)
   if (Result.isFailure(result)) {
     return result
   }
@@ -123,7 +124,6 @@ export const createChestStorageMachineView = (
   actions?: ChestStorageViewActions,
 ): ChestStorageMachineView => {
   const root = createRoot(factory, parent)
-  addWorkClose(factory, root, actions?.onClose)
   const elements = createElements(factory, root)
   const storage = createChestStorageView(factory, root, { ...actions, layout: {
     columns: (capacity) => {
@@ -145,5 +145,5 @@ export const createChestStorageMachineView = (
     },
   } })
   addWorkGuides(factory, root)
-  return { render: (model) => renderMachine(elements, storage, model), root }
+  return { render: (model, interaction) => renderMachine(elements, storage, [model, interaction]), root }
 }

@@ -13,7 +13,10 @@ import { SCREEN_STRINGS } from '../screens/strings.js'
 import { createCraftingTableRecipes } from './crafting-table-recipes.js'
 
 export type CraftingMissingCount = number & Brand.Brand<'CraftingMissingCount'>
-export const CraftingMissingCountSchema: Schema.Codec<CraftingMissingCount, number> = Schema.Number.pipe(Schema.brand('CraftingMissingCount'))
+const ZERO = 0
+export const CraftingMissingCountSchema: Schema.Codec<CraftingMissingCount, number> = Schema.Finite.check(
+  Schema.isGreaterThanOrEqualTo(ZERO),
+).pipe(Schema.brand('CraftingMissingCount'))
 
 export type CraftingTableRecipeDetail = Readonly<{
   recipeId: RecipeId
@@ -81,6 +84,13 @@ const createHeading = (factory: DomElementFactory, root: DomElement): void => {
 const forTable = (entries: RecipeBookViewModel['craftable']): RecipeBookViewModel['craftable'] =>
   entries.filter((entry) => entry.gridWidths.includes(TABLE_GRID_WIDTH)).map((entry) => ({ ...entry, gridWidths: [TABLE_GRID_WIDTH] }))
 
+const tableRegions = (model: InventoryViewModel): InventoryViewModel['regions'] => {
+  if (!Array.isArray(model.regions)) {
+    return model.regions
+  }
+  return model.regions.filter((region) => region?.id !== 'armour' && region?.id !== 'offhand')
+}
+
 const createDetails = (factory: DomElementFactory, root: DomElement): ((model: CraftingTableViewModel) => void) => {
   const status = factory.createElement('p')
   status.setAttribute('data-mx-ui', 'table-status')
@@ -109,7 +119,7 @@ const renderTable = (
   const [requested] = interaction
   const result = inventory.render({
     ...model.inventory,
-    regions: model.inventory.regions.filter((region) => region.id === 'crafting-grid' || region.id === 'main' || region.id === 'hotbar'),
+    regions: tableRegions(model.inventory),
   }, requested)
   recipes.render({ craftable: forTable(model.recipes.craftable), uncraftable: forTable(model.recipes.uncraftable) }, model.recipeDetails)
   return result
