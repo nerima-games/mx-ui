@@ -65,6 +65,26 @@ test('S09 shows the recipe book and a three by three crafting grid', async ({ pa
   await expect(screen.locator('[data-region="hotbar"] [data-mx-ui="slot"]')).toHaveCount(9)
 })
 
+test('S08 work-screen styles do not change the existing inventory surface', async ({ page }) => {
+  await openHarness(page, { screen: 'S08', scenario: 'default' })
+  const widths = await page.evaluate(() => {
+    const surfaces = ['S08', 'unrelated'].map((screen) => {
+      const root = document.createElement('div')
+      root.setAttribute('data-screen', screen)
+      const button = document.createElement('button')
+      root.append(button)
+      document.body.append(root)
+      return { button, root }
+    })
+    const result = surfaces.map(({ button }) => getComputedStyle(button).minWidth)
+    for (const { root } of surfaces) {
+      root.remove()
+    }
+    return result
+  })
+  expect(widths[0]).toBe(widths[1])
+})
+
 const navigationModule = `/@fs${fileURLToPath(new URL('../src/application/inventory-navigation.ts', import.meta.url))}`
 
 const installNavigation = async (page: Page, screen: 'S08' | 'S31'): Promise<void> => {
