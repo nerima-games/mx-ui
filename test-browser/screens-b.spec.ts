@@ -69,6 +69,10 @@ const GROUNDS: Readonly<Record<string, string>> = {
   'S18/blocked': '[data-testid="toast-S18"]',
   'S18/sleeping': '[data-testid="veil-S18"]',
   'S18/waiting': '[data-testid="veil-S18"]',
+  'S19/disconnected': '[role="alertdialog"]',
+  'S19/playerList': 'section',
+  'S19/typing': '[data-testid="input-S19-chat"]',
+  'S19/unstable': '[data-testid="unstable-S19"]',
 }
 const VIEWPORTS = [{ height: 568, width: 320 }, { height: 844, width: 390 }] as const
 
@@ -357,4 +361,96 @@ test('the settings screen reports a slider change', async ({ page }) => {
   await slider.focus()
   await slider.press('ArrowRight')
   await expect(page.getByTestId('diagnostics-intents')).toContainText('"change"')
+})
+
+const S19 = (scenario: string, query = '') => `/?screen=S19&scenario=${scenario}&panel=0&w=1280&h=720&safe=0&lang=en${query}`
+/** The intent log only updates while the debug panel is on; hide it so it covers nothing. */
+const openWithIntents = async (page: Page, scenario: string): Promise<void> => {
+  await page.goto(S19(scenario).replace('panel=0', 'panel=1'))
+  await page.locator('[data-harness-page]').evaluate((element) => { element.setAttribute('data-panel-hidden', 'true') })
+  await page.locator('[data-debug-panel]').evaluate((element) => { (element as HTMLElement).hidden = true })
+}
+
+test('chat opens bottom left with a 44px white-framed input and lets the game receive clicks elsewhere', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto(S19('typing'))
+  const screen = page.locator(host('S19', 'typing'))
+  const input = screen.getByTestId('input-S19-chat')
+  await expect(input).toBeFocused()
+  const box = await input.boundingBox()
+  expect(box!.height).toBe(44)
+  expect(box!.y + box!.height).toBeGreaterThan(720 - 40)
+  const panel = await screen.locator('[role="log"]').locator('xpath=..').boundingBox()
+  expect(panel!.x).toBeLessThanOrEqual(16)
+  expect(panel!.width).toBeLessThanOrEqual(520)
+  expect(await input.evaluate((element) => getComputedStyle(element).borderTopColor)).toBe('rgb(242, 239, 230)')
+  expect(await page.evaluate(() => document.elementFromPoint(640, 200)?.closest('[data-screen="S19"]') ?? null)).toBeNull()
+})
+
+test('chat sends on Enter, ignores Enter during IME composition and reports Escape without clearing the draft', async ({ page }) => {
+  await openWithIntents(page, 'typing')
+  const input = page.locator(host('S19', 'typing')).getByTestId('input-S19-chat')
+  await input.fill('こんにちは')
+  await input.evaluate((element) => { element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, isComposing: true, key: 'Enter' })) })
+  expect(await intents(page)).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect.poll(() => intents(page)).toEqual(['close'])
+  await expect(input).toHaveValue('こんにちは')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => intents(page)).toEqual(['close', 'send'])
+  await expect(input).toHaveValue('')
+})
+
+test('a failed chat line offers a retry at a 44px target', async ({ page }) => {
+  await openWithIntents(page, 'typing')
+  const retry = page.locator(host('S19', 'typing')).getByTestId('btn-S19-retry-3')
+  await expect(retry).toBeVisible()
+  await expect(retry).toHaveText('Not sent · Retry')
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await retry.click()
+  await expect.poll(() => intents(page)).toEqual(['retry'])
+})
+
+test('the player list sits top centre at most 480px wide and shows no per-player response time', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto(S19('playerList'))
+  const screen = page.locator(host('S19', 'playerList'))
+  const panel = screen.locator('section')
+  await expect(panel).toContainText('Friends server · 3 / 8 players')
+  const box = await panel.boundingBox()
+  expect(box!.width).toBeLessThanOrEqual(480)
+  expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThanOrEqual(1)
+  expect(box!.y).toBeLessThanOrEqual(24)
+  await expect(panel).not.toContainText(/\d\s*ms/u)
+  await expect(panel.getByText('Lagging').locator('visible=true')).toHaveCount(0)
+})
+
+test('the unstable banner sits top centre in the warning colour and does not block the game', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto(S19('unstable'))
+  const banner = page.locator(host('S19', 'unstable')).getByTestId('unstable-S19')
+  await expect(banner).toHaveText('Unstable connection (620 ms). Movement may lag.')
+  expect(await banner.evaluate((element) => getComputedStyle(element).borderTopColor)).toBe('rgb(242, 169, 59)')
+  const box = await banner.boundingBox()
+  expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThanOrEqual(1)
+  expect(box!.y).toBeLessThanOrEqual(24)
+  expect(await page.evaluate(() => document.elementFromPoint(640, 360)?.closest('[data-screen="S19"]') ?? null)).toBeNull()
+})
+
+test('the disconnect dialog holds focus, stays open on Escape and offers both exits at 320x568 without scrolling', async ({ page }) => {
+  await page.setViewportSize({ height: 568, width: 320 })
+  await page.goto('/?screen=S19&scenario=disconnected&panel=1&w=320&h=568&safe=44&lang=ja')
+  await page.locator('[data-harness-page]').evaluate((element) => { element.setAttribute('data-panel-hidden', 'true') })
+  await page.locator('[data-debug-panel]').evaluate((element) => { (element as HTMLElement).hidden = true })
+  const screen = page.locator(host('S19', 'disconnected'))
+  const dialog = screen.getByRole('alertdialog')
+  await expect(dialog).toContainText('自動で再接続しています… 2 回目 / 5 回')
+  await expect(screen.getByTestId('btn-S19-reconnect')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  const root = screen.locator('[data-screen="S19"]')
+  expect(await root.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true)
+  await screen.getByTestId('btn-S19-title').click()
+  await expect.poll(() => intents(page)).toEqual(['quitToTitle'])
+  expect(await page.evaluate(() => document.elementFromPoint(160, 284)?.closest('[role="alertdialog"]') !== null)).toBe(true)
 })
