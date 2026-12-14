@@ -295,3 +295,66 @@ test('the ending after a single day uses the singular sentence', async ({ page }
   await page.goto('/?screen=S26&scenario=singleDay&panel=0&lang=en')
   await expect(page.locator(host('S26', 'singleDay'))).toContainText('That was 1 day ago.')
 })
+
+test('the settings screen opens on the selected tab without scrolling at 320x568', async ({ page }) => {
+  await page.setViewportSize({ height: 568, width: 320 })
+  await page.goto('/?screen=S12&scenario=pause&panel=0&w=320&h=568&safe=0&lang=en')
+  const screen = page.locator(host('S12', 'pause'))
+  await expect(screen.getByTestId('btn-S12-tab-video')).toBeFocused()
+  expect(await screen.locator('[data-screen="S12"]').evaluate((element) => element.scrollTop)).toBe(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('the settings screen lists the Game tab only from the pause menu', async ({ page }) => {
+  await page.goto('/?screen=S12&scenario=pause&panel=0&lang=en')
+  await expect(page.locator(host('S12', 'pause')).getByRole('tab')).toHaveCount(6)
+  await page.goto('/?screen=S12&scenario=title&panel=0&lang=en')
+  await expect(page.locator(host('S12', 'title')).getByRole('tab')).toHaveCount(5)
+})
+
+test('the settings screen switches tabs by arrow key and shows only that tab', async ({ page }) => {
+  await page.goto('/?screen=S12&scenario=pause&panel=0&lang=en')
+  const screen = page.locator(host('S12', 'pause'))
+  await expect(screen.getByLabel('Field of view')).toBeVisible()
+  await screen.getByTestId('btn-S12-tab-video').press('ArrowDown')
+  await expect(screen.getByTestId('btn-S12-tab-audio')).toBeFocused()
+  await expect(screen.getByTestId('btn-S12-tab-audio')).toHaveAttribute('aria-selected', 'true')
+  await expect(screen.getByLabel('Field of view')).toBeHidden()
+  await expect(screen.getByLabel('Master')).toBeVisible()
+})
+
+test('the settings screen marks the search match and hides the other rows', async ({ page }) => {
+  await page.goto('/?screen=S12&scenario=pause&panel=0&lang=en')
+  const screen = page.locator(host('S12', 'pause'))
+  await screen.getByTestId('search-S12').fill('field')
+  const hit = screen.locator('#S12-label-fov span').nth(1)
+  await expect(hit).toHaveText('Field')
+  expect(await hit.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe('underline')
+  await expect(screen.getByLabel('Brightness')).toBeHidden()
+  await screen.getByTestId('search-S12').fill('zzzz')
+  await expect(screen.getByText('No results').locator('visible=true')).toHaveCount(1)
+})
+
+test('the settings screen shows a switch as a glyph, a word, and a border', async ({ page }) => {
+  await page.goto('/?screen=S12&scenario=pause&panel=0&lang=en')
+  const clouds = page.locator(host('S12', 'pause')).getByTestId('toggle-S12-clouds')
+  await expect(clouds).toHaveText('● On')
+  const border = await clouds.evaluate((element) => ({ color: getComputedStyle(element).borderTopColor, width: getComputedStyle(element).borderTopWidth }))
+  expect(border.width).toBe('2px')
+  expect(border.color).not.toBe('rgb(118, 118, 118)')
+})
+
+test('the settings screen hides toggled elements completely', async ({ page }) => {
+  await page.goto('/?screen=S12&scenario=pause&panel=0&lang=en')
+  const hidden = await page.locator(host('S12', 'pause')).locator('[hidden]').evaluateAll((elements) => elements.map((element) => getComputedStyle(element).display))
+  expect(hidden.length).toBeGreaterThan(0)
+  expect(new Set(hidden)).toEqual(new Set(['none']))
+})
+
+test('the settings screen reports a slider change', async ({ page }) => {
+  await page.goto('/?screen=S12&scenario=pause&panel=1&lang=en')
+  const slider = page.locator(host('S12', 'pause')).getByTestId('slider-S12-fov')
+  await slider.focus()
+  await slider.press('ArrowRight')
+  await expect(page.getByTestId('diagnostics-intents')).toContainText('"change"')
+})
