@@ -169,7 +169,7 @@ type ChatRow = {
 
 type ChatRowOptions = { readonly list: DomElement; readonly index: number; readonly retry: (line: ScreenQuantity) => void }
 const createChatRow = (factory: DomElementFactory, root: DomElement, options: ChatRowOptions): ChatRow => {
-  const row = createElement(factory, root, { parent: options.list, styles: { margin: '2px 0', 'overflow-wrap': 'anywhere' }, tag: 'li' })
+  const row = createElement(factory, root, { parent: options.list, styles: { 'background-color': PALETTE_VAR.scrim, margin: '2px 0', 'overflow-wrap': 'anywhere' }, tag: 'li' })
   const name = createElement(factory, root, { parent: row, styles: { 'font-weight': '700', 'margin-right': '8px' }, tag: 'span' })
   const text = createElement(factory, root, { parent: row, styles: {}, tag: 'span' })
   const retry = createButton(factory, root, { action: () => options.retry(quantity(options.index)), key: 'chat.sendFailed', name: `retry-${options.index}`, parent: row })
@@ -200,8 +200,19 @@ const recall = (input: DomInputElement, state: Recall, step: Step): void => {
 }
 
 type InputOptions = { readonly input: DomInputElement; readonly count: TextCell; readonly callbacks: MultiplayerOverlayCallbacks }
+const SEGMENTER = new Intl.Segmenter('und', { granularity: 'grapheme' })
+const graphemes = (value: string): ReadonlyArray<string> => [...SEGMENTER.segment(value)].map((part) => part.segment)
+
+/** The limit counts what a person sees as one character, so a pasted emoji sequence is never cut in half. */
+const clamp = (input: DomInputElement): number => {
+  const parts = graphemes(input.value)
+  if (parts.length > MAX_LENGTH) { input.value = parts.slice(ZERO, MAX_LENGTH).join('') }
+  return Math.min(parts.length, MAX_LENGTH)
+}
+
 const showCount = (options: InputOptions): void => {
-  writeLocalizedTextUsing(options.count, (language) => screenText('chat.count', language, { 'n': quantity(options.input.value.length) }))
+  const length = clamp(options.input)
+  writeLocalizedTextUsing(options.count, (language) => screenText('chat.count', language, { 'n': quantity(length) }))
 }
 
 const submit = (options: InputOptions, state: Recall): void => {
@@ -231,7 +242,6 @@ const createInput = (factory: DomElementFactory, root: DomElement, parent: DomEl
   inheritUiLanguage(root, input)
   input.setAttribute('type', 'text')
   input.setAttribute('autocomplete', 'off')
-  input.setAttribute('maxlength', String(MAX_LENGTH))
   input.setAttribute('aria-labelledby', 'S19-chat-label')
   input.setAttribute('data-testid', 'input-S19-chat')
   setStyles(input, { 'background-color': PALETTE_VAR.scrim, border: `2px solid ${PALETTE_VAR.screenText}`, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, flex: '1', 'font-family': 'inherit', 'font-size': '16px', height: '44px', 'min-width': '0', padding: '0 12px' })
@@ -240,7 +250,7 @@ const createInput = (factory: DomElementFactory, root: DomElement, parent: DomEl
 }
 
 const createChatForm = (factory: DomElementFactory, root: DomElement, panel: DomElement) => {
-  const form = createElement(factory, root, { parent: panel, styles: { 'align-items': 'center', display: 'flex', gap: '8px', 'margin-top': '8px' }, tag: 'div' })
+  const form = createElement(factory, root, { parent: panel, styles: { 'align-items': 'center', 'background-color': PALETTE_VAR.scrim, display: 'flex', gap: '8px', 'margin-top': '8px' }, tag: 'div' })
   const label = createLabel(factory, root, { key: 'chat.to', parent: form, styles: { 'flex-shrink': '0' } })
   label.setAttribute('id', 'S19-chat-label')
   const input = createInput(factory, root, form)
@@ -253,7 +263,7 @@ const createChatPanel = (factory: DomElementFactory, root: DomElement) => {
   const list = createElement(factory, root, { parent: panel, styles: { 'list-style': 'none', margin: '0', padding: '0' }, tag: 'ol' })
   list.setAttribute('role', 'log')
   list.setAttribute('aria-live', 'polite')
-  const slow = createElement(factory, root, { parent: panel, styles: { color: PALETTE_VAR.statusWarn, margin: '4px 0 0' }, tag: 'p' })
+  const slow = createElement(factory, root, { parent: panel, styles: { 'background-color': PALETTE_VAR.scrim, color: PALETTE_VAR.statusWarn, margin: '4px 0 0' }, tag: 'p' })
   slow.setAttribute('role', 'status')
   writeLocalizedTextUsing(textCell(slow), (language) => screenText('chat.slowDown', language))
   return { list, panel, slow }

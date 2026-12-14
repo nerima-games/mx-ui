@@ -515,6 +515,7 @@ test.describe('D: debug overlay and achievement toast', () => {
 
 type AccessibleRole =
   | 'alert'
+  | 'alertdialog'
   | 'button'
   | 'dialog'
   | 'group'
@@ -539,6 +540,9 @@ type SurfaceAccessibilityContract = {
   readonly anchors: ReadonlyArray<RoleNameAnchor>
 }
 
+/** The scenario of the multiplayer overlay that shows each anchor; the other scenarios show none. */
+const MULTIPLAYER_ANCHOR_ROLES: Readonly<Record<string, string>> = { disconnected: 'alertdialog', typing: 'textbox' }
+
 const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibilityContract>> = {
   createDimensionTravelView: { marker: 'S25', anchors: [{ role: 'status', root: true }, { role: 'progressbar' }] },
   createMainMenuFlow: { marker: 'main-menu-flow', anchors: [] },
@@ -554,7 +558,7 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
   createEndingView: { marker: 'S26', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Return to the Overworld' }] },
   createPauseOverlayView: { marker: 'S07', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back to Game' }] },
   createSettingsScreenView: { marker: 'S12', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back' }] },
-  createMultiplayerOverlayView: { marker: 'S19', anchors: [] },
+  createMultiplayerOverlayView: { marker: 'S19', anchors: [{ role: 'textbox', name: 'To everyone' }, { role: 'alertdialog' }] },
   createSleepOverlayView: { marker: 'S18', anchors: [{ role: 'dialog' }, { role: 'progressbar' }, { role: 'button', name: 'Leave Bed' }] },
   createEnchantingTableScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }] },
   createAnvilScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'textbox', name: 'Item name' }, { role: 'button', name: 'Close Esc' }] },
@@ -1296,7 +1300,9 @@ test.describe('T06 ledger-driven surface accessibility', () => {
         ? [{ role: 'alert' as const }]
         : surfaceId === 'createSleepOverlayView' && scenario.id === 'waiting'
           ? contract.anchors.filter((anchor) => anchor.role !== 'progressbar')
-          : contract.anchors
+          : surfaceId === 'createMultiplayerOverlayView'
+            ? contract.anchors.filter((anchor) => anchor.role === MULTIPLAYER_ANCHOR_ROLES[scenario.id])
+            : contract.anchors
       await Promise.all(anchors.map(async (anchor) => {
         const name = surfaceId === 'createCreativeInventoryView' && reference === 'S27/default' && anchor.role === 'searchbox'
           ? 'Search (kana or English)'

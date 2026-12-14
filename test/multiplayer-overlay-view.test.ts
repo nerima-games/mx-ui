@@ -55,10 +55,10 @@ describe('multiplayer overlay view: chat', () => {
 
   it('spreads different names over the eight colours', () => {
     const { view } = mount()
-    const names = ['Alex', 'Sam', 'Riley', 'Jo', 'Taro', 'Hanako', 'Mika', 'Ken', 'Yui', 'Ren', 'Aoi', 'Sora']
+    const names = [...'abcdefghijklmnopqrstuvwxyz']
     view.render(typing(names.map((name) => line({ name: text(name) }))))
     const colors = new Set(visibleRows().map((row) => row.querySelector('span')?.style.color))
-    expect(colors.size).toBeGreaterThan(3)
+    expect([...colors].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((index) => `var(--mx-ui-player-name-${index})`).sort())
   })
 
   it('hides rows the model no longer has and reuses them when lines return', () => {
@@ -82,15 +82,40 @@ describe('multiplayer overlay view: chat', () => {
     expect(callbacks.retry).toHaveBeenCalledWith(1)
   })
 
-  it('labels the input, limits it to 256 and counts what is typed', () => {
+  it('labels the input and counts what is typed', () => {
     const { view } = mount()
     view.render(typing())
-    expect(input().getAttribute('maxlength')).toBe('256')
+    expect(input().hasAttribute('maxlength')).toBe(false)
     expect(document.getElementById(input().getAttribute('aria-labelledby') ?? '')?.textContent).toBe('To everyone')
     expect(document.querySelector('[role="log"]')?.getAttribute('aria-live')).toBe('polite')
     expect(input().parentElement?.textContent).toContain('0/256')
     type('hello')
     expect(input().parentElement?.textContent).toContain('5/256')
+  })
+
+  it('counts and limits the chat by grapheme, not by UTF-16 unit', () => {
+    const { view } = mount()
+    view.render(typing())
+    type('😀'.repeat(200))
+    expect(input().parentElement?.textContent).toContain('200/256')
+    expect(input().value).toBe('😀'.repeat(200))
+    type('👨‍👩‍👧'.repeat(256))
+    expect(input().parentElement?.textContent).toContain('256/256')
+    expect(input().value).toBe('👨‍👩‍👧'.repeat(256))
+    type('か\u3099'.repeat(300))
+    expect(input().value).toBe('か\u3099'.repeat(256))
+    type('a'.repeat(257))
+    expect(input().value).toBe('a'.repeat(256))
+    type('a'.repeat(300))
+    expect(input().value).toBe('a'.repeat(256))
+    expect(input().parentElement?.textContent).toContain('256/256')
+  })
+
+  it('paints a scrim behind every chat line, the input row, and the slow-down note', () => {
+    const { view } = mount()
+    view.render(typing([line()]))
+    const grounds = [document.querySelector('[role="log"] li'), input().parentElement, document.querySelector('[role="log"] ~ [role="status"]')]
+    expect(grounds.map((element) => (element instanceof HTMLElement ? element.style.backgroundColor : ''))).toEqual([PALETTE_VAR.scrim, PALETTE_VAR.scrim, PALETTE_VAR.scrim])
   })
 
   it('focuses the input once when chat opens', () => {

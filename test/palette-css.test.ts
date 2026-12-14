@@ -82,13 +82,22 @@ describe('every colour in domain/palette.ts reaches the DOM', () => {
     expect(PALETTE_VALUE.onboardingPanel).toBe('rgba(12, 14, 18, 0.82)')
     expect(PALETTE_VALUE.pauseScrim).toBe('rgba(8, 10, 14, 0.7)')
     expect(PALETTE_VALUE.statusWarn).toBe('#f2a93b')
-    // The first and last of the eight chat name colours.
-    expect(PALETTE_VALUE.playerName1).toBe('#ff8a80')
-    expect(PALETTE_VALUE.playerName8).toBe('#f48fb1')
+    // The eight chat name colours, pinned one by one.
+    expect([PALETTE_VALUE.playerName1, PALETTE_VALUE.playerName2, PALETTE_VALUE.playerName3, PALETTE_VALUE.playerName4, PALETTE_VALUE.playerName5, PALETTE_VALUE.playerName6, PALETTE_VALUE.playerName7, PALETTE_VALUE.playerName8]).toEqual(
+      ['#ff8a80', '#ffb74d', '#fff176', '#a5d6a7', '#80deea', '#90a4ff', '#ce93d8', '#f48fb1'],
+    )
     // The alpha is the guarantee. 0.88 lands STATUS_ALERT at 4.3:1 over a white
     // world pixel and misses the text floor; 0.90 does not.
     expect(PALETTE_VALUE.scrim.startsWith('rgba(')).toBe(true)
     expect(PALETTE_VALUE.slotFill.startsWith('rgba(')).toBe(true)
+  })
+
+  it('keeps each of the eight chat name colours above the text floor over the scrim', () => {
+    const names = [palette.PLAYER_NAME_1, palette.PLAYER_NAME_2, palette.PLAYER_NAME_3, palette.PLAYER_NAME_4, palette.PLAYER_NAME_5, palette.PLAYER_NAME_6, palette.PLAYER_NAME_7, palette.PLAYER_NAME_8]
+    const tokens = names.map((color, index) => ({ color, name: `PLAYER_NAME_${index + 1}`, on: 'scrim' as const, role: 'text' as const }))
+    const survey = palette.surveyPalette({ knownNearCollisions: [], pairs: [], tokens })
+    expect(survey.tokens.map((token) => token.name)).toHaveLength(8)
+    expect(survey.tokensBelowFloor).toEqual([])
   })
 
   it('names every property under one prefix, and every reference matches its property', () => {
