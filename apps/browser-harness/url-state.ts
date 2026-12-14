@@ -91,7 +91,6 @@ const SCREEN_STATES: Readonly<Record<string, ReadonlyArray<string>>> = {
 
 const SCREEN_PATHS: Readonly<Record<string, Readonly<{ screen: string; scenario: string }>>> = {
   '/S01/default': { screen: 'main-menu', scenario: 'default' },
-  '/S07/default': { screen: 'pause', scenario: 'paused' },
   '/S08/default': { screen: 'inventory', scenario: 'default' },
 }
 

@@ -26,6 +26,8 @@ The trade screen receives the villager level and experience, selected offer, inv
 
 Decode branded host values with their exported schemas, including `CraftingMissingCountSchema`, `FurnaceFuelItemsSchema`, `FurnaceSecondsSchema`, `FurnaceGoalHungerSchema`, `UiChatDraftSchema`, `UiFallHeightSchema`, `UiPlayerNameSchema`, and `UiReconnectAttemptSchema`. `inventoryOverlayTags()` reads the mount's currently open inventory overlays; the host can register it with the QA observer's `registerOverlaySource`.
 
+`createPauseOverlayView` and `createSleepOverlayView` render the pause and sleep screens from host-provided models and callbacks. Their `overlayTags()` methods report the currently open overlays to the QA observer; a blocked sleep toast reports no overlay. The existing `createPauseMenuView` and `createSessionOverlays` handles also expose `overlayTags()` for registration with `registerOverlaySource`.
+
 ## 1. mx-ui には stage 登録とは別に mount 面が要る
 
 Registering a stage does not display the UI; the mc-compose host must:
@@ -288,7 +290,7 @@ mx-ui publishes the types and functions that project state for display.
 
 | export | 種別 |
 | --- | --- |
-| `SCRIM` / `SCRIM_ALPHA` / `ONBOARDING_PANEL` / `ONBOARDING_PANEL_ALPHA` / `SURFACE` / `SURFACE_RAISED` / `METER_TRACK` / `SLOT_FILL` / `SLOT_FILL_ALPHA` | 面のトークン |
+| `SCRIM` / `SCRIM_ALPHA` / `ONBOARDING_PANEL` / `ONBOARDING_PANEL_ALPHA` / `PAUSE_SCRIM` / `PAUSE_SCRIM_ALPHA` / `SURFACE` / `SURFACE_RAISED` / `METER_TRACK` / `SLOT_FILL` / `SLOT_FILL_ALPHA` | 面のトークン |
 | `INK` / `INK_MUTED` / `INK_FAINT` | インク |
 | `HEART` / `SHANK` / `ICON_EMPTY` / `XP_FILL` / `XP_FILL_HIGHLIGHT` / `XP_LEVEL` / `SLOT_BORDER` / `SLOT_SELECTED` | HUD |
 | `STATUS_OK` / `STATUS_BUSY` / `STATUS_WARN` / `STATUS_ALERT` / `DURABILITY_HIGH` / `DURABILITY_LOW` / `FOCUS_RING` / `FOCUS_RING_SHADOW` | 状態とフォーカス |

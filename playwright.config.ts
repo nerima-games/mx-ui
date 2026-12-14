@@ -73,6 +73,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
     screenshot: 'only-on-failure',
     launchOptions: {
       args: [
+        '--mute-audio',
         '--use-gl=angle',
         '--use-angle=swiftshader',
         '--ignore-gpu-blocklist',

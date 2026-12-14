@@ -34,6 +34,7 @@ import {
 import type { DomElement } from './dom-surface.js'
 import type { InputAction as RenderInputAction } from '@nerima-games/mc-render'
 import { Result } from 'effect'
+import type { UiQaOverlayTag } from '../domain/ui-qa.js'
 import type { UiScale } from '../domain/accessibility.js'
 import { KeyCode as kernelKeyCode } from '@nerima-games/mc-kernel/domain/settings'
 
@@ -162,6 +163,8 @@ export type SessionOverlays = {
   readonly toggleDebug: () => void
   readonly openSettings: () => void
   readonly closeSettings: () => void
+  /** The overlay stack as the UI QA observer reads it. */
+  readonly overlayTags: () => ReadonlyArray<UiQaOverlayTag>
   readonly destroy: () => void
 }
 
@@ -798,6 +801,10 @@ export const createSessionOverlays = (
     },
     initializationResult: Result.flatMap(initialDebugResult, () => settings.initializationResult),
     openSettings: settings.openSettings,
+    overlayTags: () => {
+      if (elements.dialog.hidden) { return [] }
+      return ['settings']
+    },
     root: elements.root,
     settingsDialog: elements.dialog,
     toggleDebug,

@@ -552,6 +552,8 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
   createOnboardingGuideView: { marker: 'S05', anchors: [{ role: 'group' }] },
   createHowToPlayView: { marker: 'S16', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back' }] },
   createEndingView: { marker: 'S26', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Return to the Overworld' }] },
+  createPauseOverlayView: { marker: 'S07', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back to Game' }] },
+  createSleepOverlayView: { marker: 'S18', anchors: [{ role: 'dialog' }, { role: 'progressbar' }, { role: 'button', name: 'Leave Bed' }] },
   createEnchantingTableScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }] },
   createAnvilScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'textbox', name: 'Item name' }, { role: 'button', name: 'Close Esc' }] },
   createBrewingScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }, { role: 'progressbar', name: 'Brewing Stand' }] },
@@ -1288,7 +1290,12 @@ test.describe('T06 ledger-driven surface accessibility', () => {
       const surface = host.locator(`[data-mx-ui="${contract.marker}"]`)
       await expect(surface).toHaveCount(1)
 
-      await Promise.all(contract.anchors.map(async (anchor) => {
+      const anchors = surfaceId === 'createSleepOverlayView' && scenario.id === 'blocked'
+        ? [{ role: 'alert' as const }]
+        : surfaceId === 'createSleepOverlayView' && scenario.id === 'waiting'
+          ? contract.anchors.filter((anchor) => anchor.role !== 'progressbar')
+          : contract.anchors
+      await Promise.all(anchors.map(async (anchor) => {
         const name = surfaceId === 'createCreativeInventoryView' && reference === 'S27/default' && anchor.role === 'searchbox'
           ? 'Search (kana or English)'
           : anchor.name

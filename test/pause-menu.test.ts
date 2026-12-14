@@ -132,6 +132,17 @@ describe('operable pause menu', () => {
     expect(fakeElement(view.root).find('data-testid', 'pause-overlay')?.attributes.has('hidden')).toBe(false)
   })
 
+  it('reports the stack to the UI QA observer as pause and settings tags', () => {
+    const mounted = mount()
+    expect(mounted.view.overlayTags()).toStrictEqual([])
+    mounted.view.handleEscape()
+    expect(mounted.view.overlayTags()).toStrictEqual(['pause'])
+    mounted.root.find('data-pause-action', 'settings')?.dispatch('click')
+    expect(mounted.view.overlayTags()).toStrictEqual(['pause', 'settings'])
+    mounted.view.handleEscape()
+    expect(mounted.view.overlayTags()).toStrictEqual(['pause'])
+  })
+
   it('renders named native controls and modal dialog semantics', () => {
     const mounted = mount()
     mounted.view.render(pauseMenuViewModel(['pause']))

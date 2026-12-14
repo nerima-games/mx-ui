@@ -308,6 +308,9 @@ describe('public API surface', () => {
         'closePauseSettings',
         'resumePauseMenu',
         'createPauseMenuView',
+        'createPauseOverlayView',
+        'createSleepOverlayView',
+        'PAUSE_SCRIM',
       ]
 
       for (const name of streamApis) {

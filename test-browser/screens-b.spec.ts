@@ -1,14 +1,18 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { LANE_B_SCENARIOS } from '../apps/browser-harness/scenarios/lane-b'
 
-const host = (screen: string) => `[data-harness-stage] [data-harness-host="${screen}"][data-harness-scenario="default"]`
+const host = (screen: string, scenario = 'default') => `[data-harness-stage] [data-harness-host="${screen}"][data-harness-scenario="${scenario}"]`
+const intents = async (page: Page): Promise<ReadonlyArray<string | undefined>> => {
+  const raw = (await page.getByTestId('diagnostics-intents').textContent()) ?? ''
+  return [...raw.matchAll(/"action":\s*"(?<action>[A-Za-z]+)"/gu)].map((match) => match.groups?.['action'])
+}
 
 for (const width of [320, 390]) {
   for (const scenario of LANE_B_SCENARIOS) {
     test(`${scenario.screen}/${scenario.id} stays inside a ${width}px viewport`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto(`/?screen=${scenario.screen}&scenario=${scenario.id}&panel=0&w=${width}&h=844&safe=44`)
-      const root = page.locator(host(scenario.screen)).locator(`[data-screen="${scenario.screen}"]`)
+      const root = page.locator(host(scenario.screen, scenario.id)).locator(`[data-screen="${scenario.screen}"]`)
       await expect(root).toBeVisible()
       const geometry = await root.evaluate((element) => {
         const controls = [...element.querySelectorAll<HTMLElement>('button, [role="tab"]')]
@@ -60,6 +64,12 @@ test('the ending does not close on Escape and offers both exits', async ({ page 
 })
 
 const SAFE_INSET = 44
+/** Where the painted ground lives when it is not the root itself. */
+const GROUNDS: Readonly<Record<string, string>> = {
+  'S18/blocked': '[data-testid="toast-S18"]',
+  'S18/sleeping': '[data-testid="veil-S18"]',
+  'S18/waiting': '[data-testid="veil-S18"]',
+}
 const VIEWPORTS = [{ height: 568, width: 320 }, { height: 844, width: 390 }] as const
 
 for (const viewport of VIEWPORTS) {
@@ -67,18 +77,20 @@ for (const viewport of VIEWPORTS) {
     test(`${scenario.screen}/${scenario.id} fits the safe rect and paints a solid ground at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto(`/?screen=${scenario.screen}&scenario=${scenario.id}&panel=0&w=${viewport.width}&h=${viewport.height}&safe=${SAFE_INSET}`)
-      const root = page.locator(host(scenario.screen)).locator(`[data-screen="${scenario.screen}"]`)
+      const root = page.locator(host(scenario.screen, scenario.id)).locator(`[data-screen="${scenario.screen}"]`)
       await expect(root).toBeVisible()
+      const ground = root.locator(GROUNDS[`${scenario.screen}/${scenario.id}`] ?? ':scope')
       const measured = await root.evaluate((element) => {
         const box = element.getBoundingClientRect()
-        return { alpha: getComputedStyle(element).backgroundColor, bottom: box.bottom, left: box.left, right: box.right, top: box.top }
+        return { bottom: box.bottom, left: box.left, right: box.right, top: box.top }
       })
+      const alpha = await ground.evaluate((element) => getComputedStyle(element).backgroundColor)
       expect(measured.left).toBeGreaterThanOrEqual(SAFE_INSET)
       expect(measured.top).toBeGreaterThanOrEqual(SAFE_INSET)
       expect(measured.right).toBeLessThanOrEqual(viewport.width - SAFE_INSET)
       expect(measured.bottom).toBeLessThanOrEqual(viewport.height - SAFE_INSET)
-      expect(measured.alpha).not.toBe('rgba(0, 0, 0, 0)')
-      expect(measured.alpha).not.toBe('transparent')
+      expect(alpha).not.toBe('rgba(0, 0, 0, 0)')
+      expect(alpha).not.toBe('transparent')
     })
   }
 }
@@ -139,3 +151,147 @@ for (const lang of ['en', 'ja']) {
     expect(await root.evaluate((element) => element.scrollTop)).toBe(0)
   })
 }
+
+test('the first-controls checklist sits 32px from the left and 104px from the top of the content box', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/?screen=S05&scenario=default&panel=0&w=1280&h=720&safe=0')
+  const offsets = await page.locator(host('S05')).evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    const panel = element.querySelector('[data-screen="S05"]')?.getBoundingClientRect()
+    return { left: (panel?.left ?? 0) - box.left - Number.parseFloat(style.paddingLeft), top: (panel?.top ?? 0) - box.top - Number.parseFloat(style.paddingTop), width: panel?.width ?? 0 }
+  })
+  expect(offsets.left).toBe(32)
+  expect(offsets.top).toBe(104)
+  expect(offsets.width).toBeLessThanOrEqual(388)
+})
+
+test('the first-controls checklist outlines the unfinished rows only after three minutes', async ({ page }) => {
+  await page.goto('/?screen=S05&scenario=overdue&lang=en')
+  const screen = page.locator(host('S05', 'overdue'))
+  const outlines = await screen.locator('[role="checkbox"]').evaluateAll((rows) => rows.map((row) => {
+    const style = getComputedStyle(row)
+    return `${row.getAttribute('aria-checked')}:${style.outlineStyle}:${style.outlineStyle === 'solid' ? style.outlineColor : ''}`
+  }))
+  const warn = 'false:solid:rgb(242, 169, 59)'
+  expect(outlines).toEqual(['true:none:', 'true:none:', warn, warn, warn])
+  await page.goto('/?screen=S05&scenario=complete&lang=en')
+  await expect(page.locator(host('S05', 'complete')).locator('[role="checkbox"][aria-checked="true"]')).toHaveCount(5)
+})
+
+test('the paused screen resumes from any empty spot and from the heading, but not from other buttons', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=1&lang=en')
+  const screen = page.locator(host('S07', 'multiplayer'))
+  await expect(screen.getByTestId('btn-S07-resume')).toBeFocused()
+  const box = await screen.locator('[data-screen="S07"]').boundingBox()
+  await page.mouse.click((box?.x ?? 0) + 6, (box?.y ?? 0) + (box?.height ?? 0) / 2)
+  const heading = await screen.getByRole('heading').boundingBox()
+  await page.mouse.click((heading?.x ?? 0) + (heading?.width ?? 0) / 2, (heading?.y ?? 0) + (heading?.height ?? 0) / 2)
+  await screen.getByTestId('btn-S07-settings').click()
+  await screen.getByTestId('btn-S07-copyAddress').click()
+  await screen.getByTestId('btn-S07-quit').click()
+  expect(await intents(page)).toEqual(['resume', 'resume', 'settings', 'copyAddress', 'quit'])
+})
+
+test('the paused screen shows the multiplayer parts only in multiplayer and the refusal in orange', async ({ page }) => {
+  await page.goto('/?screen=S07&scenario=default&panel=0&lang=ja')
+  const single = page.locator(host('S07'))
+  await expect(single.getByRole('heading')).toHaveText('一時停止中')
+  await expect(single.getByTestId('btn-S07-copyAddress')).toBeHidden()
+  await expect(single.getByTestId('relock-S07')).toBeHidden()
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=0&lang=ja')
+  const together = page.locator(host('S07', 'multiplayer'))
+  await expect(together.getByRole('heading')).toHaveText('メニュー')
+  await expect(together.getByTestId('btn-S07-copyAddress')).toBeVisible()
+  await expect(together).toContainText('マルチプレイ中は時間が止まりません')
+  await page.goto('/?screen=S07&scenario=relockFailed&panel=0&lang=ja')
+  const refused = page.locator(host('S07', 'relockFailed'))
+  await expect(refused.getByRole('alert')).toContainText('カーソルを固定できませんでした')
+  expect(await refused.getByRole('alert').evaluate((element) => getComputedStyle(element).color)).toBe('rgb(242, 169, 59)')
+})
+
+test('the paused screen opens at the top without scrolling at 320x568', async ({ page }) => {
+  await page.setViewportSize({ height: 568, width: 320 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=0&w=320&h=568&safe=0&lang=en')
+  const root = page.locator(host('S07', 'multiplayer')).locator('[data-screen="S07"]')
+  await expect(page.locator(host('S07', 'multiplayer')).getByTestId('btn-S07-resume')).toBeFocused()
+  expect(await root.evaluate((element) => element.scrollTop)).toBe(0)
+})
+
+test('the sleep screen darkens with the sleep time and keeps the wake button in reach', async ({ page }) => {
+  const darkness = async (seconds: number): Promise<number> => {
+    await page.goto(`/?screen=S18&scenario=sleeping&panel=0&time=${seconds}&lang=en`)
+    const veil = page.locator(host('S18', 'sleeping')).getByTestId('veil-S18')
+    return Number.parseFloat(await veil.evaluate((element) => getComputedStyle(element).opacity)) * 0.9
+  }
+  expect(await darkness(0)).toBeCloseTo(0.4, 1)
+  expect(await darkness(5)).toBeCloseTo(0.9, 1)
+  const screen = page.locator(host('S18', 'sleeping'))
+  await expect(screen.getByTestId('btn-S18-wake')).toBeFocused()
+  await expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
+})
+
+test('a bed that cannot be used raises an alert at the top centre and opens no dialog', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/?screen=S18&scenario=blocked&panel=0&w=1280&h=720&safe=0&lang=ja')
+  const screen = page.locator(host('S18', 'blocked'))
+  const alert = screen.getByRole('alert')
+  await expect(alert).toContainText('近くに敵がいるため眠れません')
+  expect(await alert.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(242, 239, 230)')
+  await expect(screen.getByRole('dialog')).toBeHidden()
+  const box = await alert.boundingBox()
+  expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeCloseTo(640, -1)
+  expect(box?.y ?? 0).toBeLessThan(120)
+  await expect(screen.getByTestId('btn-S18-wake')).not.toBeFocused()
+})
+
+test('the waiting screen counts the sleepers and offers the wake button', async ({ page }) => {
+  await page.goto('/?screen=S18&scenario=waiting&panel=0&lang=ja')
+  const screen = page.locator(host('S18', 'waiting'))
+  await expect(screen.getByTestId('count-S18')).toHaveText('1 / 3 人が眠っています')
+  await expect(screen.getByTestId('awake-S18')).toContainText('Sam, Riley さんが起きています')
+  const count = await screen.getByTestId('count-S18').boundingBox()
+  const awake = await screen.getByTestId('awake-S18').boundingBox()
+  expect(count!.y).toBeLessThan(awake!.y)
+  await expect(screen.getByRole('progressbar')).toBeHidden()
+  await expect(screen.getByTestId('btn-S18-wake')).toBeFocused()
+})
+
+test('pause actions and footer follow the screen layout', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=0&w=1280&h=720&safe=0&lang=en')
+  const screen = page.locator(host('S07', 'multiplayer'))
+  const resume = await screen.getByTestId('btn-S07-resume').boundingBox()
+  const settings = await screen.getByTestId('btn-S07-settings').boundingBox()
+  expect(resume!.y).toBeLessThan(settings!.y)
+  expect(resume!.width).toBe(400)
+})
+
+test('pause footer sits near the bottom', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=0&w=1280&h=720&safe=0&lang=en')
+  const screen = page.locator(host('S07', 'multiplayer'))
+  const root = await screen.locator('[data-screen="S07"]').boundingBox()
+  const legend = await screen.getByText('Esc', { exact: false }).last().boundingBox()
+  expect(root!.y + root!.height - (legend!.y + legend!.height)).toBeLessThanOrEqual(32)
+})
+
+test('the pause surface covers the viewport after scrolling', async ({ page }) => {
+  await page.setViewportSize({ height: 568, width: 320 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=1&w=320&h=568&safe=0&lang=en')
+  await page.locator('[data-harness-page]').evaluate((element) => { element.setAttribute('data-panel-hidden', 'true') })
+  await page.locator('[data-debug-panel]').evaluate((element) => { (element as HTMLElement).hidden = true })
+  const root = page.locator(host('S07', 'multiplayer')).locator('[data-screen="S07"]')
+  await page.mouse.move(4, 400)
+  await page.mouse.wheel(0, 1000)
+  await expect.poll(() => root.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => document.elementFromPoint(4, 564)?.getAttribute('data-testid'))).toBe('surface-S07')
+  await page.mouse.click(4, 564)
+  await expect.poll(() => intents(page)).toEqual(['resume'])
+})
+
+test('the ending after a single day uses the singular sentence', async ({ page }) => {
+  await page.goto('/?screen=S26&scenario=singleDay&panel=0&lang=en')
+  await expect(page.locator(host('S26', 'singleDay'))).toContainText('That was 1 day ago.')
+})

@@ -23,6 +23,7 @@ import {
   resumePauseMenu,
 } from '../domain/pause-menu-view-model.js'
 import { setLocalizedAttribute, setLocalizedText } from './ui-localization.js'
+import type { UiQaOverlayTag } from '../domain/ui-qa.js'
 
 export const PAUSE_MENU_ACTION_LABEL: Readonly<Record<'closeSettings' | 'resume' | 'saveAndQuit' | 'settings', string>> = {
   closeSettings: translateUiMessage(DEFAULT_UI_LANGUAGE, 'pause.close'),
@@ -41,6 +42,8 @@ export type PauseMenuView = {
   readonly render: (model: PauseMenuViewModel) => void
   /** Called by the single frame-level Escape handler; this view adds no key listener. */
   readonly handleEscape: () => void
+  /** The overlay stack as the UI QA observer reads it. */
+  readonly overlayTags: () => ReadonlyArray<UiQaOverlayTag>
   readonly destroy: () => void
 }
 
@@ -258,6 +261,10 @@ type PauseMenuActionContext = {
   readonly transition: (next: ModalStack) => void
 }
 
+const OVERLAY_TAGS: ReadonlyArray<Extract<UiQaOverlayTag, ModalStack[number]>> = ['pause', 'settings']
+const overlayTagsOf = (modalStack: ModalStack): ReadonlyArray<UiQaOverlayTag> =>
+  OVERLAY_TAGS.filter((tag) => modalStack.includes(tag))
+
 const registerPauseMenuActions = ({ callbacks, context, getModalStack, shell, transition }: PauseMenuActionContext): void => {
   addManagedClick(context, shell.resumeButton, () => {
     transition(resumePauseMenu(getModalStack()))
@@ -336,6 +343,7 @@ export const createPauseMenuView = (
       }
     },
     handleEscape,
+    overlayTags: () => overlayTagsOf(modalStack),
     render,
     root: shell.root,
   }
