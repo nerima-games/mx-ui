@@ -2,6 +2,7 @@ import { messageText as text, quantity as count } from '../../../src/application
 import { applyUiLanguage } from '../../../src/application/ui-localization'
 import { createEndingView, type EndingViewModel } from '../../../src/application/ending-view'
 import { createHowToPlayView, type HowToPlayModel } from '../../../src/application/how-to-play-view'
+import { createMultiplayerOverlayView, type MultiplayerOverlayModel } from '../../../src/application/multiplayer-overlay-view'
 import { createOnboardingGuideView, type OnboardingGuideModel } from '../../../src/application/onboarding-guide-view'
 import { createPauseOverlayView, type PauseOverlayModel } from '../../../src/application/pause-overlay-view'
 import { createSettingsScreenView, type SettingsScreenModel } from '../../../src/application/settings-screen-view'
@@ -147,6 +148,39 @@ const mountSettings = (state: keyof typeof settingsModels) => (context: Scenario
   return { dispose: view.destroy, root: view.root, setTime: () => undefined, viewModel: () => model }
 }
 
+const lines = [
+  { failed: false, name: text('Sam'), text: text('Found iron by the river'), tone: 'player' },
+  { failed: false, name: text(''), text: text('Riley joined'), tone: 'join' },
+  { failed: false, name: text(''), text: text('Sam was slain by a zombie'), tone: 'death' },
+  { failed: true, name: text('Alex'), text: text('Meet at the bed'), tone: 'player' },
+] as const
+const multiplayerModels: Readonly<Record<'typing' | 'playerList' | 'unstable' | 'disconnected', MultiplayerOverlayModel>> = {
+  disconnected: { attempt: count(2), gaveUp: false, state: 'disconnected' },
+  playerList: {
+    latency: count(180),
+    max: count(8),
+    participants: [
+      { host: true, name: text('Sam'), respawning: false, you: false },
+      { host: false, name: text('Alex'), respawning: false, you: true },
+      { host: false, name: text('Riley'), respawning: true, you: false },
+    ],
+    server: text('Friends server'),
+    state: 'playerList',
+  },
+  typing: { lines, rateLimited: false, state: 'typing' },
+  unstable: { latency: count(620), state: 'unstable' },
+}
+const mountMultiplayer = (state: keyof typeof multiplayerModels) => (context: ScenarioContext): ScenarioMount => {
+  const model = multiplayerModels[state]
+  const intent = (action: string) => () => context.emitIntent({ action })
+  const view = createMultiplayerOverlayView(context.factory, context.host, {
+    close: intent('close'), quitToTitle: intent('quitToTitle'), reconnectNow: intent('reconnectNow'), retry: intent('retry'), send: intent('send'),
+  })
+  view.render(model)
+  applyLanguage(context)
+  return { dispose: view.destroy, root: view.root, setTime: () => undefined, viewModel: () => model }
+}
+
 export const LANE_B_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   { id: 'default', isDefault: true, mount: mountGuide('default'), screen: 'S05', surface: 'Getting started', title: 'Getting started' },
   { id: 'touch', isDefault: false, mount: mountGuide('touch'), screen: 'S05', surface: 'Getting started', title: 'Getting started on touch' },
@@ -163,4 +197,8 @@ export const LANE_B_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   { id: 'waiting', isDefault: false, mount: mountSleep('waiting'), screen: 'S18', surface: 'Sleep', title: 'Waiting for other players' },
   { id: 'pause', isDefault: true, mount: mountSettings('pause'), screen: 'S12', surface: 'Settings', title: 'Settings from the pause menu' },
   { id: 'title', isDefault: false, mount: mountSettings('title'), screen: 'S12', surface: 'Settings', title: 'Settings from the title screen' },
+  { id: 'typing', isDefault: true, mount: mountMultiplayer('typing'), screen: 'S19', surface: 'Multiplayer', title: 'Typing in chat' },
+  { id: 'playerList', isDefault: false, mount: mountMultiplayer('playerList'), screen: 'S19', surface: 'Multiplayer', title: 'Player list' },
+  { id: 'unstable', isDefault: false, mount: mountMultiplayer('unstable'), screen: 'S19', surface: 'Multiplayer', title: 'Unstable connection' },
+  { id: 'disconnected', isDefault: false, mount: mountMultiplayer('disconnected'), screen: 'S19', surface: 'Multiplayer', title: 'Disconnected' },
 ]

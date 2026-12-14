@@ -7,7 +7,7 @@ const ZERO = 0
 export type ScreenQuantity = number & Brand.Brand<'ScreenQuantity'>
 export const ScreenQuantitySchema: Schema.Codec<ScreenQuantity, number> = Schema.Number.check(Schema.isFinite(), Schema.isGreaterThanOrEqualTo(ZERO)).pipe(Schema.brand('ScreenQuantity'))
 
-export type PlaceholderName = 'a' | 'b' | 'key' | 'days' | 'deaths' | 'mined' | 'time' | 'jump' | 'keys' | 'n' | 'm' | 'names' | 'r' | 'relative' | 'secs' | 'warnSecs' | 'sleepSecs' | 'sprintMin' | 'iframeSecs' | 'breedMin'
+export type PlaceholderName = 'a' | 'b' | 'key' | 'days' | 'deaths' | 'mined' | 'time' | 'jump' | 'keys' | 'n' | 'm' | 'names' | 'r' | 'relative' | 'secs' | 'warnSecs' | 'sleepSecs' | 'sprintMin' | 'iframeSecs' | 'breedMin' | 'k' | 'max' | 'ms' | 'server'
 export type PlaceholderValues = Readonly<Partial<Record<PlaceholderName, UiMessageText | ScreenQuantity>>>
 
 export const messageText: (input: unknown) => UiMessageText = Schema.decodeUnknownSync(UiMessageTextSchema)
