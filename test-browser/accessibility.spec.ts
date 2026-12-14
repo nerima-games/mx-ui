@@ -553,6 +553,7 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
   createHowToPlayView: { marker: 'S16', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back' }] },
   createEndingView: { marker: 'S26', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Return to the Overworld' }] },
   createPauseOverlayView: { marker: 'S07', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back to Game' }] },
+  createSettingsScreenView: { marker: 'S12', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Back' }] },
   createSleepOverlayView: { marker: 'S18', anchors: [{ role: 'dialog' }, { role: 'progressbar' }, { role: 'button', name: 'Leave Bed' }] },
   createEnchantingTableScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'button', name: 'Close Esc' }] },
   createAnvilScreen: { marker: 'inventory-work-screen', anchors: [{ role: 'dialog', root: true }, { role: 'textbox', name: 'Item name' }, { role: 'button', name: 'Close Esc' }] },

@@ -854,6 +854,12 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
     hasTimeInput: false,
   },
   {
+    surfaceId: 'createSettingsScreenView',
+    classification: 'visual',
+    scenarioIds: ['S12/pause', 'S12/title'],
+    hasTimeInput: false,
+  },
+  {
     surfaceId: 'createSleepOverlayView',
     classification: 'visual',
     scenarioIds: ['S18/sleeping', 'S18/blocked', 'S18/waiting'],

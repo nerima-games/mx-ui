@@ -26,7 +26,7 @@ The trade screen receives the villager level and experience, selected offer, inv
 
 Decode branded host values with their exported schemas, including `CraftingMissingCountSchema`, `FurnaceFuelItemsSchema`, `FurnaceSecondsSchema`, `FurnaceGoalHungerSchema`, `UiChatDraftSchema`, `UiFallHeightSchema`, `UiPlayerNameSchema`, and `UiReconnectAttemptSchema`. `inventoryOverlayTags()` reads the mount's currently open inventory overlays; the host can register it with the QA observer's `registerOverlaySource`.
 
-`createPauseOverlayView` and `createSleepOverlayView` render the pause and sleep screens from host-provided models and callbacks. Their `overlayTags()` methods report the currently open overlays to the QA observer; a blocked sleep toast reports no overlay. The existing `createPauseMenuView` and `createSessionOverlays` handles also expose `overlayTags()` for registration with `registerOverlaySource`.
+`createPauseOverlayView` and `createSleepOverlayView` render the pause and sleep screens from host-provided models and callbacks. Their `overlayTags()` methods report the currently open overlays to the QA observer; a blocked sleep toast reports no overlay. `createSettingsScreenView` renders the settings screen (S12) from a model of every setting value, the key list, and the search text. It reports each change through one `change` callback and leaves key capture, persistence, and the Escape key to the host. The existing `createPauseMenuView` and `createSessionOverlays` handles also expose `overlayTags()` for registration with `registerOverlaySource`.
 
 ## 1. mx-ui には stage 登録とは別に mount 面が要る
 

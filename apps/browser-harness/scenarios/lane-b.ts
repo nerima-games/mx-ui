@@ -4,7 +4,9 @@ import { createEndingView, type EndingViewModel } from '../../../src/application
 import { createHowToPlayView, type HowToPlayModel } from '../../../src/application/how-to-play-view'
 import { createOnboardingGuideView, type OnboardingGuideModel } from '../../../src/application/onboarding-guide-view'
 import { createPauseOverlayView, type PauseOverlayModel } from '../../../src/application/pause-overlay-view'
+import { createSettingsScreenView, type SettingsScreenModel } from '../../../src/application/settings-screen-view'
 import { createSleepOverlayView, type SleepOverlayModel } from '../../../src/application/sleep-overlay-view'
+import type { SettingsTab } from '../../../src/domain/ui-overlay'
 import type { ScenarioContext, ScenarioDefinition, ScenarioMount } from '../scenario-types'
 
 const applyLanguage = (context: ScenarioContext): void => {
@@ -103,6 +105,48 @@ const mountSleep = (state: 'sleeping' | 'blocked' | 'waiting') => (context: Scen
   return { dispose: view.destroy, root: view.root, setTime, viewModel: () => model }
 }
 
+const settingsBase = {
+  choices: { colorblind: 'none', difficulty: 'normal', language: 'en', quality: 'high', uiScale: 'm' },
+  conflict: null,
+  difficultyLocked: false,
+  gamepadConnected: false,
+  keys: [
+    { action: text('Move forward'), conflict: false, key: text('W'), listening: false },
+    { action: text('Jump'), conflict: false, key: text('Space'), listening: false },
+    { action: text('Inventory'), conflict: false, key: text(''), listening: false },
+  ],
+  query: text(''),
+  saved: true,
+  sliders: { brightness: count(50), deadzone: count(10), fov: count(70), renderDistance: count(8), renderScale: count(100), sensitivity: count(100), stickSensitivity: count(100), volAmbient: count(70), volMaster: count(80), volMusic: count(60), volSfx: count(90) },
+  suggestedDistance: count(8),
+  toggles: { adaptive: true, captions: false, clouds: true, fullscreen: false, hintsGoals: true, invertY: false, reduceFlashing: false, reduceMotion: false, showFps: false, viewBob: true },
+} as const
+const settingsModels: Readonly<Record<'pause' | 'title', SettingsScreenModel>> = {
+  pause: { ...settingsBase, from: 'pause', tab: 'video' },
+  title: { ...settingsBase, from: 'title', tab: 'video' },
+}
+const withTab = (model: SettingsScreenModel, tab: SettingsTab): SettingsScreenModel => {
+  if (model.from === 'pause') { return { ...model, tab } }
+  if (tab === 'game') { return model }
+  return { ...model, tab }
+}
+const mountSettings = (state: keyof typeof settingsModels) => (context: ScenarioContext): ScenarioMount => {
+  let model = settingsModels[state]
+  const intent = (action: string) => () => context.emitIntent({ action })
+  const view = createSettingsScreenView(context.factory, context.host, {
+    back: intent('back'),
+    change: (change) => context.emitIntent({ action: 'change', id: change.id, value: change.value }),
+    rebind: intent('rebind'),
+    resetTab: intent('resetTab'),
+    search: (query) => { model = { ...model, query }; view.render(model) },
+    selectTab: (tab) => { model = withTab(model, tab); view.render(model) },
+    showGuideAgain: intent('showGuideAgain'),
+  })
+  view.render(model)
+  applyLanguage(context)
+  return { dispose: view.destroy, root: view.root, setTime: () => undefined, viewModel: () => model }
+}
+
 export const LANE_B_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   { id: 'default', isDefault: true, mount: mountGuide('default'), screen: 'S05', surface: 'Getting started', title: 'Getting started' },
   { id: 'touch', isDefault: false, mount: mountGuide('touch'), screen: 'S05', surface: 'Getting started', title: 'Getting started on touch' },
@@ -117,4 +161,6 @@ export const LANE_B_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   { id: 'sleeping', isDefault: true, mount: mountSleep('sleeping'), screen: 'S18', surface: 'Sleep', title: 'Sleeping' },
   { id: 'blocked', isDefault: false, mount: mountSleep('blocked'), screen: 'S18', surface: 'Sleep', title: 'Bed unusable' },
   { id: 'waiting', isDefault: false, mount: mountSleep('waiting'), screen: 'S18', surface: 'Sleep', title: 'Waiting for other players' },
+  { id: 'pause', isDefault: true, mount: mountSettings('pause'), screen: 'S12', surface: 'Settings', title: 'Settings from the pause menu' },
+  { id: 'title', isDefault: false, mount: mountSettings('title'), screen: 'S12', surface: 'Settings', title: 'Settings from the title screen' },
 ]
