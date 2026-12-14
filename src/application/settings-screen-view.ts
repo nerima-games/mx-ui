@@ -50,10 +50,22 @@ export type SettingsScreenModel =
   | (Common & { readonly from: 'title'; readonly tab: Exclude<SettingsTab, 'game'> })
   | (Common & { readonly from: 'pause'; readonly tab: SettingsTab })
 
+/** Each choice id pairs only with its own values. */
+type ChoiceChanges = { readonly [Id in ChoiceId]: { readonly id: Id; readonly value: ChoiceValues[Id] } }
+export type ChoiceChange = ChoiceChanges[ChoiceId]
+const CHOICE_CHANGES: { readonly [Id in ChoiceId]: (value: ChoiceValues[Id]) => ChoiceChanges[Id] } = {
+  colorblind: (value) => ({ id: 'colorblind', value }),
+  difficulty: (value) => ({ id: 'difficulty', value }),
+  language: (value) => ({ id: 'language', value }),
+  quality: (value) => ({ id: 'quality', value }),
+  uiScale: (value) => ({ id: 'uiScale', value }),
+}
+const choiceChange = <Id extends ChoiceId>(id: Id, value: ChoiceValues[Id]): ChoiceChanges[Id] => CHOICE_CHANGES[id](value)
+
 export type SettingChange =
   | { readonly id: SliderId; readonly value: ScreenQuantity }
   | { readonly id: ToggleId; readonly value: boolean }
-  | { readonly id: ChoiceId; readonly value: ChoiceValues[ChoiceId] }
+  | ChoiceChange
 
 export type SettingsScreenCallbacks = {
   readonly change: (change: SettingChange) => void
@@ -177,6 +189,16 @@ const createSlider = (ctx: Context, item: SliderItem, slot: Slot): Control => {
   }
 }
 
+const withHint = (ctx: Context, item: SliderItem, slot: Slot): Control => {
+  const control = createSlider(ctx, item, slot)
+  if (item.id !== 'renderDistance') { return control }
+  const hint = textCell(createElement(ctx, { parent: slot.row, styles: SMALL, tag: 'p' }))
+  return (model) => {
+    control(model)
+    writeLocalizedTextUsing(hint, (language) => screenText('settings.renderDistanceHint', language, { 'n': model.suggestedDistance }))
+  }
+}
+
 const BORDERS = { false: 'slotBorder', true: 'statusOk' } as const
 const SWITCH_KEYS: Readonly<Record<'false' | 'true', ScreenStringKey>> = { false: 'common.off', true: 'common.on' }
 
@@ -196,15 +218,15 @@ const createToggle = (ctx: Context, item: ToggleItem, slot: Slot): Control => {
   return (model) => { state.current = model.toggles[item.id]; writeSwitch(parts, state.current) }
 }
 
-type Option = ChoiceItem['options'][number]
+type Option<Id extends ChoiceId = ChoiceId> = ChoiceItem<Id>['options'][number]
 const optionName = (option: Option, language: UiLanguage): UiMessageText => {
   if ('label' in option) { return screenText(option.label, language) }
   return option.name
 }
 
 type ChoiceButton = { readonly option: Option; readonly checked: Cell; readonly border: ReturnType<typeof styleCell>; readonly disabled: Cell; readonly text: TextCell }
-const createChoiceButton = (ctx: Context, item: ChoiceItem, slot: Slot & { readonly group: DomElement }): (option: Option) => ChoiceButton => (option) => {
-  const button = createButton(ctx, { action: () => ctx.callbacks.change({ id: item.id, value: option.value }), name: `${item.id}-${option.value}`, parent: slot.group })
+const createChoiceButton = <Id extends ChoiceId>(ctx: Context, item: ChoiceItem<Id>, slot: Slot & { readonly group: DomElement }): (option: Option<Id>) => ChoiceButton => (option) => {
+  const button = createButton(ctx, { action: () => ctx.callbacks.change(choiceChange(item.id, option.value)), name: `${item.id}-${option.value}`, parent: slot.group })
   button.setAttribute('role', 'radio')
   if (item.id === 'language') { button.setAttribute('lang', option.value) }
   return { border: styleCell(button, 'border-color'), checked: attributeCell(button, 'aria-checked'), disabled: attributeCell(button, 'disabled'), option, text: textCell(button) }
@@ -218,7 +240,7 @@ const writeChoiceButton = (button: ChoiceButton, state: ChoiceState): void => {
   writeLocalizedTextUsing(button.text, (language) => messageText(`${GLYPHS[`${state.selected}`]} ${optionName(button.option, language)}`))
 }
 
-const createChoice = (ctx: Context, item: ChoiceItem, slot: Slot): Control => {
+const createChoice = <Id extends ChoiceId>(ctx: Context, item: ChoiceItem<Id>, slot: Slot): Control => {
   const group = createElement(ctx, { parent: slot.row, styles: { display: 'flex', 'flex-wrap': 'wrap', gap: '8px', 'margin-top': '8px' }, tag: 'div' })
   group.setAttribute('role', 'radiogroup')
   group.setAttribute('aria-labelledby', `S12-label-${item.id}`)
@@ -247,7 +269,7 @@ const createValue = (ctx: Context, item: NoteItem, slot: Slot): null => {
 }
 
 const createExtra = (ctx: Context, item: SettingsItem, slot: Slot): Control | null => {
-  if (item.kind === 'slider') { return createSlider(ctx, item, slot) }
+  if (item.kind === 'slider') { return withHint(ctx, item, slot) }
   if (item.kind === 'toggle') { return createToggle(ctx, item, slot) }
   if (item.kind === 'choice') { return createChoice(ctx, item, slot) }
   if (item.kind === 'action') { return createAction(ctx, item, slot) }

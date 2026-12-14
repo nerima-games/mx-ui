@@ -63,7 +63,7 @@ const FIELD_OF_VIEW = bounds({ max: 110, min: 50 })
 const PERCENT = bounds({ max: 100, min: 0 })
 const SCALE = bounds({ max: 100, min: 50 })
 const SENSITIVITY = bounds({ max: 200, min: 1 })
-const DEADZONE = bounds({ max: 50, min: 0 })
+const DEADZONE = bounds({ max: 30, min: 0 })
 
 export const SETTINGS_TABS: ReadonlyArray<{ readonly tab: SettingsTab; readonly label: ScreenStringKey }> = [
   { label: 'settings.tab.video', tab: 'video' },

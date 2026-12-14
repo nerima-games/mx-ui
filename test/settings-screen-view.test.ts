@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { messageText as text, quantity as count } from '../src/application/screen-text'
-import { type SettingsScreenModel, createSettingsScreenView } from '../src/application/settings-screen-view'
+import { type SettingChange, type SettingsScreenModel, createSettingsScreenView } from '../src/application/settings-screen-view'
 import { describe, expect, it, vi } from 'vitest'
 import { PALETTE_VAR } from '../src/application/palette-css'
 import { SCREEN_STRINGS } from '../src/screens/strings'
+import { SETTINGS_ITEMS } from '../src/application/settings-screen-items'
 import { applyUiLanguage } from '../src/application/ui-localization'
 
 const common = {
@@ -158,6 +159,47 @@ describe('settings screen view', () => {
     view.render(paused('video', { sliders: { ...common.sliders, fov: count(95) } }))
     expect(lineOf('fov').textContent).toContain('95°')
     if (slider instanceof HTMLInputElement) { expect(slider.value).toBe('95') }
+  })
+
+  it('shows the render distance suggested for this device under the render distance slider', () => {
+    const { view } = mount()
+    view.render(paused('video', { suggestedDistance: count(5) }))
+    const hint = rowOf('renderDistance').querySelector('p')
+    expect(hint?.textContent).toBe('Suggested for this device: 5')
+    expect(rowOf('fov').textContent).not.toContain('Suggested')
+    view.render(paused('video', { suggestedDistance: count(8) }))
+    expect(hint?.textContent).toBe('Suggested for this device: 8')
+  })
+
+  it('pins the range of every slider to the specification', () => {
+    const ranges = Object.fromEntries(SETTINGS_ITEMS.flatMap((item) => (item.kind === 'slider' ? [[item.id, [item.min, item.max]]] : [])))
+    expect(ranges).toEqual({
+      brightness: [0, 100], deadzone: [0, 30], fov: [50, 110], renderDistance: [2, 16], renderScale: [50, 100],
+      sensitivity: [1, 200], stickSensitivity: [1, 200], volAmbient: [0, 100], volMaster: [0, 100], volMusic: [0, 100], volSfx: [0, 100],
+    })
+  })
+
+  it('reports each choice with its own id and a value that belongs to it', () => {
+    const { spies, view } = mount()
+    view.render(paused('video'))
+    find('[data-testid="btn-S12-quality-low"]').click()
+    view.render(paused('a11y'))
+    find('[data-testid="btn-S12-uiScale-xl"]').click()
+    find('[data-testid="btn-S12-colorblind-tritan"]').click()
+    view.render(paused('lang'))
+    find('[data-testid="btn-S12-language-ja"]').click()
+    view.render(paused('game'))
+    find('[data-testid="btn-S12-difficulty-hard"]').click()
+    expect(spies.change.mock.calls.map(([change]) => change)).toEqual([
+      { id: 'quality', value: 'low' }, { id: 'uiScale', value: 'xl' }, { id: 'colorblind', value: 'tritan' },
+      { id: 'language', value: 'ja' }, { id: 'difficulty', value: 'hard' },
+    ])
+  })
+
+  it('rejects a choice id paired with another choice value at compile time', () => {
+    // @ts-expect-error a quality setting cannot take a language value
+    const mismatched: SettingChange = { id: 'quality', value: 'ja' }
+    expect(mismatched.id).toBe('quality')
   })
 
   it('shows a toggle as a switch with a glyph, a word, and a border color', () => {
