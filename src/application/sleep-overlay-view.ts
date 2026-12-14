@@ -75,7 +75,7 @@ const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement 
 }
 
 const createToast = (factory: DomElementFactory, root: DomElement) => {
-  const toast = createElement(factory, root, { parent: root, styles: { 'background-color': PALETTE_VAR.scrim, border: `2px solid ${PALETTE_VAR.statusWarn}`, 'box-sizing': 'border-box', margin: '16px auto 0', 'max-width': '480px', padding: '12px 16px', 'text-align': 'center' }, tag: 'div' })
+  const toast = createElement(factory, root, { parent: root, styles: { 'background-color': PALETTE_VAR.scrim, border: `2px solid ${PALETTE_VAR.statusWarn}`, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, margin: '16px auto 0', 'max-width': '480px', padding: '12px 16px', 'text-align': 'center' }, tag: 'div' })
   toast.setAttribute('role', 'alert')
   toast.setAttribute('data-testid', 'toast-S18')
   return { hidden: attributeCell(toast, 'hidden'), text: textCell(toast) }
@@ -116,7 +116,8 @@ const createLines = (factory: DomElementFactory, root: DomElement, panel: DomEle
   const title = createElement(factory, root, { parent: panel, styles: { 'font-family': 'DotGothic16, monospace', 'font-size': '32px', 'font-weight': '400', margin: '0' }, tag: 'h1' })
   title.setAttribute('id', 'S18-title')
   const bar = createBar(factory, root, panel)
-  return { awake: createLine(factory, root, { name: 'awake', panel }), bar, count: createLine(factory, root, { name: 'count', panel }), note: createLine(factory, root, { name: 'note', panel }), title: textCell(title) }
+  const count = createLine(factory, root, { name: 'count', panel })
+  return { awake: createLine(factory, root, { name: 'awake', panel }), bar, count, note: createLine(factory, root, { name: 'note', panel }), title: textCell(title) }
 }
 
 const createVeil = (factory: DomElementFactory, root: DomElement, overlay: DomElement) => {

@@ -22,6 +22,13 @@ const networkPanel = (): HTMLElement | null | undefined =>
 const relock = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-testid="relock-S07"]')
 
 describe('pause overlay view', () => {
+  it('orders the resume action before the secondary actions', () => {
+    const { view } = mount()
+    view.render(together)
+    expect([...document.querySelectorAll('[data-testid^="btn-S07-"]')].map((element) => element.getAttribute('data-testid'))).toEqual([
+      'btn-S07-resume', 'btn-S07-settings', 'btn-S07-howToPlay', 'btn-S07-copyAddress', 'btn-S07-quit',
+    ])
+  })
   it('shows the single player menu with the world and no multiplayer parts', () => {
     const { view } = mount()
     expect(root()?.hidden).toBe(true)
@@ -74,7 +81,7 @@ describe('pause overlay view', () => {
     view.render(together)
     const surface = document.querySelector<HTMLElement>('[data-testid="surface-S07"]')
     expect(surface?.textContent).toBe(SCREEN_STRINGS['pause.clickAnywhereLabel'].en)
-    expect(surface?.style.position).toBe('absolute')
+    expect(surface?.style.position).toBe('sticky')
     expect(surface?.style.width).toBe('100%')
     expect(surface?.getAttribute('tabindex')).toBe('-1')
     surface?.click()

@@ -238,6 +238,7 @@ test('a bed that cannot be used raises an alert at the top centre and opens no d
   const screen = page.locator(host('S18', 'blocked'))
   const alert = screen.getByRole('alert')
   await expect(alert).toContainText('近くに敵がいるため眠れません')
+  expect(await alert.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(242, 239, 230)')
   await expect(screen.getByRole('dialog')).toBeHidden()
   const box = await alert.boundingBox()
   expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeCloseTo(640, -1)
@@ -250,8 +251,44 @@ test('the waiting screen counts the sleepers and offers the wake button', async 
   const screen = page.locator(host('S18', 'waiting'))
   await expect(screen.getByTestId('count-S18')).toHaveText('1 / 3 人が眠っています')
   await expect(screen.getByTestId('awake-S18')).toContainText('Sam, Riley さんが起きています')
+  const count = await screen.getByTestId('count-S18').boundingBox()
+  const awake = await screen.getByTestId('awake-S18').boundingBox()
+  expect(count!.y).toBeLessThan(awake!.y)
   await expect(screen.getByRole('progressbar')).toBeHidden()
   await expect(screen.getByTestId('btn-S18-wake')).toBeFocused()
+})
+
+test('pause actions and footer follow the screen layout', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=0&w=1280&h=720&safe=0&lang=en')
+  const screen = page.locator(host('S07', 'multiplayer'))
+  const resume = await screen.getByTestId('btn-S07-resume').boundingBox()
+  const settings = await screen.getByTestId('btn-S07-settings').boundingBox()
+  expect(resume!.y).toBeLessThan(settings!.y)
+  expect(resume!.width).toBe(400)
+})
+
+test('pause footer sits near the bottom', async ({ page }) => {
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=0&w=1280&h=720&safe=0&lang=en')
+  const screen = page.locator(host('S07', 'multiplayer'))
+  const root = await screen.locator('[data-screen="S07"]').boundingBox()
+  const legend = await screen.getByText('Esc', { exact: false }).last().boundingBox()
+  expect(root!.y + root!.height - (legend!.y + legend!.height)).toBeLessThanOrEqual(32)
+})
+
+test('the pause surface covers the viewport after scrolling', async ({ page }) => {
+  await page.setViewportSize({ height: 568, width: 320 })
+  await page.goto('/?screen=S07&scenario=multiplayer&panel=1&w=320&h=568&safe=0&lang=en')
+  await page.locator('[data-harness-page]').evaluate((element) => { element.setAttribute('data-panel-hidden', 'true') })
+  await page.locator('[data-debug-panel]').evaluate((element) => { (element as HTMLElement).hidden = true })
+  const root = page.locator(host('S07', 'multiplayer')).locator('[data-screen="S07"]')
+  await page.mouse.move(4, 400)
+  await page.mouse.wheel(0, 1000)
+  await expect.poll(() => root.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => document.elementFromPoint(4, 564)?.getAttribute('data-testid'))).toBe('surface-S07')
+  await page.mouse.click(4, 564)
+  await expect.poll(() => intents(page)).toEqual(['resume'])
 })
 
 test('the ending after a single day uses the singular sentence', async ({ page }) => {

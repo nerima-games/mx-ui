@@ -61,8 +61,9 @@ const TITLES: Readonly<Record<Flag, ScreenStringKey>> = { false: 'pause.title', 
 const QUIT_KEYS: Readonly<Record<Flag, ScreenStringKey>> = { false: 'pause.saveQuit', true: 'pause.disconnect' }
 const STATES: Readonly<Record<Flag, ScreenState>> = { false: 'default', true: 'multiplayer' }
 
-const ROOT_STYLES = { 'background-color': PALETTE_VAR.pauseScrim, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', height: 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))', 'overflow-y': 'auto', padding: '24px 16px', position: 'relative' } as const
-const SURFACE_STYLES = { appearance: 'none', background: 'none', border: '0', color: 'inherit', cursor: 'pointer', height: '100%', left: '0', margin: '0', padding: '0', position: 'absolute', top: '0', width: '100%' } as const
+const FULL_HEIGHT = 'calc(100vh - var(--mx-ui-safe-area-top, 0px) - var(--mx-ui-safe-area-bottom, 0px))'
+const ROOT_STYLES = { 'background-color': PALETTE_VAR.pauseScrim, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', height: FULL_HEIGHT, 'overflow-y': 'auto', position: 'relative' } as const
+const SURFACE_STYLES = { appearance: 'none', background: 'none', border: '0', color: 'inherit', cursor: 'pointer', display: 'block', height: FULL_HEIGHT, left: '0', margin: '0', 'margin-bottom': `calc(-1 * ${FULL_HEIGHT})`, padding: '0', position: 'sticky', top: '0', width: '100%' } as const
 const VISUALLY_HIDDEN = { clip: 'rect(0 0 0 0)', height: '1px', overflow: 'hidden', position: 'absolute', width: '1px' } as const
 const BUTTON_STYLES = { 'background-color': PALETTE_VAR.surfaceRaised, border: `2px solid ${PALETTE_VAR.slotBorder}`, color: PALETTE_VAR.screenText, 'font-family': 'inherit', 'font-size': '16px', 'min-height': '56px', 'min-width': '48px', padding: '0 16px', 'pointer-events': 'auto' } as const
 const PRIMARY_STYLES = { border: `2px solid ${PALETTE_VAR.statusOk}`, 'font-weight': '700', 'min-height': '60px' } as const
@@ -117,7 +118,7 @@ const createSurface = (factory: DomElementFactory, root: DomElement, resume: () 
 }
 
 const createHeader = (factory: DomElementFactory, root: DomElement) => {
-  const header = createElement(factory, root, { parent: root, styles: { ...PASS_THROUGH, margin: '0 auto', 'max-width': '640px', 'text-align': 'center' }, tag: 'div' })
+  const header = createElement(factory, root, { parent: root, styles: { ...PASS_THROUGH, margin: '0 auto', 'max-width': '640px', 'text-align': 'center', width: '100%' }, tag: 'div' })
   const title = createElement(factory, root, { parent: header, styles: { 'font-family': 'DotGothic16, monospace', 'font-size': '40px', 'font-weight': '400', margin: '0' }, tag: 'h1' })
   title.setAttribute('id', 'S07-title')
   const hint = createElement(factory, root, { parent: header, styles: { border: `2px solid ${PALETTE_VAR.statusOk}`, 'box-sizing': 'border-box', margin: '16px 0 0', padding: '8px 16px' }, tag: 'p' })
@@ -135,9 +136,9 @@ const labelButtons = (buttons: ReadonlyArray<LabelledButton>): void => {
 }
 
 const createMenu = (factory: DomElementFactory, root: DomElement, callbacks: PauseOverlayCallbacks) => {
-  const menu = createElement(factory, root, { parent: root, styles: { ...PASS_THROUGH, display: 'grid', gap: '8px', margin: '24px auto 0', 'max-width': '400px' }, tag: 'div' })
-  const pair = createElement(factory, root, { parent: menu, styles: { display: 'grid', gap: '8px', 'grid-template-columns': '1fr 1fr' }, tag: 'div' })
+  const menu = createElement(factory, root, { parent: root, styles: { ...PASS_THROUGH, display: 'grid', gap: '8px', margin: '24px auto 0', 'max-width': '400px', width: '100%' }, tag: 'div' })
   const resume = createButton(factory, root, { action: callbacks.resume, name: 'resume', parent: menu, styles: PRIMARY_STYLES })
+  const pair = createElement(factory, root, { parent: menu, styles: { display: 'grid', gap: '8px', 'grid-template-columns': '1fr 1fr' }, tag: 'div' })
   const settings = createButton(factory, root, { action: callbacks.openSettings, name: 'settings', parent: pair, styles: {} })
   const howToPlay = createButton(factory, root, { action: callbacks.openHowToPlay, name: 'howToPlay', parent: pair, styles: {} })
   const copyAddress = createButton(factory, root, { action: callbacks.copyAddress, name: 'copyAddress', parent: menu, styles: {} })
@@ -163,7 +164,7 @@ const createNetworkPanel = (factory: DomElementFactory, root: DomElement, footer
 }
 
 const createFooter = (factory: DomElementFactory, root: DomElement) => {
-  const footer = createElement(factory, root, { parent: root, styles: { ...PASS_THROUGH, 'align-items': 'flex-end', display: 'flex', 'flex-wrap': 'wrap', gap: '16px', 'justify-content': 'space-between', 'margin-top': '32px' }, tag: 'div' })
+  const footer = createElement(factory, root, { parent: root, styles: { ...PASS_THROUGH, 'align-items': 'flex-end', display: 'flex', 'flex-wrap': 'wrap', gap: '16px', 'justify-content': 'space-between', 'margin-top': 'auto', 'padding-top': '32px' }, tag: 'div' })
   const world = createWorldPanel(factory, root, footer)
   const network = createNetworkPanel(factory, root, footer)
   const legend = createElement(factory, root, { parent: footer, styles: { 'font-size': '13px', margin: '0' }, tag: 'p' })
@@ -173,9 +174,10 @@ const createFooter = (factory: DomElementFactory, root: DomElement) => {
 
 const createCells = (factory: DomElementFactory, root: DomElement, callbacks: PauseOverlayCallbacks) => {
   createSurface(factory, root, callbacks.resume)
-  const header = createHeader(factory, root)
-  const menu = createMenu(factory, root, callbacks)
-  const footer = createFooter(factory, root)
+  const content = createElement(factory, root, { parent: root, styles: { 'box-sizing': 'border-box', display: 'flex', 'flex-direction': 'column', 'min-height': '100%', padding: '24px 16px', 'pointer-events': 'none', position: 'relative' }, tag: 'div' })
+  const header = createHeader(factory, content)
+  const menu = createMenu(factory, content, callbacks)
+  const footer = createFooter(factory, content)
   return { footer, header, menu }
 }
 
