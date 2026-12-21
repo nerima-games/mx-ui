@@ -1,5 +1,6 @@
 import type { FixedDurationSecs, HarvestToolRequirement, MonotonicTimeSecs } from '@nerima-games/mc-kernel'
-import type { ScreenIndex, ScreenNumber } from '../screens/values.js'
+import { Result, Schema } from 'effect'
+import { ScreenIdentifierSchema, type ScreenIndex, type ScreenNumber, ScreenNumberSchema } from '../screens/values.js'
 import type { UiMessageText } from './ui-language.js'
 
 export type MiningFeedbackObservation = Readonly<{
@@ -24,14 +25,17 @@ export type CrosshairFeedback =
   | Readonly<{ kind: 'baby' }>
   | Readonly<{ kind: 'shear'; item: UiMessageText; count: ScreenIndex }>
 
+type BlockTypeEncoded = Schema.Codec.Encoded<typeof ScreenIdentifierSchema>
+type TimeEncoded = Schema.Codec.Encoded<typeof ScreenNumberSchema>
+
 export type TimedCrosshairEvent =
-  | Readonly<{ feedback: Extract<CrosshairFeedback, { kind: 'wrongTool' }>; blockType: string }>
+  | Readonly<{ feedback: Extract<CrosshairFeedback, { kind: 'wrongTool' }>; blockType: BlockTypeEncoded }>
   | Readonly<{ feedback: Extract<CrosshairFeedback, { kind: 'riding' | 'hungerNoSprint' }> }>
 
 export type TimedCrosshairState = Readonly<{
   lastAtSecs?: MonotonicTimeSecs
-  lastWrongToolByBlock: ReadonlyMap<string, MonotonicTimeSecs>
-  active?: Readonly<{ feedback: TimedCrosshairEvent['feedback']; untilSecs: number }>
+  lastWrongToolByBlock: ReadonlyMap<BlockTypeEncoded, MonotonicTimeSecs>
+  active?: Readonly<{ feedback: TimedCrosshairEvent['feedback']; untilSecs: TimeEncoded }>
 }>
 
 const WRONG_TOOL_SUPPRESSION_SECS = 30
@@ -51,14 +55,18 @@ const visibleState = (state: TimedCrosshairState, now: MonotonicTimeSecs): Timed
 const applyWrongTool = (
   state: TimedCrosshairState,
   now: MonotonicTimeSecs,
-  event: Extract<TimedCrosshairEvent, { blockType: string }>,
+  event: Extract<TimedCrosshairEvent, { blockType: BlockTypeEncoded }>,
 ): TimedCrosshairState => {
-  const last = state.lastWrongToolByBlock.get(event.blockType)
+  const decodedBlock = Schema.decodeUnknownResult(ScreenIdentifierSchema)(event.blockType)
+  if (Result.isFailure(decodedBlock)) {
+    return state
+  }
+  const last = state.lastWrongToolByBlock.get(decodedBlock.success)
   if (event.feedback.mining.canHarvest || (typeof last !== 'undefined' && now - last < WRONG_TOOL_SUPPRESSION_SECS)) {
     return state
   }
   const lastWrongToolByBlock = new Map(state.lastWrongToolByBlock)
-  lastWrongToolByBlock.set(event.blockType, now)
+  lastWrongToolByBlock.set(decodedBlock.success, now)
   return { active: { feedback: event.feedback, untilSecs: now + SHORT_FEEDBACK_SECS }, lastAtSecs: now, lastWrongToolByBlock }
 }
 

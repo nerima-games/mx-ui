@@ -22,7 +22,8 @@ import {
   itemDisplayNameView,
 } from './item-display-name.js'
 import { type ItemIconView, itemIconView } from './item-icon.js'
-import { Result } from 'effect'
+import { Result, type Schema } from 'effect'
+import type { ScreenIndexSchema, ScreenNumberSchema } from '../screens/values.js'
 
 export {
   DEFAULT_MAX_HEALTH_POINTS,
@@ -96,6 +97,9 @@ const hasValidHotbarSlotCounts = (
   return true
 }
 
+type HotbarIndexEncoded = Schema.Codec.Encoded<typeof ScreenIndexSchema>
+type HudNumberEncoded = Schema.Codec.Encoded<typeof ScreenNumberSchema>
+
 export type HudViewModel = {
   readonly hearts: ReadonlyArray<IconState>
   readonly shanks: ReadonlyArray<IconState>
@@ -106,8 +110,8 @@ export type HudViewModel = {
   readonly presentation?: ReturnType<typeof hudPresentationView>
   readonly vitals?: Readonly<Pick<Vitals, 'healthPoints' | 'maxHealthPoints' | 'hungerPoints' | 'maxHungerPoints'>>
   readonly hotbarFeedback?: Readonly<
-    | { kind: 'bow'; slotIndex: number; arrows: number }
-    | { kind: 'shieldDisabled'; slotIndex: number; remainingSecs: number }
+    | { kind: 'bow'; slotIndex: HotbarIndexEncoded; arrows: HotbarIndexEncoded }
+    | { kind: 'shieldDisabled'; slotIndex: HotbarIndexEncoded; remainingSecs: HudNumberEncoded }
   >
   readonly hungerWarning?: boolean
 }

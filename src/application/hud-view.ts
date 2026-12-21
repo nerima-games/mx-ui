@@ -95,6 +95,7 @@ import {
 import { type MotionPreference, animationDurationMs } from '../domain/accessibility.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { Result, Schema } from 'effect'
+import { ScreenIndexSchema, ScreenNumberSchema } from '../screens/values.js'
 import {
   type SlotElement,
   createSlotElement,
@@ -295,6 +296,7 @@ type HudSunsetWarning = {
   readonly label: TextCell
   readonly body: TextCell
   readonly bodyHidden: AttributeCell
+  readonly bodyRole: AttributeCell
   readonly phase: AttributeCell
   readonly top: StyleCell
   readonly left: StyleCell
@@ -691,6 +693,7 @@ const SECONDS_PER_MINUTE = 60
 const TIME_DIGITS = 2
 
 const renderExpandedSunset = (warning: HudSunsetWarning): void => {
+    writeAttribute(warning.bodyRole, 'alert')
     writeAttribute(warning.phase, 'expanded')
     writeStyle(warning.top, '88px')
     writeStyle(warning.left, '50%')
@@ -700,6 +703,7 @@ const renderExpandedSunset = (warning: HudSunsetWarning): void => {
 }
 
 const renderCollapsedSunset = (warning: HudSunsetWarning): void => {
+    writeAttribute(warning.bodyRole)
     writeAttribute(warning.phase, 'collapsed')
     writeStyle(warning.top, '24px')
     writeStyle(warning.left, 'auto')
@@ -726,6 +730,7 @@ const renderSunsetText = (warning: HudSunsetWarning, seconds: number): void => {
 const hideSunsetWarning = (warning: HudSunsetWarning): void => {
   writeHidden(warning.hidden, true)
   writeHidden(warning.bodyHidden, true)
+  writeAttribute(warning.bodyRole)
 }
 
 const renderHudSunsetWarning = (
@@ -805,7 +810,6 @@ const createSunsetLabels = (factory: DomElementFactory, root: DomElement): Reado
   root.appendChild(labelElement)
   const bodyElement = factory.createElement('div')
   bodyElement.setAttribute('data-mx-ui', 'sunset-warning-body')
-  bodyElement.setAttribute('role', 'alert')
   bodyElement.setAttribute('hidden', '')
   root.appendChild(bodyElement)
   return { bodyElement, labelElement }
@@ -817,7 +821,7 @@ const createHudSunsetWarning = (factory: DomElementFactory, parent: DomElement):
   const icon = createHudAssetElement(factory, root)
   const { bodyElement, labelElement } = createSunsetLabels(factory, root)
   parent.appendChild(root)
-  return { body: textCell(bodyElement), bodyHidden: initialHiddenCell(bodyElement), hidden: initialHiddenCell(root), icon, label: textCell(labelElement), left: styleCell(root, 'left'), phase: attributeCell(root, 'data-state'), right: styleCell(root, 'right'), root, top: styleCell(root, 'top'), transform: styleCell(root, 'transform'), width: styleCell(root, 'width') }
+  return { body: textCell(bodyElement), bodyHidden: initialHiddenCell(bodyElement), bodyRole: attributeCell(bodyElement, 'role'), hidden: initialHiddenCell(root), icon, label: textCell(labelElement), left: styleCell(root, 'left'), phase: attributeCell(root, 'data-state'), right: styleCell(root, 'right'), root, top: styleCell(root, 'top'), transform: styleCell(root, 'transform'), width: styleCell(root, 'width') }
 }
 
 const createExperienceTrack = (factory: DomElementFactory, experience: DomElement): DomElement => {
@@ -1089,15 +1093,20 @@ const createHudHotbarElements = (
   root: DomElement,
 ): ReadonlyArray<SlotElement> => createHotbarSlots(factory, createHotbarRow(factory, root))
 
+const layoutHotbarFeedback = (root: DomElement): void => {
+  root.style.setProperty('position', 'absolute')
+  root.style.setProperty('inset', 'auto 0 0')
+  root.style.setProperty('background', PALETTE_VAR.scrim)
+  root.style.setProperty('color', PALETTE_VAR.ink)
+  root.style.setProperty('text-align', 'right')
+}
+
 const createHotbarFeedback = (factory: DomElementFactory, slot: SlotElement): HudHotbarFeedback => {
   const root = factory.createElement('span')
   root.setAttribute('data-mx-ui', 'hotbar-feedback')
   root.setAttribute('aria-hidden', 'true')
   root.setAttribute('hidden', '')
-  root.style.setProperty('position', 'absolute')
-  root.style.setProperty('inset', 'auto 0 0')
-  root.style.setProperty('background', PALETTE_VAR.scrim)
-  root.style.setProperty('color', PALETTE_VAR.ink)
+  layoutHotbarFeedback(root)
   slot.root.appendChild(root)
   return { height: styleCell(root, 'height'), hidden: initialHiddenCell(root), text: textCell(root) }
 }
@@ -1311,16 +1320,23 @@ const validOptionalVitals = (input: unknown): boolean => {
     isNonnegativeNumber(Reflect.get(input, 'maxHungerPoints'))
 }
 
+const decodeFeedbackIndex = Schema.decodeUnknownResult(ScreenIndexSchema)
+const decodeFeedbackNumber = Schema.decodeUnknownResult(ScreenNumberSchema)
+
 const validHotbarFeedback = (input: Record<string, unknown>): boolean => {
-  const slot = Reflect.get(input, 'slotIndex')
-  if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < ZERO_DURATION_MS || slot >= HOTBAR_SLOT_COUNT) {
+  const slot = decodeFeedbackIndex(Reflect.get(input, 'slotIndex'))
+  if (Result.isFailure(slot) || slot.success >= HOTBAR_SLOT_COUNT) {
     return false
   }
   if (Reflect.get(input, 'kind') === 'bow') {
-    const arrows = Reflect.get(input, 'arrows')
-    return Number.isInteger(arrows) && isNonnegativeNumber(arrows)
+    const arrows = decodeFeedbackNumber(Reflect.get(input, 'arrows'))
+    return Result.isSuccess(arrows) && Number.isInteger(arrows.success) && arrows.success >= ZERO_DURATION_MS
   }
-  return Reflect.get(input, 'kind') === 'shieldDisabled' && isNonnegativeNumber(Reflect.get(input, 'remainingSecs'))
+  if (Reflect.get(input, 'kind') === 'shieldDisabled') {
+    const remaining = decodeFeedbackNumber(Reflect.get(input, 'remainingSecs'))
+    return Result.isSuccess(remaining) && remaining.success >= ZERO_DURATION_MS
+  }
+  return false
 }
 
 const validOptionalHotbarFeedback = (input: unknown): boolean => {

@@ -17,6 +17,7 @@ describe('crosshair feedback', () => {
     const wrongTool = { feedback: { kind: 'wrongTool', mining, toolName: text('stone') }, blockType: 'iron_ore' } as const
     const start = initialTimedCrosshairState()
     const first = advanceTimedCrosshair(start, MonotonicTimeSecs(10), wrongTool)
+    expect(advanceTimedCrosshair(start, MonotonicTimeSecs(10), { ...wrongTool, blockType: '' }).active).toBeUndefined()
     expect(start.lastWrongToolByBlock.size).toBe(0)
     expect(first.active?.feedback.kind).toBe('wrongTool')
     expect(advanceTimedCrosshair(first, MonotonicTimeSecs(12.999)).active).toBeDefined()

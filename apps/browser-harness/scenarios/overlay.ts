@@ -535,11 +535,14 @@ const d1HudModel = (state: string) => {
 
 const mountD1 = (context: Parameters<ScenarioDefinition['mount']>[0], screen: string, state: string, feedback?: CrosshairFeedback): ScenarioMount => {
   const root = context.factory.createElement('div')
-  root.setAttribute('data-mx-ui', 'd1')
+  root.setAttribute('data-mx-ui', screen)
   root.setAttribute('data-screen', screen)
   root.setAttribute('data-screen-state', state)
   context.host.appendChild(root)
   const hud = createHudView(context.factory, root, context.environment.motion)
+  hud.root.style.setProperty('position', 'absolute')
+  hud.root.style.setProperty('bottom', '0')
+  hud.root.style.setProperty('width', '100%')
   hud.render(d1HudModel(state))
   const crosshair = createCrosshairView(context.factory, root, context.environment.motion)
   const crosshairStatus = { ...IDLE_CROSSHAIR_STATUS, ...(state === 'mining' ? { breakProgress: 0.5 } : {}), ...(state === 'combat' ? { lastHitAtSecs: context.time } : {}) }

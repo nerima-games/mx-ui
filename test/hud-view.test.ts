@@ -70,8 +70,12 @@ describe('HUD feedback cues', () => {
       { vitals: { healthPoints: -1, maxHealthPoints: 20, hungerPoints: 20, maxHungerPoints: 20 } },
       { hotbarFeedback: null },
       { hotbarFeedback: { kind: 'bow', slotIndex: 9, arrows: 1 } },
+      { hotbarFeedback: { kind: 'bow', slotIndex: -1, arrows: 1 } },
       { hotbarFeedback: { kind: 'bow', slotIndex: 0, arrows: -1 } },
+      { hotbarFeedback: { kind: 'bow', slotIndex: 0, arrows: 1.5 } },
+      { hotbarFeedback: { kind: 'bow', slotIndex: 0, arrows: Number.NaN } },
       { hotbarFeedback: { kind: 'shieldDisabled', slotIndex: 0, remainingSecs: Number.NaN } },
+      { hotbarFeedback: { kind: 'shieldDisabled', slotIndex: 0, remainingSecs: -1 } },
       { hotbarFeedback: { kind: 'unknown', slotIndex: 0 } },
       { hungerWarning: 'yes' },
     ]
@@ -86,6 +90,8 @@ describe('HUD feedback cues', () => {
     const { factory, root, view } = mount()
     const model = projectHudViewModel(SPAWN_VITALS, Array.from({ length: HOTBAR_SIZE }, () => undefined), { selectedHotbarSlot: 0 })
     const bow = { ...model, hotbarFeedback: { kind: 'bow' as const, slotIndex: 0, arrows: 16 }, hungerWarning: true }
+    view.render(bow)
+    expect(view.render({ ...model, hotbarFeedback: { kind: 'bow', slotIndex: 0, arrows: 9007199254740992 } })).toStrictEqual(Result.succeed(undefined))
     view.render(bow)
     const cells = root.findAll('data-mx-ui', 'hotbar-feedback')
     expect(cells[0]?.textContent).toBe('16')
@@ -474,6 +480,7 @@ describe('supplemental HUD presentation surfaces', () => {
     }
     const warning = root.find('data-mx-ui', 'sunset-warning')
     const body = root.find('data-mx-ui', 'sunset-warning-body')
+    expect(body?.attributes.has('role')).toBe(false)
     renderTime(nightStart - 45 * TICKS_PER_SECOND)
     expect(warning?.attributes.get('data-state')).toBe('expanded')
     expect(body?.attributes.has('hidden')).toBe(false)
@@ -481,6 +488,7 @@ describe('supplemental HUD presentation surfaces', () => {
     renderTime(nightStart - 30 * TICKS_PER_SECOND)
     expect(warning?.attributes.get('data-state')).toBe('collapsed')
     expect(body?.attributes.has('hidden')).toBe(true)
+    expect(body?.attributes.has('role')).toBe(false)
     renderTime(nightStart)
     expect(warning?.attributes.has('hidden')).toBe(true)
     renderTime(nightStart - 45 * TICKS_PER_SECOND, true)

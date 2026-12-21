@@ -36,6 +36,14 @@ test('dusk warning shows the expanded advice', async ({ page }) => {
   await expect(warning).toHaveAttribute('data-state', 'expanded')
   await expect(warning).toContainText('日没まで 0:45')
   await expect(warning.getByRole('alert')).toContainText('屋根と壁')
+  const bounds = await page.locator('[data-harness-host="S06"][data-harness-scenario="dusk"]').evaluate((host) => {
+    const hud = host.querySelector('[data-mx-ui="hud"]')?.getBoundingClientRect()
+    const goal = host.querySelector('[data-mx-ui="goal-tracker"]')?.getBoundingClientRect()
+    const sunset = host.querySelector('[data-mx-ui="sunset-warning"]')?.getBoundingClientRect()
+    return { hudTop: hud?.top, goalBottom: goal?.bottom, sunsetBottom: sunset?.bottom }
+  })
+  expect(bounds.goalBottom ?? Infinity).toBeLessThan(bounds.hudTop ?? 0)
+  expect(bounds.sunsetBottom ?? Infinity).toBeLessThan(bounds.hudTop ?? 0)
 })
 
 test('combat cues annotate the selected hotbar slot and hunger row', async ({ page }) => {
