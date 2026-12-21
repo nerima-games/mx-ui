@@ -19,6 +19,9 @@ export const LANE_D3_SCENARIOS: ReadonlyArray<ScenarioDefinition> = (Object.keys
     root.setAttribute('data-mx-ui', 'S32')
     context.host.appendChild(root)
     const hud = createHudView(context.factory, root, context.environment.motion)
+    hud.root.style.setProperty('position', 'absolute')
+    hud.root.style.setProperty('bottom', '0')
+    hud.root.style.setProperty('width', '100%')
     hud.render(hudViewModel(SPAWN_VITALS, Array.from({ length: HOTBAR_SIZE }, () => undefined), 0))
     if (heldToolHidesHud(inputs[id])) { hud.root.setAttribute('hidden', '') }
     const view = createHeldToolScreenView(context.factory, root)
