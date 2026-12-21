@@ -3,10 +3,11 @@ import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
 import type { CrosshairFeedback } from '../domain/crosshair-feedback.js'
 import type { UiLanguage } from '../domain/ui-language.js'
+import { decodeCrosshairFeedback } from '../domain/crosshair-feedback-validation.js'
 
 export type CrosshairFeedbackView = Readonly<{
   readonly root: DomElement
-  readonly render: (feedback: CrosshairFeedback | undefined, language: UiLanguage) => void
+  readonly render: (feedback: unknown, language: UiLanguage) => void
   readonly destroy: () => void
 }>
 
@@ -45,7 +46,7 @@ const wrongToolText = (feedback: WrongTool, language: UiLanguage): string | unde
 }
 const miningText = (feedback: LongMining, language: UiLanguage): string | undefined => {
   const remaining = feedback.mining.remainingSecs
-  if (remaining === null || !finiteNonnegative(remaining) || !finiteNonnegative(feedback.progress) || feedback.progress > ONE) {
+  if (remaining === null || !finiteNonnegative(remaining) || remaining === ZERO || !finiteNonnegative(feedback.progress) || feedback.progress > ONE) {
     return
   }
   return text('hud.feedback.longMining', language, { name: feedback.blockName, secs: String(Math.ceil(remaining)) })
@@ -75,10 +76,7 @@ const absorptionText = (feedback: Absorption, language: UiLanguage): string | un
   if (!Number.isInteger(feedback.points) || feedback.points <= ZERO) {
     return
   }
-  if (language === 'ja') {
-    return `衝撃吸収 ${feedback.points}`
-  }
-  return `Absorption ${feedback.points}`
+  return text('hud.hpAbsorb', language, Object.fromEntries([['hp', ''], ['n', String(feedback.points)]])).split(' · ')[ONE]
 }
 const shearText = (feedback: Shear, language: UiLanguage): string | undefined => {
   if (Number.isInteger(feedback.count) && feedback.count > ZERO) {
@@ -99,10 +97,18 @@ const animalFeedbackText = (feedback: AnimalFeedback, language: UiLanguage): str
   return shearText(feedback, language)
 }
 
+const damageText = (feedback: Extract<CrosshairFeedback, { kind: 'damageDirection' }>, language: UiLanguage): string | undefined => {
+  if (typeof feedback.fallDamage !== 'undefined') {
+    if (!finiteNonnegative(feedback.fallDamage)) { return }
+    return text('caption.fallDamage', language, Object.fromEntries([['n', String(feedback.fallDamage)]]))
+  }
+  return { back: '▼', front: '▲', left: '◀', right: '▶' }[feedback.direction]
+}
+
 const remainingFeedbackText = (feedback: RemainingFeedback, language: UiLanguage): string | undefined => {
   if (feedback.kind === 'hungerNoSprint') { return text('hud.feedback.hungerNoSprint', language, { max: '6' }) }
   if (feedback.kind === 'absorption') { return absorptionText(feedback, language) }
-  if (feedback.kind === 'damageDirection') { return { back: '▼', front: '▲', left: '◀', right: '▶' }[feedback.direction] }
+  if (feedback.kind === 'damageDirection') { return damageText(feedback, language) }
   if (feedback.kind === 'fishing') { return `▸ ${text('caption.fishBite', language)}` }
   return animalFeedbackText(feedback, language)
 }
@@ -111,7 +117,7 @@ type EquippedFeedback = Exclude<CrosshairFeedback, WrongTool | LongMining | Bow>
 const equippedFeedbackText = (feedback: EquippedFeedback, language: UiLanguage): string | undefined => {
   if (feedback.kind === 'shield') { return text('hud.feedback.shield', language) }
   if (feedback.kind === 'shieldDisabled') { return shieldText(feedback, language) }
-  if (feedback.kind === 'riding') { return text('hud.feedback.riding', language).replace('Shift', feedback.key) }
+  if (feedback.kind === 'riding') { return text('hud.feedback.riding', language).replace('Shift', '{key}').replace('{key}', () => feedback.key) }
   return remainingFeedbackText(feedback, language)
 }
 
@@ -139,12 +145,23 @@ const makeRoot = (factory: DomElementFactory, parent: DomElement): DomElement =>
   return root
 }
 const isCaption = (feedback: CrosshairFeedback): boolean =>
-  ['fishing', 'lure', 'love', 'baby', 'shear'].includes(feedback.kind)
+  ['fishing', 'lure', 'love', 'baby', 'shear'].includes(feedback.kind) || (feedback.kind === 'damageDirection' && typeof feedback.fallDamage !== 'undefined')
+
+const positionDamage = (content: DomElement, direction: Extract<CrosshairFeedback, { kind: 'damageDirection' }>['direction']): void => {
+  if (direction === 'left') {
+    content.style.setProperty('left', 'calc(50% - 36px)')
+  } else {
+    content.style.setProperty('left', 'calc(50% + 36px)')
+  }
+  content.style.setProperty('top', '50%')
+}
 
 const positionContent = (content: DomElement, feedback: CrosshairFeedback): void => {
   if (isCaption(feedback)) {
     content.style.setProperty('right', '24px')
     content.style.setProperty('top', '65%')
+  } else if (feedback.kind === 'damageDirection') {
+    positionDamage(content, feedback.direction)
   } else if (feedback.kind === 'longMining') {
     content.style.setProperty('left', '50%')
     content.style.setProperty('top', '50%')
@@ -190,7 +207,7 @@ const addShield = (factory: DomElementFactory, root: DomElement): void => {
   root.appendChild(shield)
 }
 const addDecorations = (factory: DomElementFactory, root: DomElement, feedback: CrosshairFeedback): void => {
-  if (feedback.kind === 'damageDirection') {
+  if (feedback.kind === 'damageDirection' && typeof feedback.fallDamage === 'undefined') {
     addDamageEdge(factory, root, feedback)
   }
   if (feedback.kind === 'shield' || feedback.kind === 'shieldDisabled') {
@@ -281,20 +298,35 @@ const showFeedback = (factory: DomElementFactory, root: DomElement, input: Reado
   addContent(factory, content, input)
 }
 
+const prepareFeedback = (feedback: unknown, language: UiLanguage): Readonly<{ feedback: CrosshairFeedback; message: string; key: string }> | undefined => {
+  const decoded = decodeCrosshairFeedback(feedback)
+  if (typeof decoded === 'undefined' || (language !== 'en' && language !== 'ja')) { return }
+  const message = feedbackText(decoded, language)
+  if (typeof message === 'undefined') { return }
+  let key = JSON.stringify([decoded, language])
+  if (isCaption(decoded)) { key = JSON.stringify([decoded.kind, message]) }
+  return { feedback: decoded, key, message }
+}
+
 export const createCrosshairFeedbackView = (factory: DomElementFactory, parent: DomElement): CrosshairFeedbackView => {
   const root = makeRoot(factory, parent)
+  let previous = ''
   const destroy = (): void => {
+    if (previous === '') { return }
+    previous = ''
     root.textContent = ''
     root.setAttribute('hidden', '')
+    root.removeAttribute('data-screen')
+    root.removeAttribute('data-screen-state')
+    root.removeAttribute('aria-live')
   }
-  const render = (feedback: CrosshairFeedback | undefined, language: UiLanguage): void => {
+  const render = (feedback: unknown, language: UiLanguage): void => {
+    const prepared = prepareFeedback(feedback, language)
+    if (typeof prepared === 'undefined') { destroy(); return }
+    if (previous === prepared.key) { return }
     destroy()
-    if (typeof feedback !== 'undefined') {
-      const message = feedbackText(feedback, language)
-      if (typeof message !== 'undefined') {
-        showFeedback(factory, root, { feedback, message })
-      }
-    }
+    showFeedback(factory, root, prepared)
+    previous = prepared.key
   }
   return { destroy, render, root }
 }

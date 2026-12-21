@@ -1,6 +1,7 @@
 import type { FixedDurationSecs, HarvestToolRequirement, MonotonicTimeSecs } from '@nerima-games/mc-kernel'
-import { Result, Schema } from 'effect'
 import { ScreenIdentifierSchema, type ScreenIndex, type ScreenNumber, ScreenNumberSchema } from '../screens/values.js'
+import { decodeTimedCrosshairEvent, isTimedCrosshairState } from './crosshair-feedback-validation.js'
+import type { Schema } from 'effect'
 import type { UiMessageText } from './ui-language.js'
 
 export type MiningFeedbackObservation = Readonly<{
@@ -18,7 +19,7 @@ export type CrosshairFeedback =
   | Readonly<{ kind: 'riding'; key: UiMessageText }>
   | Readonly<{ kind: 'hungerNoSprint' }>
   | Readonly<{ kind: 'absorption'; points: ScreenIndex }>
-  | Readonly<{ kind: 'damageDirection'; direction: 'left' | 'right' | 'front' | 'back' }>
+  | Readonly<{ kind: 'damageDirection'; direction: 'left' | 'right' | 'front' | 'back'; fallDamage?: ScreenNumber }>
   | Readonly<{ kind: 'fishing' }>
   | Readonly<{ kind: 'lure' | 'love'; animal: UiMessageText }>
   | Readonly<{ kind: 'cooldown'; remainingSecs: ScreenNumber }>
@@ -57,16 +58,12 @@ const applyWrongTool = (
   now: MonotonicTimeSecs,
   event: Extract<TimedCrosshairEvent, { blockType: BlockTypeEncoded }>,
 ): TimedCrosshairState => {
-  const decodedBlock = Schema.decodeUnknownResult(ScreenIdentifierSchema)(event.blockType)
-  if (Result.isFailure(decodedBlock)) {
-    return state
-  }
-  const last = state.lastWrongToolByBlock.get(decodedBlock.success)
+  const last = state.lastWrongToolByBlock.get(event.blockType)
   if (event.feedback.mining.canHarvest || (typeof last !== 'undefined' && now - last < WRONG_TOOL_SUPPRESSION_SECS)) {
     return state
   }
   const lastWrongToolByBlock = new Map(state.lastWrongToolByBlock)
-  lastWrongToolByBlock.set(decodedBlock.success, now)
+  lastWrongToolByBlock.set(event.blockType, now)
   return { active: { feedback: event.feedback, untilSecs: now + SHORT_FEEDBACK_SECS }, lastAtSecs: now, lastWrongToolByBlock }
 }
 
@@ -88,14 +85,14 @@ const applyTimedEvent = (
 export const advanceTimedCrosshair = (
   state: TimedCrosshairState,
   now: MonotonicTimeSecs,
-  event?: TimedCrosshairEvent,
+  event?: unknown,
 ): TimedCrosshairState => {
+  if (!isTimedCrosshairState(state)) { return initialTimedCrosshairState() }
   if (!Number.isFinite(now) || now < ZERO_SECS || (typeof state.lastAtSecs !== 'undefined' && now < state.lastAtSecs)) {
     return state
   }
   const current = visibleState(state, now)
-  if (typeof event === 'undefined') {
-    return current
-  }
-  return applyTimedEvent(current, now, event)
+  const decoded = decodeTimedCrosshairEvent(event)
+  if (typeof decoded === 'undefined') { return current }
+  return applyTimedEvent(current, now, decoded)
 }

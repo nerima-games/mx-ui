@@ -462,6 +462,8 @@ describe('public API surface', () => {
       const dom = [
         // The renderers.
         'createHudView',
+        'createGoalTrackerView',
+        'createCrosshairFeedbackView',
         'createCaptionView',
         'createInventoryView',
         'createChestStorageView',

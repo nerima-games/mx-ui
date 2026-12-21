@@ -7,6 +7,15 @@ import { UiMessageTextSchema } from '../src/domain/ui-language.js'
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
 
 describe('goal tracker', () => {
+  it('hides malformed models without throwing', () => {
+    const { document } = new JSDOM('<!doctype html><body></body>').window
+    const view = createGoalTrackerView(document, document.body)
+    const broken = new Proxy({}, { get: () => { throw new Error('invalid input') } })
+    for (const value of [null, 'x', broken, { title: 'Goal', stages: null }]) {
+      Reflect.apply(view.render, view, [value, 'en'])
+      expect(document.querySelector('[data-mx-ui="goal-tracker"]')?.hasAttribute('hidden')).toBe(true)
+    }
+  })
   it('updates the completed count and current hint, then hides when finished', () => {
     const { document } = new JSDOM('<!doctype html><body></body>').window
     const view = createGoalTrackerView(document, document.body)

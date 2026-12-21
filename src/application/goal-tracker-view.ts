@@ -1,12 +1,19 @@
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
+import { Result, Schema } from 'effect'
+import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
 import type { GoalTrackerModel } from '../domain/goal-tracker.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
-import type { UiLanguage } from '../domain/ui-language.js'
+
+const { Array: schemaArray, Literals: literals, Struct: struct } = Schema
+const goalSchema = struct({
+  stages: schemaArray(struct({ hint: Schema.optionalKey(UiMessageTextSchema), status: literals(['done', 'current', 'pending']), text: UiMessageTextSchema })),
+  title: UiMessageTextSchema,
+})
 
 export type GoalTrackerView = Readonly<{
   readonly root: DomElement
-  readonly render: (model: GoalTrackerModel | undefined, language: UiLanguage) => void
+  readonly render: (model: unknown, language: UiLanguage) => void
   readonly destroy: () => void
 }>
 
@@ -83,11 +90,12 @@ export const createGoalTrackerView = (factory: DomElementFactory, parent: DomEle
     root.textContent = ''
     root.setAttribute('hidden', '')
   }
-  const render = (model: GoalTrackerModel | undefined, language: UiLanguage): void => {
+  const render = (model: unknown, language: UiLanguage): void => {
     destroy()
-    if (typeof model !== 'undefined') {
+    const result = Schema.decodeUnknownResult(goalSchema)(model)
+    if (Result.isSuccess(result) && (language === 'en' || language === 'ja')) {
       root.removeAttribute('hidden')
-      appendGoal(factory, root, { language, model })
+      appendGoal(factory, root, { language, model: result.success })
     }
   }
   return { destroy, render, root }

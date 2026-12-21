@@ -13,6 +13,53 @@ const index = Schema.decodeUnknownSync(ScreenIndexSchema)
 const mining = { canHarvest: false, remainingSecs: FixedDurationSecs(5), requirement: { category: 'pickaxe', minTier: 'stone' } } as const
 
 describe('crosshair feedback', () => {
+  it('rejects malformed input, retains unchanged live nodes, and clears markers', () => {
+    const { document, MutationObserver } = new JSDOM('<!doctype html><body></body>').window
+    const view = createCrosshairFeedbackView(document, document.body)
+    const root = document.querySelector('[data-mx-ui="crosshair-feedback"]')
+    if (root === null) { throw new Error('missing feedback root') }
+    const broken = new Proxy({}, { get: () => { throw new Error('invalid input') } })
+    for (const input of [null, 'x', broken, { kind: 'wrongTool' }, { kind: 'longMining' }, { kind: 'unknown' }]) {
+      Reflect.apply(view.render, view, [input, 'en'])
+      expect(root.hasAttribute('hidden')).toBe(true)
+    }
+    const state = initialTimedCrosshairState()
+    expect(Reflect.apply(advanceTimedCrosshair, undefined, [null, MonotonicTimeSecs(1)]).lastWrongToolByBlock.size).toBe(0)
+    expect(Reflect.apply(advanceTimedCrosshair, undefined, [state, Number.NaN])).toBe(state)
+    expect(Reflect.apply(advanceTimedCrosshair, undefined, [state, -1])).toBe(state)
+    for (const input of [{ feedback: null }, { feedback: { kind: 'wrongTool' }, blockType: 'stone' }, { feedback: { kind: 'unknown' } }]) {
+      const next = Reflect.apply(advanceTimedCrosshair, undefined, [state, MonotonicTimeSecs(1), input])
+      expect(next.active).toBeUndefined()
+    }
+    view.render({ kind: 'fishing' }, 'en')
+    const child = root.firstChild
+    const observer = new MutationObserver(() => undefined)
+    observer.observe(root, { attributes: true, childList: true, subtree: true, characterData: true })
+    view.render({ kind: 'fishing' }, 'en')
+    expect(observer.takeRecords()).toHaveLength(0)
+    expect(root.firstChild).toBe(child)
+    view.render({ kind: 'lure', animal: text('Cow') }, 'en')
+    expect(root.textContent).toContain('Cow')
+    view.render({ kind: 'lure', animal: text('Sheep') }, 'en')
+    expect(root.textContent).toContain('Sheep')
+    view.render(undefined, 'en')
+    for (const name of ['data-screen', 'data-screen-state', 'aria-live']) { expect(root.hasAttribute(name)).toBe(false) }
+  })
+
+  it('shows fall damage as a caption and preserves literal riding keys', () => {
+    const { document } = new JSDOM('<!doctype html><body></body>').window
+    const view = createCrosshairFeedbackView(document, document.body)
+    view.render({ kind: 'damageDirection', direction: 'front', fallDamage: numberValue(4) }, 'en')
+    expect(document.body.textContent).toContain('Fall damage 4')
+    expect(document.querySelector('[data-mx-ui="crosshair-feedback"]')?.getAttribute('aria-live')).toBe('polite')
+    expect(document.querySelector('[data-mx-ui="damage-direction"]')).toBeNull()
+    view.render({ kind: 'riding', key: text('$&') }, 'en')
+    expect(document.body.textContent).toContain('Press $&')
+    view.render({ kind: 'damageDirection', direction: 'left' }, 'en')
+    expect(document.querySelector('[data-mx-ui="crosshair-feedback"]')?.firstElementChild?.getAttribute('style')).toContain('left: calc(50% - 36px)')
+    view.render({ kind: 'damageDirection', direction: 'right' }, 'en')
+    expect(document.querySelector('[data-mx-ui="crosshair-feedback"]')?.firstElementChild?.getAttribute('style')).toContain('left: calc(50% + 36px)')
+  })
   it('expires transient events and throttles wrong tools per block type', () => {
     const wrongTool = { feedback: { kind: 'wrongTool', mining, toolName: text('stone') }, blockType: 'iron_ore' } as const
     const start = initialTimedCrosshairState()
@@ -105,9 +152,11 @@ describe('crosshair feedback', () => {
     const view = createCrosshairFeedbackView(document, document.body)
     const cases: ReadonlyArray<CrosshairFeedback> = [
       { kind: 'longMining', mining: { ...mining, remainingSecs: null }, blockName: text('Stone'), progress: numberValue(0.5) },
+      { kind: 'longMining', mining: { ...mining, remainingSecs: FixedDurationSecs(0) }, blockName: text('Stone'), progress: numberValue(0.5) },
       { kind: 'longMining', mining, blockName: text('Stone'), progress: numberValue(2) },
       { kind: 'bow', drawSecs: numberValue(-1), arrows: index(1) },
       { kind: 'shieldDisabled', remainingSecs: numberValue(-1) },
+      { kind: 'damageDirection', direction: 'front', fallDamage: numberValue(-1) },
       { kind: 'cooldown', remainingSecs: numberValue(-1) },
       { kind: 'absorption', points: index(0) },
       { kind: 'shear', item: text('Wool'), count: index(0) },
