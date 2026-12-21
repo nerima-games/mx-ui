@@ -34,11 +34,9 @@ type LocalizedAchievementTitle = {
   readonly achievement: AchievementId
 }
 
-type LocalizedAttribute = {
-  readonly cell: AttributeCell
-  readonly key: UiMessageKey
-  values: UiMessageValues
-}
+type LocalizedAttribute =
+  | Readonly<{ cell: AttributeCell; key: UiMessageKey; values: UiMessageValues }>
+  | Readonly<{ cell: AttributeCell; resolve: (language: UiLanguage) => UiMessageText }>
 
 type LocalizedElementState = {
   readonly attributes: Map<string, LocalizedAttribute>
@@ -118,6 +116,15 @@ export const writeLocalizedAttribute = (
   writeAttribute(cell, translateUiMessage(languageFor(cell.element), key, values))
 }
 
+export const writeLocalizedAttributeUsing = (
+  cell: AttributeCell,
+  resolve: (language: UiLanguage) => UiMessageText,
+): void => {
+  const state = stateFor(cell.element)
+  state.attributes.set(cell.name, { cell, resolve })
+  writeAttribute(cell, resolve(languageFor(cell.element)))
+}
+
 export const clearLocalizedAttribute = (cell: AttributeCell): void => {
   const state = localizedElements.get(cell.element)
   state?.attributes.delete(cell.name)
@@ -192,7 +199,11 @@ const updateLocalizedAchievementTitle = (state: LocalizedElementState, language:
 
 const updateLocalizedAttributes = (state: LocalizedElementState, language: UiLanguage): void => {
   for (const attribute of state.attributes.values()) {
-    writeAttribute(attribute.cell, translateUiMessage(language, attribute.key, attribute.values))
+    if ('resolve' in attribute) {
+      writeAttribute(attribute.cell, attribute.resolve(language))
+    } else {
+      writeAttribute(attribute.cell, translateUiMessage(language, attribute.key, attribute.values))
+    }
   }
 }
 

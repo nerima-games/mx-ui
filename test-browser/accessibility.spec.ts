@@ -544,6 +544,8 @@ type SurfaceAccessibilityContract = {
 const MULTIPLAYER_ANCHOR_ROLES: Readonly<Record<string, string>> = { disconnected: 'alertdialog', typing: 'textbox' }
 
 const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibilityContract>> = {
+  createGoalTrackerView: { marker: 'goal-tracker', anchors: [] },
+  createCrosshairFeedbackView: { marker: 'crosshair-feedback', anchors: [] },
   createDimensionTravelView: { marker: 'S25', anchors: [{ role: 'status', root: true }, { role: 'progressbar' }] },
   createMainMenuFlow: { marker: 'main-menu-flow', anchors: [] },
   createMainMenuTitleView: { marker: 'S01', anchors: [] },

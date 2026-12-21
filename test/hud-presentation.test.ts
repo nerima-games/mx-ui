@@ -11,9 +11,9 @@ import {
 const PLAN_DAY_LENGTH_TICKS = 1_200 * TICKS_PER_SECOND
 const CUSTOM_DAY_LENGTH_TICKS = 400 * TICKS_PER_SECOND
 const PLAN_NIGHT_START_TICK = Math.round((PLAN_DAY_LENGTH_TICKS * 55) / 100)
-const PLAN_WARNING_START_TICK = PLAN_NIGHT_START_TICK - 30 * TICKS_PER_SECOND
+const PLAN_WARNING_START_TICK = PLAN_NIGHT_START_TICK - 45 * TICKS_PER_SECOND
 const CUSTOM_NIGHT_START_TICK = Math.round((CUSTOM_DAY_LENGTH_TICKS * 55) / 100)
-const CUSTOM_WARNING_START_TICK = CUSTOM_NIGHT_START_TICK - 30 * TICKS_PER_SECOND
+const CUSTOM_WARNING_START_TICK = CUSTOM_NIGHT_START_TICK - 45 * TICKS_PER_SECOND
 const STATUS_CATEGORIES = ['positive', 'negative', 'neutral'] as const
 const EFFECT_ICON = {
   negative: 'effect-negative',
@@ -66,9 +66,9 @@ describe('HUD presentation snapshot schema', () => {
             const nightStart = Math.round((dayLengthTicks * 55) / 100)
             expect(hudPresentationView(result.success)).toStrictEqual({
               sunsetWarning:
-                tickInDay >= nightStart - 30 * TICKS_PER_SECOND && tickInDay < nightStart,
-              ...(tickInDay >= nightStart - 30 * TICKS_PER_SECOND && tickInDay < nightStart
-                ? { sunsetWarningSeconds: Math.ceil((nightStart - tickInDay) / TICKS_PER_SECOND) }
+                tickInDay >= nightStart - 45 * TICKS_PER_SECOND && tickInDay < nightStart,
+              ...(tickInDay >= nightStart - 45 * TICKS_PER_SECOND && tickInDay < nightStart
+                ? { sunsetWarningSeconds: Math.ceil((nightStart - tickInDay) / TICKS_PER_SECOND), sunsetWarningExpanded: tickInDay < nightStart - 30 * TICKS_PER_SECOND }
                 : {}),
               ...(tickInDay >= nightStart && tickInDay < Math.round((dayLengthTicks * 95) / 100)
                 ? { timeIcon: 'time-night', timeLabel: 'hud.time.night' }
@@ -103,6 +103,17 @@ describe('HUD presentation snapshot schema', () => {
         )
       }
     }
+  })
+
+  it('collapses after fifteen seconds and suppresses peaceful warnings', () => {
+    const snapshot = (ticks: number, peaceful = false) => Schema.decodeUnknownSync(HudPresentationSnapshotSchema)({
+      time: { dayLengthTicks: PLAN_DAY_LENGTH_TICKS, ticks, peaceful },
+    })
+    expect(hudPresentationView(snapshot(PLAN_WARNING_START_TICK)).sunsetWarningExpanded).toBe(true)
+    expect(hudPresentationView(snapshot(PLAN_WARNING_START_TICK + 15 * TICKS_PER_SECOND - 1)).sunsetWarningExpanded).toBe(true)
+    expect(hudPresentationView(snapshot(PLAN_WARNING_START_TICK + 15 * TICKS_PER_SECOND)).sunsetWarningExpanded).toBe(false)
+    expect(hudPresentationView(snapshot(PLAN_WARNING_START_TICK, true)).sunsetWarning).toBe(false)
+    expect(hudPresentationView(snapshot(PLAN_NIGHT_START_TICK)).sunsetWarning).toBe(false)
   })
 
   it.each([

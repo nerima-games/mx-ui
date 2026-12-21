@@ -378,6 +378,9 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'hideSlotElementAtMount',
   'hotbarSlotIndex',
   'hudViewModel',
+  'writeLocalizedAttributeUsing',
+  'advanceTimedCrosshair',
+  'initialTimedCrosshairState',
   'iconRow',
   'initialMainMenuState',
   'inventoryActionStatus',
@@ -829,6 +832,18 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
     surfaceId: 'createMultiplayerJoinView',
     classification: 'visual',
     scenarioIds: ['S15/idle', 'S15/connecting', 'S15/failed'],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createGoalTrackerView',
+    classification: 'visual',
+    scenarioIds: ['S06/mining', 'S06/combat', 'S06/dusk'],
+    hasTimeInput: false,
+  },
+  {
+    surfaceId: 'createCrosshairFeedbackView',
+    classification: 'visual',
+    scenarioIds: ['S33/wrongTool', 'S33/longMining', 'S33/bow', 'S33/shield', 'S33/shieldDisabled', 'S33/riding', 'S33/hungerNoSprint', 'S33/absorption', 'S33/damageDirection', 'S33/fishing', 'S34/lure', 'S34/love', 'S34/cooldown', 'S34/baby', 'S34/shear'],
     hasTimeInput: false,
   },
   {

@@ -241,7 +241,7 @@ describe('UiMount', () => {
     const mounted = runtime.current()
     expect(mounted?.root.style.getPropertyValue('zoom')).toBe('1.25')
     expect(host.querySelector('[data-mx-ui="hud"] [data-mx-ui="time-cue"]')?.hasAttribute('hidden')).toBe(false)
-    expect(host.querySelector('[data-mx-ui="sunset-warning-label"]')?.textContent).toBe('Night in 30s')
+    expect(host.querySelector('[data-mx-ui="sunset-warning-label"]')?.textContent).toBe('Sunset in 0:30')
     expect(host.querySelector('[data-mx-ui="status-effect-label"]')?.textContent).toBe('Negative effect')
     expect(host.querySelector('[data-mx-ui="death-cause"]')?.textContent).toBe('Cause: falling')
     expect(host.querySelector('[data-mx-ui="death-coordinates"]')?.textContent).toBe('Coordinates: 12.5 / 64.0 / -3.3')
@@ -269,7 +269,7 @@ describe('UiMount', () => {
     expect(host.querySelector('[data-mx-ui="oxygen-value"]')?.textContent).toBe('10 / 20')
     expect(host.querySelector('[data-mx-ui="status-effect-label"]')?.textContent).toBe('不利な効果')
     expect(host.querySelector('[data-mx-ui="time-label"]')?.textContent).toBe('夕暮れ')
-    expect(host.querySelector('[data-mx-ui="sunset-warning-label"]')?.textContent).toBe('夜まであと30秒')
+    expect(host.querySelector('[data-mx-ui="sunset-warning-label"]')?.textContent).toBe('日没まで 0:30')
 
     const witherPresentation = Schema.decodeUnknownSync(HudPresentationSnapshotSchema)({
       ...presentation,

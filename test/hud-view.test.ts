@@ -23,6 +23,7 @@ import {
   HOTBAR_SIZE,
   InventoryCarriedSlotSchema,
   SPAWN_VITALS,
+  TICKS_PER_SECOND,
   VitalsSchema,
   type InventoryCarriedSlot,
   type Vitals,
@@ -59,6 +60,50 @@ const mount = (motion: 'full' | 'reduced' = 'full') => {
   const view = createHudView(factory, parent, motion)
   return { factory, parent, view, root: fakeElement(view.root) }
 }
+
+describe('HUD feedback cues', () => {
+  it('rejects malformed optional feedback before writing the HUD', () => {
+    const { factory, view } = mount()
+    const model = projectHudViewModel(SPAWN_VITALS, Array.from({ length: HOTBAR_SIZE }, () => undefined), { selectedHotbarSlot: 0 })
+    const invalid = [
+      { vitals: null },
+      { vitals: { healthPoints: -1, maxHealthPoints: 20, hungerPoints: 20, maxHungerPoints: 20 } },
+      { hotbarFeedback: null },
+      { hotbarFeedback: { kind: 'bow', slotIndex: 9, arrows: 1 } },
+      { hotbarFeedback: { kind: 'bow', slotIndex: 0, arrows: -1 } },
+      { hotbarFeedback: { kind: 'shieldDisabled', slotIndex: 0, remainingSecs: Number.NaN } },
+      { hotbarFeedback: { kind: 'unknown', slotIndex: 0 } },
+      { hungerWarning: 'yes' },
+    ]
+    for (const fields of invalid) {
+      const before = factory.mark()
+      expect(Reflect.apply(view.render, view, [{ ...model, ...fields }])).toStrictEqual(Result.fail({ _tag: 'InvalidHudViewInput', field: 'model' }))
+      expect(writeNames(factory.since(before))).toStrictEqual([])
+    }
+  })
+
+  it('updates the selected slot and hunger outline without repeated frame writes', () => {
+    const { factory, root, view } = mount()
+    const model = projectHudViewModel(SPAWN_VITALS, Array.from({ length: HOTBAR_SIZE }, () => undefined), { selectedHotbarSlot: 0 })
+    const bow = { ...model, hotbarFeedback: { kind: 'bow' as const, slotIndex: 0, arrows: 16 }, hungerWarning: true }
+    view.render(bow)
+    const cells = root.findAll('data-mx-ui', 'hotbar-feedback')
+    expect(cells[0]?.textContent).toBe('16')
+    expect(cells[0]?.attributes.has('hidden')).toBe(false)
+    expect(cells[1]?.attributes.has('hidden')).toBe(true)
+    expect(root.find('data-mx-ui', 'shank-row')?.style.properties.get('outline')).toContain('solid')
+    const before = factory.mark()
+    view.render(bow)
+    expect(writeNames(factory.since(before))).toStrictEqual([])
+    view.render({ ...model, hotbarFeedback: { kind: 'shieldDisabled', slotIndex: 1, remainingSecs: 4 } })
+    expect(cells[0]?.attributes.has('hidden')).toBe(true)
+    expect(cells[1]?.textContent).toBe('4')
+    expect(cells[1]?.style.properties.get('height')).toBe('80%')
+    expect(root.find('data-mx-ui', 'shank-row')?.style.properties.has('outline')).toBe(false)
+    view.render(model)
+    expect(cells[1]?.attributes.has('hidden')).toBe(true)
+  })
+})
 
 const emptyHotbar = Array.from(
   { length: HOTBAR_SIZE },
@@ -416,7 +461,30 @@ describe('supplemental HUD presentation surfaces', () => {
     expect(root.find('data-mx-ui', 'time-cue')?.find('data-hud-icon', 'time-dusk')).toBeDefined()
     expect(root.find('data-mx-ui', 'sunset-warning')?.find('data-hud-icon', 'sunset-warning')).toBeDefined()
     expect(root.find('data-mx-ui', 'time-label')?.textContent).toBe('Dusk')
-    expect(root.find('data-mx-ui', 'sunset-warning-label')?.textContent).toBe('Night in 30s')
+    expect(root.find('data-mx-ui', 'sunset-warning-label')?.textContent).toBe('Sunset in 0:30')
+  })
+
+  it('expands sunset advice, collapses it, and hides it for peaceful mode', () => {
+    const { root, view } = mount()
+    const dayLengthTicks = 1200 * TICKS_PER_SECOND
+    const nightStart = Math.round(dayLengthTicks * 0.55)
+    const renderTime = (ticks: number, peaceful = false): void => {
+      const presentation = Schema.decodeUnknownSync(HudPresentationSnapshotSchema)({ time: { dayLengthTicks, ticks, peaceful } })
+      view.render(hudViewModel(SPAWN_VITALS, emptyHotbar, 0, undefined, presentation))
+    }
+    const warning = root.find('data-mx-ui', 'sunset-warning')
+    const body = root.find('data-mx-ui', 'sunset-warning-body')
+    renderTime(nightStart - 45 * TICKS_PER_SECOND)
+    expect(warning?.attributes.get('data-state')).toBe('expanded')
+    expect(body?.attributes.has('hidden')).toBe(false)
+    expect(body?.attributes.get('role')).toBe('alert')
+    renderTime(nightStart - 30 * TICKS_PER_SECOND)
+    expect(warning?.attributes.get('data-state')).toBe('collapsed')
+    expect(body?.attributes.has('hidden')).toBe(true)
+    renderTime(nightStart)
+    expect(warning?.attributes.has('hidden')).toBe(true)
+    renderTime(nightStart - 45 * TICKS_PER_SECOND, true)
+    expect(warning?.attributes.has('hidden')).toBe(true)
   })
 
   it('hides stale armor marks when the host lowers the armor maximum', () => {

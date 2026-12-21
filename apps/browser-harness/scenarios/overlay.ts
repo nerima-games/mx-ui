@@ -4,6 +4,7 @@ import {
   AngleRadians,
   DeltaTimeSecs,
   EntityIdSchema,
+  FixedDurationSecs,
   MonotonicTimeSecs,
   SimulationTickSchema,
   StackCount,
@@ -21,6 +22,12 @@ import type { ScenarioDefinition, ScenarioMount } from '../scenario-types'
 import { createAchievementToastView } from '../../../src/application/achievement-toast-view'
 import { createCaptionView } from '../../../src/application/caption-view'
 import { createCrosshairView } from '../../../src/application/crosshair-view'
+import { createCrosshairFeedbackView } from '../../../src/application/crosshair-feedback-view'
+import { createGoalTrackerView } from '../../../src/application/goal-tracker-view'
+import { applyUiLanguage } from '../../../src/application/ui-localization'
+import type { CrosshairFeedback } from '../../../src/domain/crosshair-feedback'
+import { ScreenIdentifierSchema, ScreenIndexSchema, ScreenNumberSchema } from '../../../src/screens/values'
+import { SCREEN_STRINGS, type ScreenStringKey } from '../../../src/screens/strings'
 import { createDebugOverlayView } from '../../../src/application/debug-overlay-view'
 import { createHudView } from '../../../src/application/hud-view'
 import { createLoadingView } from '../../../src/application/loading-view'
@@ -78,6 +85,8 @@ const crosshairModel = (
 }
 const noDispose = (): void => undefined
 const decodeUiMessageText = Schema.decodeUnknownSync(UiMessageTextSchema)
+const decodeScreenNumber = Schema.decodeUnknownSync(ScreenNumberSchema)
+const decodeScreenIndex = Schema.decodeUnknownSync(ScreenIndexSchema)
 
 export const OVERLAY_TIME_BOUNDARIES: Readonly<{
   achievementToastDismissalSecs: number
@@ -460,7 +469,124 @@ const mountDebugOverlay = (
   return { root: view.root, setTime: noTimeUpdate, dispose: noDispose, viewModel: () => model }
 }
 
+const d1Mining = { canHarvest: false, remainingSecs: FixedDurationSecs(5), requirement: { category: 'pickaxe', minTier: 'stone' } } as const
+const d1Item = (item: 'bow' | 'shield'): InventoryCarriedSlot => {
+  const result = itemStack(item, StackCount(1))
+  if (Result.isFailure(result)) {
+    throw new Error(`browser-harness: invalid ${item}`)
+  }
+  return result.success
+}
+const d1Feedback: ReadonlyArray<CrosshairFeedback> = [
+  { kind: 'wrongTool', mining: d1Mining, toolName: decodeUiMessageText('石のツルハシ') },
+  { kind: 'longMining', mining: { ...d1Mining, canHarvest: true }, blockName: decodeUiMessageText('黒曜石'), progress: decodeScreenNumber(0.4) },
+  { kind: 'bow', drawSecs: decodeScreenNumber(0.5), arrows: decodeScreenIndex(16) },
+  { kind: 'shield' },
+  { kind: 'shieldDisabled', remainingSecs: decodeScreenNumber(4) },
+  { kind: 'riding', key: decodeUiMessageText('Shift') },
+  { kind: 'hungerNoSprint' },
+  { kind: 'absorption', points: decodeScreenIndex(4) },
+  { kind: 'damageDirection', direction: 'left' },
+  { kind: 'fishing' },
+  { kind: 'lure', animal: decodeUiMessageText('牛') },
+  { kind: 'love', animal: decodeUiMessageText('牛') },
+  { kind: 'cooldown', remainingSecs: decodeScreenNumber(235) },
+  { kind: 'baby' },
+  { kind: 'shear', item: decodeUiMessageText('羊毛'), count: decodeScreenIndex(2) },
+]
+
+const localizedD1Feedback = (feedback: CrosshairFeedback | undefined, language: string): CrosshairFeedback | undefined => {
+  if (language !== 'en' || typeof feedback === 'undefined') {
+    return feedback
+  }
+  if (feedback.kind === 'wrongTool') {
+    return { ...feedback, toolName: decodeUiMessageText('stone pickaxe') }
+  }
+  if (feedback.kind === 'longMining') {
+    return { ...feedback, blockName: decodeUiMessageText('Obsidian') }
+  }
+  if (feedback.kind === 'lure' || feedback.kind === 'love') {
+    return { ...feedback, animal: decodeUiMessageText('Cow') }
+  }
+  if (feedback.kind === 'shear') {
+    return { ...feedback, item: decodeUiMessageText('Wool') }
+  }
+  return feedback
+}
+
+const d1HudModel = (state: string) => {
+  const presentation = Schema.decodeUnknownSync(HudPresentationSnapshotSchema)({
+    ...(state === 'absorption' ? { absorptionPoints: 4 } : {}),
+    ...(state === 'dusk' ? { time: { dayLengthTicks: 24000, ticks: 12300 } } : {}),
+  })
+  const hotbar = [...emptyHotbar]
+  if (state === 'bow') {
+    hotbar[0] = d1Item('bow')
+  } else if (state === 'shieldDisabled') {
+    hotbar[0] = d1Item('shield')
+  }
+  return {
+    ...hudViewModel(state === 'hungerNoSprint' ? vitalsFor(20, 6) : SPAWN_VITALS, hotbar, { selectedHotbarSlot: 0, presentation, showVitalValues: true }),
+    ...(state === 'bow' ? { hotbarFeedback: { kind: 'bow' as const, slotIndex: 0, arrows: 16 } } : {}),
+    ...(state === 'shieldDisabled' ? { hotbarFeedback: { kind: 'shieldDisabled' as const, slotIndex: 0, remainingSecs: 4 } } : {}),
+    ...(state === 'hungerNoSprint' ? { hungerWarning: true } : {}),
+  }
+}
+
+const mountD1 = (context: Parameters<ScenarioDefinition['mount']>[0], screen: string, state: string, feedback?: CrosshairFeedback): ScenarioMount => {
+  const root = context.factory.createElement('div')
+  root.setAttribute('data-mx-ui', 'd1')
+  root.setAttribute('data-screen', screen)
+  root.setAttribute('data-screen-state', state)
+  context.host.appendChild(root)
+  const hud = createHudView(context.factory, root, context.environment.motion)
+  hud.render(d1HudModel(state))
+  const crosshair = createCrosshairView(context.factory, root, context.environment.motion)
+  const crosshairStatus = { ...IDLE_CROSSHAIR_STATUS, ...(state === 'mining' ? { breakProgress: 0.5 } : {}), ...(state === 'combat' ? { lastHitAtSecs: context.time } : {}) }
+  crosshair.render(crosshairModel(crosshairStatus, context.time, context))
+  const feedbackView = createCrosshairFeedbackView(context.factory, root)
+  const language = context.environment.lang ?? 'ja'
+  feedbackView.render(localizedD1Feedback(feedback, language), language)
+  const goals = createGoalTrackerView(context.factory, root)
+  const goalText = (key: ScreenStringKey) => decodeUiMessageText(SCREEN_STRINGS[key][language].replace('{n}', '1'))
+  if (screen === 'S06') {
+    goals.render({ title: goalText('goal.1'), stages: [
+    { text: goalText('goal.1.1'), status: 'current', hint: goalText('goal.1.hint.1') },
+    { text: goalText('goal.1.2'), status: 'pending' },
+    { text: goalText('goal.1.3'), status: 'pending' },
+    { text: goalText('goal.1.4'), status: 'pending' },
+    { text: goalText('goal.1.5'), status: 'pending' },
+    ] }, language)
+  }
+  if (state === 'baby' || state === 'shear') {
+    const debug = createDebugOverlayView(context.factory, root)
+    debug.update({ cameraPose: undefined, dimension: undefined, worldTime: undefined, frame: undefined, gpuTimingSupported: undefined, latestGpuTimeMs: undefined, qualityPreset: undefined, chunk: undefined, biome: undefined, loadedChunkCount: undefined, faultCount: undefined })
+    debug.renderTarget({
+      name: decodeUiMessageText(language === 'ja' ? (state === 'baby' ? '子牛' : '羊') : (state === 'baby' ? 'Calf' : 'Sheep')),
+      id: Schema.decodeUnknownSync(ScreenIdentifierSchema)(state === 'baby' ? 'cow' : 'sheep'),
+      details: [decodeUiMessageText(state === 'baby' ? (language === 'ja' ? '子ども · 大人まで 19:20' : 'Baby · adult in 19:20') : (language === 'ja' ? '毛: なし' : 'Wool: absent'))],
+    })
+    debug.root.removeAttribute('hidden')
+  }
+  if (typeof HTMLElement !== 'undefined' && context.host instanceof HTMLElement) {
+    applyUiLanguage(context.host, language)
+  }
+  return { root, setTime: noTimeUpdate, dispose: () => { goals.destroy(); feedbackView.destroy() }, viewModel: () => ({ screen, state, feedback }) }
+}
+
+export const D1_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  ...(['mining', 'combat', 'dusk'] as const).map((state) => ({
+    screen: 'S06', id: state, title: `HUD ${state}`, surface: 'S06', isDefault: state === 'mining',
+    mount: (context: Parameters<ScenarioDefinition['mount']>[0]) => mountD1(context, 'S06', state),
+  })),
+  ...d1Feedback.map((feedback) => {
+    const screen = ['lure', 'love', 'cooldown', 'baby', 'shear'].includes(feedback.kind) ? 'S34' : 'S33'
+    return { screen, id: feedback.kind, title: `Feedback ${feedback.kind}`, surface: screen, isDefault: feedback.kind === 'wrongTool' || feedback.kind === 'lure', mount: (context: Parameters<ScenarioDefinition['mount']>[0]) => mountD1(context, screen, feedback.kind, feedback) }
+  }),
+]
+
 export const OVERLAY_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
+  ...D1_SCENARIOS,
   scenario('hud', 'hud-zero-health', 'Zero health and empty hotbar', 'hud', (context) =>
     mountHud(context, vitalsFor(0, 2)),
   ),

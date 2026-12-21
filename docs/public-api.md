@@ -387,11 +387,11 @@ The root barrel exports `HudPresentationSnapshot`, `HudPresentationSnapshotSchem
 | `deathCause` | `'fall'`, `'lava'`, `'cactus'`, `'in_fire'`, `'on_fire'`, `'drowning'`, `'suffocation'`, `'starvation'`, `'mob'`, `'projectile'`, `'explosion'`, `'void'`, `'ender_pearl'`, `'poison'`, `'generic'`, or `'lightning'` | Maps to a message key rendered as a localized cause label while `HudViewModel.dead` is true. |
 | `position` | Finite `{ xCoordinate, yCoordinate, zCoordinate }` coordinates | Formats each coordinate to one decimal place and shows them while `HudViewModel.dead` is true. |
 | `statusEffects` | Up to 40 `{ category, remainingSecs }` entries; category is `'positive'`, `'negative'`, or `'neutral'`; seconds are finite and greater than zero | Maps the category to a message key and icon, and rounds remaining seconds up. The renderer localizes the label. The host maps each effect to a category; the snapshot carries no effect name. |
-| `time` | `{ ticks, dayLengthTicks }`; `ticks` is a non-negative safe integer | Derives the day cue and sunset warning from simulation ticks. |
+| `time` | `{ ticks, dayLengthTicks, peaceful? }`; `ticks` is a non-negative safe integer | Derives the day cue and sunset warning from simulation ticks. |
 
 `dayLengthTicks` must be an integer from `ceil((30 * TICKS_PER_SECOND - 0.5) / 0.55)` through `1,200 * TICKS_PER_SECOND`.
 The projection uses the tick position within that day: day spans 95–100% and 0–45%, dusk 45–55%, and night 55–95%.
-The sunset warning starts 30 seconds before the 55% night boundary.
+The sunset warning starts 45 seconds before the 55% night boundary, collapses after 15 seconds, and disappears at the boundary. It is hidden when `peaceful` is true. For a day too short to fit the full warning before the boundary, it starts at tick zero.
 `TICKS_PER_SECOND` comes from `@nerima-games/mc-sim`.
 
 `hudPresentationView` maps the snapshot into `HudViewModel.presentation`, including meter states, message keys, time cues, and the sunset-warning seconds.
