@@ -1,5 +1,39 @@
 # @nerima-games/mx-ui
 
+## 0.12.0
+
+### Minor Changes
+
+- Add title, world creation and list, loading, multiplayer, quitting, travel, and startup error views. Add optional world access, play time, and bonus chest settings, plus screen palette tokens.
+
+- Add the multiplayer overlay (S19: chat input, player list, unstable-connection banner, disconnect dialog) as `createMultiplayerOverlayView` with ja/en text and harness scenarios, and add the eight `PLAYER_NAME_1` to `PLAYER_NAME_8` palette tokens. The player list shows the response time quality of the local connection only; it has no per-participant latency.
+
+- Add the pause (S07) and sleep (S18) screens as new views with ja/en text and harness scenarios, and add the `PAUSE_SCRIM` and `PAUSE_SCRIM_ALPHA` palette tokens. `createPauseMenuView` and `createSessionOverlays` now return `overlayTags`, so a host can pass them to the UI QA observer's `registerOverlaySource`. `/S07/default` now opens the new pause screen instead of the older pause menu scenario.
+
+- Add the first-controls checklist (S05), How to Play (S16), and ending (S26) screens as new views with ja/en text and harness scenarios. Export `quantity`, `ScreenQuantity`, and `ScreenQuantitySchema` for the numeric model fields, add the `ONBOARDING_PANEL`, `ONBOARDING_PANEL_ALPHA`, and `STATUS_WARN` palette tokens, and let `DomInteractiveElement.focus` take an optional `{ preventScroll }` argument.
+
+- Add the settings screen (S12) as a new view with ja/en text and harness scenarios `/S12/pause` and `/S12/title`. The view covers the six tabs, search with a highlighted match, the key list with a conflict note, and the reset and save status. Key capture, the Escape key, and persistence stay with the host. `PlaceholderName` gains `a`, `b`, and `key` for the key conflict text.
+
+- Add inventory, crafting, furnace, storage, and creative work screens with overlay observation. Work screens provide named dialogs, localized guidance, and layouts for narrow viewports. The furnace screen reports failures from both its furnace and inventory renders. The creative screen uses the eight specification tabs and a 12-column item grid instead of nine columns. Existing inventory and creative roots now carry `data-screen` markers, `ChestStorageSlotCount` accepts 54 slots, and `UiMount` exposes `inventoryOverlayTags`.
+
+- Add enchanting, anvil, brewing, and trading work screens that compose the existing station and inventory views.
+
+- Add goal tracking and action feedback views, and update the sunset warning.
+
+- Add timed notifications and debug details, and migrate the save indicator to failure, retry, and recovery states.
+  
+  Breaking changes: `createSaveIndicator` now takes actions, and `render` takes status, language, and time. `SaveMessage` and `SaveState` are removed; `SAVED_VISIBLE_SECS` changes from 3 to 5.
+
+- Add shared screen foundations, validated screen value schemas, and a separate specification string catalog.
+
+- Add screen scenario paths and shared responsive screen layout styles.
+
+### Patch Changes
+
+- Add read-only UI QA observations and an independent DOM observer.
+
+- Update Vite and semver to resolve dependency audit vulnerabilities.
+
 ## 0.11.1
 
 ### Patch Changes
