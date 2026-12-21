@@ -387,12 +387,26 @@ The root barrel exports `HudPresentationSnapshot`, `HudPresentationSnapshotSchem
 | `deathCause` | `'fall'`, `'lava'`, `'cactus'`, `'in_fire'`, `'on_fire'`, `'drowning'`, `'suffocation'`, `'starvation'`, `'mob'`, `'projectile'`, `'explosion'`, `'void'`, `'ender_pearl'`, `'poison'`, `'generic'`, or `'lightning'` | Maps to a message key rendered as a localized cause label while `HudViewModel.dead` is true. |
 | `position` | Finite `{ xCoordinate, yCoordinate, zCoordinate }` coordinates | Formats each coordinate to one decimal place and shows them while `HudViewModel.dead` is true. |
 | `statusEffects` | Up to 40 `{ category, remainingSecs }` entries; category is `'positive'`, `'negative'`, or `'neutral'`; seconds are finite and greater than zero | Maps the category to a message key and icon, and rounds remaining seconds up. The renderer localizes the label. The host maps each effect to a category; the snapshot carries no effect name. |
-| `time` | `{ ticks, dayLengthTicks }`; `ticks` is a non-negative safe integer | Derives the day cue and sunset warning from simulation ticks. |
+| `time` | `{ ticks, dayLengthTicks, peaceful? }`; `ticks` is a non-negative safe integer | Derives the day cue and sunset warning from simulation ticks. |
 
 `dayLengthTicks` must be an integer from `ceil((30 * TICKS_PER_SECOND - 0.5) / 0.55)` through `1,200 * TICKS_PER_SECOND`.
 The projection uses the tick position within that day: day spans 95–100% and 0–45%, dusk 45–55%, and night 55–95%.
-The sunset warning starts 30 seconds before the 55% night boundary.
+The sunset warning starts 45 seconds before the 55% night boundary, collapses after 15 seconds, and disappears at the boundary. It is hidden when `peaceful` is true. For a day too short to fit the full warning before the boundary, it starts at tick zero.
 `TICKS_PER_SECOND` comes from `@nerima-games/mc-sim`.
+
+### HUD and feedback inputs
+
+| Input or projection | Meaning |
+| --- | --- |
+| `showVitalValues` | Optional `hudViewModel` input enabling numeric health, hunger, and absorption labels. |
+| `HudViewModel.vitals` | Optional vital values for the HUD. |
+| `HudViewModel.hungerWarning` | Optional hunger warning. |
+| `HudViewModel.hotbarFeedback` | Optional bow slot and arrow count, or disabled shield slot and remaining seconds. |
+| `sunsetWarningExpanded` | Presentation projection distinguishing the full sunset warning from its collapsed chip. |
+
+`createGoalTrackerView` renders a title and ordered stages with `done`, `current`, or `pending` status and an optional hint. The host builds this model from its goal state and redraws it after a language change. `createCrosshairFeedbackView` displays one supplied feedback at a time. The host supplies `longMining` only when the estimated total mining time is at least two seconds; a nonpositive remaining time is hidden. For fall damage, supply `fallDamage` on `damageDirection` with the damage amount; its existing direction field remains required. `advanceTimedCrosshair` and `initialTimedCrosshairState` manage the three timed feedback events from host-supplied monotonic time and block type.
+
+`writeLocalizedAttributeUsing` registers a dynamic attribute resolver for language updates. Invalid feedback and goal models are hidden, and invalid timed events are ignored.
 
 `hudPresentationView` maps the snapshot into `HudViewModel.presentation`, including meter states, message keys, time cues, and the sunset-warning seconds.
 `uiStages(state)` reads `state.hudPresentation` at `ui:hud-sync` and passes it through `hudViewModel`.
@@ -407,6 +421,10 @@ The host remains responsible for mapping authoritative game state into this inpu
 | --- | --- | --- | --- |
 | `application/dom-surface.ts` | `DomNode` / `DomStyle` / `DomElement` / `DomElementFactory` / `DomAttributeTarget` | type | **Provisional contract** (structural DOM boundary used to create child elements inside the host-provided root) |
 | `application/hud-view.ts` | `createHudView` / `HudView`（`render` / `setMotion` / `setKeyboardFocus` / `dispose`）/ `EXPERIENCE_TRANSITION_MS` | 関数 + type + 定数 | **契約(暫定)** |
+| `application/goal-tracker-view.ts` | `createGoalTrackerView` / `GoalTrackerView` | function + type | **Provisional contract** |
+| `application/crosshair-feedback-view.ts` | `createCrosshairFeedbackView` / `CrosshairFeedbackView` | function + type | **Provisional contract** |
+| `domain/crosshair-feedback.ts` | `advanceTimedCrosshair` / `initialTimedCrosshairState` / `CrosshairFeedback` / `TimedCrosshairEvent` / `TimedCrosshairState` | functions + types | **Provisional contract** |
+| `application/ui-localization.ts` | `writeLocalizedAttributeUsing` | function | **Provisional contract** |
 | `application/caption-view.ts` | `createCaptionView` / `CaptionView` | 関数 + type | **契約(暫定)** |
 | `application/inventory-view.ts` | `createInventoryView` / `InventoryView` | 関数 + type | **契約(暫定)** |
 | `application/save-indicator.ts` | `createSaveIndicator` / `SaveIndicator` / `SAVE_MESSAGES` / `SAVE_STATUS_GLYPH` / `SAVE_STATUS_LABEL` | 関数 + type + 定数 | **契約(暫定)** |

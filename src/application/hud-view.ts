@@ -94,6 +94,8 @@ import {
 } from './icon-element.js'
 import { type MotionPreference, animationDurationMs } from '../domain/accessibility.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
+import { Result, Schema } from 'effect'
+import { ScreenIndexSchema, ScreenNumberSchema } from '../screens/values.js'
 import {
   type SlotElement,
   createSlotElement,
@@ -102,18 +104,19 @@ import {
   setSlotTabStop,
   updateSlotElement,
 } from './slot-element.js'
-import { type UiLanguage, type UiMessageKey, type UiMessageValues, translateUiMessage } from '../domain/ui-language.js'
+import { type UiLanguage, type UiMessageKey, UiMessageTextSchema, type UiMessageValues, translateUiMessage } from '../domain/ui-language.js'
 import {
   inheritUiLanguage,
   setLocalizedAttribute,
   setLocalizedText,
   uiLanguageForElement,
   writeLocalizedAttribute,
+  writeLocalizedAttributeUsing,
   writeLocalizedText,
   writeLocalizedTextUsing,
 } from './ui-localization.js'
 import { isItemDisplayNameResult, itemDisplayNameText, itemDisplayNameValue } from './item-display-name.js'
-import { Result } from 'effect'
+import { SCREEN_STRINGS } from '../screens/strings.js'
 
 /**
  * How long the XP bar takes to slide, at full motion.
@@ -147,6 +150,12 @@ type IconRowElement = {
   readonly kind: IconKind
   readonly container: DomElement
   readonly icons: Array<IconElement>
+  readonly label: AttributeCell
+  readonly warningOutline: StyleCell
+  dynamicLabel: boolean
+  previousCurrent?: number
+  previousMaximum?: number
+  previousAbsorption?: number
 }
 
 export type HudView = {
@@ -210,6 +219,7 @@ type HudCells = {
   readonly experienceWidth: PercentCell
   readonly experienceTransition: StyleCell
   readonly hotbar: ReadonlyArray<SlotElement>
+  readonly hotbarFeedback: ReadonlyArray<HudHotbarFeedback>
   readonly deadFlag: AttributeCell
   readonly deathHidden: AttributeCell
   readonly deathDisplay: StyleCell
@@ -218,6 +228,8 @@ type HudCells = {
   readonly deathCoordinates: TextCell
   readonly deathCoordinatesHidden: AttributeCell
 }
+
+type HudHotbarFeedback = Readonly<{ hidden: AttributeCell; text: TextCell; height: StyleCell }>
 
 type HudAssetElement = {
   readonly root: DomElement
@@ -282,8 +294,19 @@ type HudSunsetWarning = {
   readonly root: DomElement
   readonly icon: HudAssetElement
   readonly label: TextCell
+  readonly body: TextCell
+  readonly bodyHidden: AttributeCell
+  readonly bodyRole: AttributeCell
+  readonly phase: AttributeCell
+  readonly top: StyleCell
+  readonly left: StyleCell
+  readonly right: StyleCell
+  readonly transform: StyleCell
+  readonly width: StyleCell
   readonly hidden: AttributeCell
 }
+
+const sunsetText = Schema.decodeUnknownSync(UiMessageTextSchema)
 
 /** `''` when present, otherwise no attribute at all. */
 const presenceValue = (present: boolean): string | undefined => {
@@ -313,7 +336,7 @@ const createIconRow = (
   container.setAttribute('role', 'group')
   setLocalizedAttribute(container, 'aria-label', ICON_ROW_MESSAGE_KEY[kind])
   parent.appendChild(container)
-  return { container, icons: [], kind }
+  return { container, dynamicLabel: false, icons: [], kind, label: attributeCell(container, 'aria-label'), warningOutline: styleCell(container, 'outline') }
 }
 
 /**
@@ -666,18 +689,65 @@ const renderHudTimeCue = (
   writeLocalizedText(time.label, label)
 }
 
+const SECONDS_PER_MINUTE = 60
+const TIME_DIGITS = 2
+
+const renderExpandedSunset = (warning: HudSunsetWarning): void => {
+    writeAttribute(warning.bodyRole, 'alert')
+    writeAttribute(warning.phase, 'expanded')
+    writeStyle(warning.top, '88px')
+    writeStyle(warning.left, '50%')
+    writeStyle(warning.right, 'auto')
+    writeStyle(warning.transform, 'translateX(-50%)')
+    writeStyle(warning.width, 'min(512px, calc(100vw - 32px))')
+}
+
+const renderCollapsedSunset = (warning: HudSunsetWarning): void => {
+    writeAttribute(warning.bodyRole)
+    writeAttribute(warning.phase, 'collapsed')
+    writeStyle(warning.top, '24px')
+    writeStyle(warning.left, 'auto')
+    writeStyle(warning.right, '24px')
+    writeStyle(warning.transform, 'none')
+    writeStyle(warning.width, 'auto')
+}
+
+const renderSunsetPosition = (warning: HudSunsetWarning, expanded: boolean): void => {
+  if (expanded) {
+    renderExpandedSunset(warning)
+  } else {
+    renderCollapsedSunset(warning)
+  }
+}
+
+const renderSunsetText = (warning: HudSunsetWarning, seconds: number): void => {
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE)
+  const time = `${minutes}:${String(seconds % SECONDS_PER_MINUTE).padStart(TIME_DIGITS, '0')}`
+  writeLocalizedTextUsing(warning.label, (language) => sunsetText(SCREEN_STRINGS['hud.dusk.title'][language].replace('{mss}', time)))
+  writeLocalizedTextUsing(warning.body, (language) => sunsetText(SCREEN_STRINGS['hud.dusk.body'][language]))
+}
+
+const hideSunsetWarning = (warning: HudSunsetWarning): void => {
+  writeHidden(warning.hidden, true)
+  writeHidden(warning.bodyHidden, true)
+  writeAttribute(warning.bodyRole)
+}
+
 const renderHudSunsetWarning = (
   warning: HudSunsetWarning,
   presentation: HudViewModel['presentation'],
 ): void => {
   const seconds = presentation?.sunsetWarningSeconds
   if (typeof seconds === 'undefined') {
-    writeHidden(warning.hidden, true)
+    hideSunsetWarning(warning)
     return
   }
   writeHidden(warning.hidden, false)
   updateHudAssetElement(warning.icon, 'sunset-warning')
-  writeLocalizedText(warning.label, 'hud.sunset-warning', { seconds })
+  renderSunsetText(warning, seconds)
+  const expanded = presentation?.sunsetWarningExpanded === true
+  writeHidden(warning.bodyHidden, !expanded)
+  renderSunsetPosition(warning, expanded)
 }
 
 const renderDeathCause = (cells: HudCells, model: HudViewModel): void => {
@@ -723,17 +793,36 @@ const createHudTimeCue = (factory: DomElementFactory, parent: DomElement): HudTi
   return { hidden: initialHiddenCell(root), icon, label: textCell(labelElement), root }
 }
 
-const createHudSunsetWarning = (factory: DomElementFactory, parent: DomElement): HudSunsetWarning => {
-  const root = factory.createElement('div')
+const configureSunsetRoot = (root: DomElement): void => {
   root.setAttribute('data-mx-ui', 'sunset-warning')
   root.setAttribute('role', 'group')
   root.setAttribute('hidden', '')
-  const icon = createHudAssetElement(factory, root)
+  root.style.setProperty('position', 'fixed')
+  root.style.setProperty('background-color', PALETTE_VAR.scrim)
+  root.style.setProperty('color', PALETTE_VAR.ink)
+  root.style.setProperty('padding', '8px')
+  root.style.setProperty('box-sizing', 'border-box')
+}
+
+const createSunsetLabels = (factory: DomElementFactory, root: DomElement): Readonly<{ labelElement: DomElement; bodyElement: DomElement }> => {
   const labelElement = factory.createElement('span')
   labelElement.setAttribute('data-mx-ui', 'sunset-warning-label')
   root.appendChild(labelElement)
+  const bodyElement = factory.createElement('div')
+  bodyElement.setAttribute('data-mx-ui', 'sunset-warning-body')
+  bodyElement.setAttribute('hidden', '')
+  bodyElement.style.setProperty('color', PALETTE_VAR.ink)
+  root.appendChild(bodyElement)
+  return { bodyElement, labelElement }
+}
+
+const createHudSunsetWarning = (factory: DomElementFactory, parent: DomElement): HudSunsetWarning => {
+  const root = factory.createElement('div')
+  configureSunsetRoot(root)
+  const icon = createHudAssetElement(factory, root)
+  const { bodyElement, labelElement } = createSunsetLabels(factory, root)
   parent.appendChild(root)
-  return { hidden: initialHiddenCell(root), icon, label: textCell(labelElement), root }
+  return { body: textCell(bodyElement), bodyHidden: initialHiddenCell(bodyElement), bodyRole: attributeCell(bodyElement, 'role'), hidden: initialHiddenCell(root), icon, label: textCell(labelElement), left: styleCell(root, 'left'), phase: attributeCell(root, 'data-state'), right: styleCell(root, 'right'), root, top: styleCell(root, 'top'), transform: styleCell(root, 'transform'), width: styleCell(root, 'width') }
 }
 
 const createExperienceTrack = (factory: DomElementFactory, experience: DomElement): DomElement => {
@@ -1005,6 +1094,24 @@ const createHudHotbarElements = (
   root: DomElement,
 ): ReadonlyArray<SlotElement> => createHotbarSlots(factory, createHotbarRow(factory, root))
 
+const layoutHotbarFeedback = (root: DomElement): void => {
+  root.style.setProperty('position', 'absolute')
+  root.style.setProperty('inset', 'auto 0 0')
+  root.style.setProperty('background', PALETTE_VAR.slotFill)
+  root.style.setProperty('color', PALETTE_VAR.ink)
+  root.style.setProperty('text-align', 'right')
+}
+
+const createHotbarFeedback = (factory: DomElementFactory, slot: SlotElement): HudHotbarFeedback => {
+  const root = factory.createElement('span')
+  root.setAttribute('data-mx-ui', 'hotbar-feedback')
+  root.setAttribute('aria-hidden', 'true')
+  root.setAttribute('hidden', '')
+  layoutHotbarFeedback(root)
+  slot.root.appendChild(root)
+  return { height: styleCell(root, 'height'), hidden: initialHiddenCell(root), text: textCell(root) }
+}
+
 type HudElementParts = Readonly<{
   death: HudDeathElements
   experience: HudExperienceElements
@@ -1046,6 +1153,7 @@ const buildHudElements = (
     experienceWidth: experience.experienceWidth,
     hearts: vitals.hearts,
     hotbar,
+    hotbarFeedback: hotbar.map((slot) => createHotbarFeedback(factory, slot)),
     levelText: experience.levelText,
     shanks: vitals.shanks,
   }
@@ -1057,7 +1165,60 @@ const buildHudElements = (
   return { ...elements, disposeRespawn: death.disposeRespawn }
 }
 
+const restoreIconRowLabel = (row: IconRowElement): void => {
+  if (row.dynamicLabel) {
+    setLocalizedAttribute(row.container, 'aria-label', ICON_ROW_MESSAGE_KEY[row.kind])
+    delete row.label.previous
+    row.dynamicLabel = false
+  }
+}
+
+type HudVitalValues = NonNullable<HudViewModel['vitals']>
+
+const healthLabel = (language: UiLanguage, values: HudVitalValues, absorption: number | undefined): ReturnType<typeof sunsetText> => {
+  let template: string = SCREEN_STRINGS['hud.hp'][language]
+  if (typeof absorption !== 'undefined') {
+    template = SCREEN_STRINGS['hud.hpAbsorb'][language].replace('{n}', String(absorption))
+  }
+  return sunsetText(template.replace('{hp}', String(values.healthPoints)).replace('/ 20', `/ ${values.maxHealthPoints}`))
+}
+
+const renderHeartLabel = (hearts: IconRowElement, values: HudVitalValues, absorption: number | undefined): void => {
+  if (!hearts.dynamicLabel || hearts.previousCurrent !== values.healthPoints || hearts.previousMaximum !== values.maxHealthPoints || hearts.previousAbsorption !== absorption) {
+    writeLocalizedAttributeUsing(hearts.label, (language) => healthLabel(language, values, absorption))
+    hearts.dynamicLabel = true
+    hearts.previousCurrent = values.healthPoints
+    hearts.previousMaximum = values.maxHealthPoints
+    if (typeof absorption === 'undefined') {
+      delete hearts.previousAbsorption
+    } else {
+      hearts.previousAbsorption = absorption
+    }
+  }
+}
+
+const renderShankLabel = (shanks: IconRowElement, values: HudVitalValues): void => {
+  if (!shanks.dynamicLabel || shanks.previousCurrent !== values.hungerPoints || shanks.previousMaximum !== values.maxHungerPoints) {
+    writeLocalizedAttributeUsing(shanks.label, (language) => sunsetText(SCREEN_STRINGS['hud.food'][language].replace('{food}', String(values.hungerPoints)).replace('/ 20', `/ ${values.maxHungerPoints}`)))
+    shanks.dynamicLabel = true
+    shanks.previousCurrent = values.hungerPoints
+    shanks.previousMaximum = values.maxHungerPoints
+  }
+}
+
+const renderVitalLabels = (cells: HudCells, model: HudViewModel): void => {
+  const { vitals: values } = model
+  if (typeof values === 'undefined') {
+    restoreIconRowLabel(cells.hearts)
+    restoreIconRowLabel(cells.shanks)
+  } else {
+    renderHeartLabel(cells.hearts, values, model.presentation?.absorption?.current)
+    renderShankLabel(cells.shanks, values)
+  }
+}
+
 const renderHudVitals = (factory: DomElementFactory, cells: HudCells, model: HudViewModel): void => {
+  renderVitalLabels(cells, model)
   const healthCondition = model.presentation?.healthCondition
   if (healthCondition) {
     renderIconRow({ factory, healthCondition, row: cells.hearts, states: model.hearts })
@@ -1088,6 +1249,49 @@ const renderHudDeathState = (cells: HudCells, model: HudViewModel): void => {
   renderDeathDetails(cells, model)
 }
 
+const SHIELD_COOLDOWN_SECS = 5
+const MAX_PERCENT = 100
+const COMPLETE_FRACTION = 1
+
+const renderHotbarFeedbackCell = (cell: HudHotbarFeedback, cue: HudViewModel['hotbarFeedback'], index: number): void => {
+    if (typeof cue === 'undefined' || cue.slotIndex !== index) {
+      writeHidden(cell.hidden, true)
+    } else if (cue.kind === 'bow') {
+      writeText(cell.text, String(cue.arrows))
+      writeStyle(cell.height, 'auto')
+      writeHidden(cell.hidden, false)
+    } else {
+      writeText(cell.text, String(Math.ceil(cue.remainingSecs)))
+      writeStyle(cell.height, `${Math.min(cue.remainingSecs / SHIELD_COOLDOWN_SECS, COMPLETE_FRACTION) * MAX_PERCENT}%`)
+      writeHidden(cell.hidden, false)
+    }
+}
+
+const renderHotbarFeedback = (cells: HudCells, model: HudViewModel): void => {
+  for (const [index, cell] of cells.hotbarFeedback.entries()) {
+    renderHotbarFeedbackCell(cell, model.hotbarFeedback, index)
+  }
+}
+
+const renderHungerWarning = (cells: HudCells, model: HudViewModel): void => {
+  if (model.hungerWarning === true) {
+    writeStyle(cells.shanks.warningOutline, `2px solid ${PALETTE_VAR.statusWarn}`)
+  } else {
+    clearStyle(cells.shanks.warningOutline)
+  }
+}
+
+const renderHudHotbar = (cells: HudCells, model: HudViewModel): void => {
+  renderHotbarSlots(cells.hotbar, model.hotbar)
+  renderHotbarFeedback(cells, model)
+}
+
+const renderHudMeters = (factory: DomElementFactory, cells: HudCells, model: HudViewModel): void => {
+  renderHudVitals(factory, cells, model)
+  renderHudSupplements(factory, cells, model)
+  renderHungerWarning(cells, model)
+}
+
 const invalidHudHotbarSlotField = (slot: unknown): InvalidHudViewField | undefined => {
   if (!isRecord(slot)) {
     return 'hotbar'
@@ -1101,11 +1305,49 @@ const invalidHudHotbarSlotField = (slot: unknown): InvalidHudViewField | undefin
   return
 }
 
-const invalidHudFrameField = (model: unknown): InvalidHudViewField | undefined => {
-  if (!isRecord(model)) {
-    return 'model'
+const isNonnegativeNumber = (value: unknown): boolean =>
+  typeof value === 'number' && Number.isFinite(value) && value >= ZERO_DURATION_MS
+
+const validOptionalVitals = (input: unknown): boolean => {
+  if (typeof input === 'undefined') {
+    return true
   }
-  const hotbar = Reflect.get(model, 'hotbar')
+  if (!isRecord(input)) {
+    return false
+  }
+  return isNonnegativeNumber(Reflect.get(input, 'healthPoints')) &&
+    isNonnegativeNumber(Reflect.get(input, 'maxHealthPoints')) &&
+    isNonnegativeNumber(Reflect.get(input, 'hungerPoints')) &&
+    isNonnegativeNumber(Reflect.get(input, 'maxHungerPoints'))
+}
+
+const decodeFeedbackIndex = Schema.decodeUnknownResult(ScreenIndexSchema)
+const decodeFeedbackNumber = Schema.decodeUnknownResult(ScreenNumberSchema)
+
+const validHotbarFeedback = (input: Record<string, unknown>): boolean => {
+  const slot = decodeFeedbackIndex(Reflect.get(input, 'slotIndex'))
+  if (Result.isFailure(slot) || slot.success >= HOTBAR_SLOT_COUNT) {
+    return false
+  }
+  if (Reflect.get(input, 'kind') === 'bow') {
+    const arrows = decodeFeedbackNumber(Reflect.get(input, 'arrows'))
+    return Result.isSuccess(arrows) && Number.isInteger(arrows.success) && arrows.success >= ZERO_DURATION_MS
+  }
+  if (Reflect.get(input, 'kind') === 'shieldDisabled') {
+    const remaining = decodeFeedbackNumber(Reflect.get(input, 'remainingSecs'))
+    return Result.isSuccess(remaining) && remaining.success >= ZERO_DURATION_MS
+  }
+  return false
+}
+
+const validOptionalHotbarFeedback = (input: unknown): boolean => {
+  if (typeof input === 'undefined') {
+    return true
+  }
+  return isRecord(input) && validHotbarFeedback(input)
+}
+
+const invalidHudHotbarField = (hotbar: unknown): InvalidHudViewField | undefined => {
   if (!Array.isArray(hotbar)) {
     return 'hotbar'
   }
@@ -1116,6 +1358,17 @@ const invalidHudFrameField = (model: unknown): InvalidHudViewField | undefined =
     }
   }
   return
+}
+
+const invalidHudFrameField = (model: unknown): InvalidHudViewField | undefined => {
+  if (!isRecord(model)) {
+    return 'model'
+  }
+  const hungerWarning = Reflect.get(model, 'hungerWarning')
+  if (!validOptionalVitals(Reflect.get(model, 'vitals')) || !validOptionalHotbarFeedback(Reflect.get(model, 'hotbarFeedback')) || (typeof hungerWarning !== 'undefined' && typeof hungerWarning !== 'boolean')) {
+    return 'model'
+  }
+  return invalidHudHotbarField(Reflect.get(model, 'hotbar'))
 }
 
 const renderHudFrame = (
@@ -1130,11 +1383,10 @@ const renderHudFrame = (
   if (typeof invalidField !== 'undefined') {
     return Result.fail({ _tag: 'InvalidHudViewInput', field: invalidField })
   }
-  renderHudVitals(factory, cells, model)
-  renderHudSupplements(factory, cells, model)
+  renderHudMeters(factory, cells, model)
   writeText(cells.levelText, model.experienceLevelLabel)
   writePercent(cells.experienceWidth, model.experiencePercent)
-  renderHotbarSlots(cells.hotbar, model.hotbar)
+  renderHudHotbar(cells, model)
   renderHudDeathState(cells, model)
   return Result.void
 }

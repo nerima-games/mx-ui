@@ -3,7 +3,7 @@
 import { Result, Schema } from 'effect'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, itemStack } from '@nerima-games/mc-sim'
+import { DEFAULT_SETTINGS, SPAWN_VITALS, itemStack } from '@nerima-games/mc-sim'
 import {
   ACHIEVEMENT_TITLES,
   emptyInventorySnapshot,
@@ -16,11 +16,14 @@ import {
   type UiLanguage,
   applyUiLanguage,
   createEnchantingTableView,
+  createHudView,
   createInventoryView,
   createMainMenuView,
   createSettingsView,
   decodeUiLanguage,
   inventoryViewModel,
+  hudViewModel,
+  HudPresentationSnapshotSchema,
   mainMenuViewModel,
   type WorldTypeOption,
   inputActionMessageKey,
@@ -36,9 +39,11 @@ import {
   setLocalizedAttribute,
   setLocalizedText,
   writeLocalizedTextUsing,
+  writeLocalizedAttributeUsing,
+  writeLocalizedAttribute,
   type UiLocalizationRoot,
 } from '../src/application/ui-localization.js'
-import { textCell } from '../src/application/dom-write.js'
+import { attributeCell, textCell } from '../src/application/dom-write.js'
 import { defaultItemDisplayNameResolver, itemDisplayNameView } from '../src/domain/item-display-name.js'
 import { TEST_BINDABLE_ACTIONS, TEST_DEFAULT_BINDINGS } from './fixtures/settings-input'
 import type { ItemType } from '@nerima-games/mc-kernel'
@@ -46,6 +51,32 @@ import { fakeItemDisplayNameOptions } from './helpers/item-display-name'
 import { asUiMessageText, asWorldTypeId } from './helpers/ui3-brand-values'
 
 describe('UI language', () => {
+  it('keeps numeric HUD labels current across language and model changes', () => {
+    const host = document.createElement('main')
+    const view = createHudView(document, host, 'full')
+    const hotbar = Array.from({ length: 9 }, () => undefined)
+    const presentation = Schema.decodeUnknownSync(HudPresentationSnapshotSchema)({ absorptionPoints: 4 })
+    const model = hudViewModel(SPAWN_VITALS, hotbar, { selectedHotbarSlot: 0, showVitalValues: true, presentation })
+    view.render(model)
+    const heart = host.querySelector('[data-mx-ui="heart-row"]')
+    const shank = host.querySelector('[data-mx-ui="shank-row"]')
+    expect(heart?.getAttribute('aria-label')).toBe('Health 20 / 20 · Absorption 4')
+    expect(shank?.getAttribute('aria-label')).toBe('Hunger 20 / 20')
+    applyUiLanguage(host, 'ja')
+    expect(heart?.getAttribute('aria-label')).toBe('体力 20 / 20 · 衝撃吸収 4')
+    expect(shank?.getAttribute('aria-label')).toBe('満腹度 20 / 20')
+    view.render(model)
+    expect(heart?.getAttribute('aria-label')).toBe('体力 20 / 20 · 衝撃吸収 4')
+    view.render(hudViewModel(SPAWN_VITALS, hotbar, { selectedHotbarSlot: 0, showVitalValues: true }))
+    expect(heart?.getAttribute('aria-label')).toBe('体力 20 / 20')
+    view.render(hudViewModel(SPAWN_VITALS, hotbar, 0))
+    expect(heart?.getAttribute('aria-label')).toBe('体力')
+    applyUiLanguage(host, 'en')
+    expect(heart?.getAttribute('aria-label')).toBe('Health')
+    expect(shank?.getAttribute('aria-label')).toBe('Hunger')
+    view.dispose()
+  })
+
   it('localizes the recipe-book grid guidance in English and Japanese', () => {
     expect(translateUiMessage('en', 'recipe-book.no-grid-fit')).toBe('Does not fit a crafting grid')
     expect(translateUiMessage('ja', 'recipe-book.no-grid-fit')).toBe('クラフト枠に配置できません')
@@ -394,6 +425,21 @@ describe('UI language', () => {
     expect(Result.isSuccess(applyUiLanguage(host, 'ja'))).toBe(true)
     expect(achievement.textContent).toBe('最初の一歩')
     expect(dynamicText.textContent).toBe('FPS: 20')
+  })
+
+  it('updates dynamic attributes across language changes and can restore a keyed attribute', () => {
+    const host = document.createElement('main')
+    const row = document.createElement('div')
+    host.append(row)
+    const label = attributeCell(row, 'aria-label')
+    writeLocalizedAttributeUsing(label, (language) => asUiMessageText(language === 'ja' ? '体力 9 / 20' : 'Health 9 / 20'))
+    expect(row.getAttribute('aria-label')).toBe('Health 9 / 20')
+    expect(Result.isSuccess(applyUiLanguage(host, 'ja'))).toBe(true)
+    expect(row.getAttribute('aria-label')).toBe('体力 9 / 20')
+    writeLocalizedAttribute(label, 'hud.health')
+    expect(row.getAttribute('aria-label')).toBe('体力')
+    expect(Result.isSuccess(applyUiLanguage(host, 'en'))).toBe(true)
+    expect(row.getAttribute('aria-label')).toBe('Health')
   })
 
   it('accepts array-like localization roots while ignoring candidates without localized state', () => {

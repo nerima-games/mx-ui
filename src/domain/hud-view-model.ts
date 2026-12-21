@@ -22,7 +22,8 @@ import {
   itemDisplayNameView,
 } from './item-display-name.js'
 import { type ItemIconView, itemIconView } from './item-icon.js'
-import { Result } from 'effect'
+import { Result, type Schema } from 'effect'
+import type { ScreenIndexSchema, ScreenNumberSchema } from '../screens/values.js'
 
 export {
   DEFAULT_MAX_HEALTH_POINTS,
@@ -72,6 +73,7 @@ type HudViewModelOptions = Readonly<{
   readonly selectedHotbarSlot: number
   readonly itemDisplayNameOptions?: ItemDisplayNameOptions | undefined
   readonly presentation?: HudPresentationSnapshot | undefined
+  readonly showVitalValues?: boolean | undefined
 }>
 
 type InvalidCountCarriedSlot = Readonly<{
@@ -95,6 +97,9 @@ const hasValidHotbarSlotCounts = (
   return true
 }
 
+type HotbarIndexEncoded = Schema.Codec.Encoded<typeof ScreenIndexSchema>
+type HudNumberEncoded = Schema.Codec.Encoded<typeof ScreenNumberSchema>
+
 export type HudViewModel = {
   readonly hearts: ReadonlyArray<IconState>
   readonly shanks: ReadonlyArray<IconState>
@@ -103,6 +108,12 @@ export type HudViewModel = {
   readonly hotbar: ReadonlyArray<SlotView>
   readonly dead: boolean
   readonly presentation?: ReturnType<typeof hudPresentationView>
+  readonly vitals?: Readonly<Pick<Vitals, 'healthPoints' | 'maxHealthPoints' | 'hungerPoints' | 'maxHungerPoints'>>
+  readonly hotbarFeedback?: Readonly<
+    | { kind: 'bow'; slotIndex: HotbarIndexEncoded; arrows: HotbarIndexEncoded }
+    | { kind: 'shieldDisabled'; slotIndex: HotbarIndexEncoded; remainingSecs: HudNumberEncoded }
+  >
+  readonly hungerWarning?: boolean
 }
 
 /** Split owner supplied points into full, half, and empty icons. */
@@ -347,7 +358,7 @@ const projectHudViewModel = (
   hotbarSlots: ReadonlyArray<InventoryCarriedSlot>,
   selection: number | HudViewModelOptions,
 ): HudViewModel => {
-  const { itemDisplayNameOptions, presentation, selectedHotbarSlot } = hudOptionsOf(selection)
+  const { itemDisplayNameOptions, presentation, selectedHotbarSlot, showVitalValues } = hudOptionsOf(selection)
   const view = vitalsView(vitals)
   const selectedIndex = clampHotbarIndex(selectedHotbarSlot)
   const slotOptions: SlotViewOptions = { itemDisplayNameOptions, selectedIndex }
@@ -359,6 +370,10 @@ const projectHudViewModel = (
     hearts: iconRow(view.healthPoints, view.maxHealthPoints),
     hotbar: hotbarSlots.map((slot, index) => slotView(slot, index, slotOptions)),
     shanks: iconRow(view.hungerPoints, view.maxHungerPoints),
+  }
+
+  if (showVitalValues) {
+    Object.assign(model, { vitals: { healthPoints: vitals.healthPoints, hungerPoints: vitals.hungerPoints, maxHealthPoints: vitals.maxHealthPoints, maxHungerPoints: vitals.maxHungerPoints } })
   }
 
   if (typeof presentation !== 'undefined') {

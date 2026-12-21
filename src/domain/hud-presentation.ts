@@ -17,7 +17,9 @@ const {
 const DAY_LENGTH_SECONDS: number = 1_200
 const NIGHT_START_FRACTION: number = 0.55
 const NIGHT_END_FRACTION: number = 0.95
-const SUNSET_WARNING_SECONDS: number = 30
+const SUNSET_WARNING_SECONDS: number = 45
+const SUNSET_EXPANDED_SECONDS: number = 15
+const MINIMUM_DAY_WARNING_SECONDS: number = 30
 const DAYBREAK_START_FRACTION: number = 0.45
 const MAX_METER_POINTS: number = 400
 const MAX_STATUS_EFFECTS: number = 40
@@ -27,7 +29,7 @@ const ONE = 1
 const TWO = 2
 const COORDINATE_DECIMAL_PLACES = 1
 const MIN_DAY_LENGTH_TICKS: number = Math.ceil(
-  (SUNSET_WARNING_SECONDS * TICKS_PER_SECOND - HALF_TICK) / NIGHT_START_FRACTION,
+  (MINIMUM_DAY_WARNING_SECONDS * TICKS_PER_SECOND - HALF_TICK) / NIGHT_START_FRACTION,
 )
 const MAX_DAY_LENGTH_TICKS: number = DAY_LENGTH_SECONDS * TICKS_PER_SECOND
 
@@ -69,7 +71,7 @@ type StatusEffectInput = Readonly<{
   readonly category: StatusEffectCategory
   readonly remainingSecs: number
 }>
-type TimeInput = Readonly<{ readonly dayLengthTicks: number; readonly ticks: number }>
+type TimeInput = Readonly<{ readonly dayLengthTicks: number; readonly ticks: number; readonly peaceful?: boolean | undefined }>
 type PositionInput = Readonly<{
   readonly xCoordinate: number
   readonly yCoordinate: number
@@ -123,6 +125,7 @@ const timeSchema: Schema.Codec<TimeInput, TimeInput, never, never> = schemaStruc
   dayLengthTicks: schemaInt.check(
     Schema.isBetween({ maximum: MAX_DAY_LENGTH_TICKS, minimum: MIN_DAY_LENGTH_TICKS }),
   ),
+  peaceful: Schema.optional(Schema.Boolean),
   ticks: schemaInt.check(Schema.isBetween({ maximum: Number.MAX_SAFE_INTEGER, minimum: ZERO })),
 })
 
@@ -214,6 +217,7 @@ type HudPresentationView = Readonly<{
   readonly oxygen?: MeterView
   readonly sunsetWarning?: boolean
   readonly sunsetWarningSeconds?: number
+  readonly sunsetWarningExpanded?: boolean
   readonly timeIcon?: HudIconName
   readonly timeLabel?: UiMessageKey
 }>
@@ -228,6 +232,7 @@ type MutableHudPresentationView = {
   oxygen?: MeterView
   sunsetWarning?: boolean
   sunsetWarningSeconds?: number
+  sunsetWarningExpanded?: boolean
   timeIcon?: HudIconName
   timeLabel?: UiMessageKey
 }
@@ -282,14 +287,16 @@ const timeCue = (tickInDay: number, dayLengthTicks: number, nightStartTick: numb
 const timeView = (
   ticks: number,
   dayLengthTicks: number,
-): Pick<HudPresentationView, 'sunsetWarning' | 'sunsetWarningSeconds' | 'timeIcon' | 'timeLabel'> => {
+  peaceful: boolean,
+): Pick<HudPresentationView, 'sunsetWarning' | 'sunsetWarningSeconds' | 'sunsetWarningExpanded' | 'timeIcon' | 'timeLabel'> => {
   const tickInDay = ticks % dayLengthTicks
   const nightStartTick = Math.round(dayLengthTicks * NIGHT_START_FRACTION)
-  const warningStartTick = nightStartTick - SUNSET_WARNING_SECONDS * TICKS_PER_SECOND
-  const warning = tickInDay >= warningStartTick && tickInDay < nightStartTick
-  const warningView: { sunsetWarningSeconds?: number } = {}
+  const warningStartTick = Math.max(ZERO, nightStartTick - SUNSET_WARNING_SECONDS * TICKS_PER_SECOND)
+  const warning = !peaceful && tickInDay >= warningStartTick && tickInDay < nightStartTick
+  const warningView: { sunsetWarningSeconds?: number; sunsetWarningExpanded?: boolean } = {}
   if (warning) {
     warningView.sunsetWarningSeconds = Math.ceil((nightStartTick - tickInDay) / TICKS_PER_SECOND)
+    warningView.sunsetWarningExpanded = tickInDay < warningStartTick + SUNSET_EXPANDED_SECONDS * TICKS_PER_SECOND
   }
   return { ...timeCue(tickInDay, dayLengthTicks, nightStartTick), sunsetWarning: warning, ...warningView }
 }
@@ -336,7 +343,7 @@ export const hudPresentationView = (snapshot: HudPresentationSnapshot): HudPrese
     addCoordinates(view, snapshot.position)
   }
   if (typeof snapshot.time !== 'undefined') {
-    Object.assign(view, timeView(snapshot.time.ticks, snapshot.time.dayLengthTicks))
+    Object.assign(view, timeView(snapshot.time.ticks, snapshot.time.dayLengthTicks, snapshot.time.peaceful ?? false))
   }
 
   return view
