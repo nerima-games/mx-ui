@@ -15,11 +15,14 @@ const inputs = {
 export const LANE_D3_SCENARIOS: ReadonlyArray<ScenarioDefinition> = (Object.keys(inputs) as ReadonlyArray<keyof typeof inputs>).map((id) => ({
   screen: 'S32', id, title: id, surface: 'S32', isDefault: id === 'map',
   mount: (context) => {
-    const hud = createHudView(context.factory, context.host, context.environment.motion)
+    const root = context.factory.createElement('div')
+    root.setAttribute('data-mx-ui', 'S32')
+    context.host.appendChild(root)
+    const hud = createHudView(context.factory, root, context.environment.motion)
     hud.render(hudViewModel(SPAWN_VITALS, Array.from({ length: HOTBAR_SIZE }, () => undefined), 0))
     if (heldToolHidesHud(inputs[id])) { hud.root.setAttribute('hidden', '') }
-    const view = createHeldToolScreenView(context.factory, context.host)
+    const view = createHeldToolScreenView(context.factory, root)
     view.render(inputs[id], context.environment.lang ?? 'ja')
-    return { root: view.root, setTime: () => undefined, dispose: () => { view.destroy(); hud.dispose() }, viewModel: () => inputs[id] }
+    return { root, setTime: () => undefined, dispose: () => { view.destroy(); hud.dispose() }, viewModel: () => inputs[id] }
   },
 }))
