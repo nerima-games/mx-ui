@@ -811,6 +811,7 @@ const createSunsetLabels = (factory: DomElementFactory, root: DomElement): Reado
   const bodyElement = factory.createElement('div')
   bodyElement.setAttribute('data-mx-ui', 'sunset-warning-body')
   bodyElement.setAttribute('hidden', '')
+  bodyElement.style.setProperty('color', PALETTE_VAR.ink)
   root.appendChild(bodyElement)
   return { bodyElement, labelElement }
 }
@@ -1096,7 +1097,7 @@ const createHudHotbarElements = (
 const layoutHotbarFeedback = (root: DomElement): void => {
   root.style.setProperty('position', 'absolute')
   root.style.setProperty('inset', 'auto 0 0')
-  root.style.setProperty('background', PALETTE_VAR.scrim)
+  root.style.setProperty('background', PALETTE_VAR.slotFill)
   root.style.setProperty('color', PALETTE_VAR.ink)
   root.style.setProperty('text-align', 'right')
 }

@@ -36,6 +36,7 @@ test('dusk warning shows the expanded advice', async ({ page }) => {
   await expect(warning).toHaveAttribute('data-state', 'expanded')
   await expect(warning).toContainText('日没まで 0:45')
   await expect(warning.getByRole('alert')).toContainText('屋根と壁')
+  await expect(warning.getByRole('alert')).toHaveCSS('color', 'rgb(240, 240, 240)')
   const bounds = await page.locator('[data-harness-host="S06"][data-harness-scenario="dusk"]').evaluate((host) => {
     const hud = host.querySelector('[data-mx-ui="hud"]')?.getBoundingClientRect()
     const goal = host.querySelector('[data-mx-ui="goal-tracker"]')?.getBoundingClientRect()
@@ -44,6 +45,16 @@ test('dusk warning shows the expanded advice', async ({ page }) => {
   })
   expect(bounds.goalBottom ?? Infinity).toBeLessThan(bounds.hudTop ?? 0)
   expect(bounds.sunsetBottom ?? Infinity).toBeLessThan(bounds.hudTop ?? 0)
+})
+
+test('animal debug shortcuts stay above the hotbar', async ({ page }) => {
+  await openHarness(page, { screen: 'S34', scenario: 'baby', lang: 'ja' })
+  const bounds = await page.locator('[data-harness-host="S34"][data-harness-scenario="baby"]').evaluate((host) => {
+    const hud = host.querySelector('[data-mx-ui="hud"]')?.getBoundingClientRect()
+    const shortcuts = host.querySelector('[data-mx-ui="debug-overlay"] > div:nth-child(2)')?.getBoundingClientRect()
+    return { hudTop: hud?.top, shortcutsBottom: shortcuts?.bottom }
+  })
+  expect(bounds.shortcutsBottom ?? Infinity).toBeLessThan(bounds.hudTop ?? 0)
 })
 
 test('combat cues annotate the selected hotbar slot and hunger row', async ({ page }) => {

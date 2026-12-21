@@ -563,6 +563,7 @@ const mountD1 = (context: Parameters<ScenarioDefinition['mount']>[0], screen: st
   }
   if (state === 'baby' || state === 'shear') {
     const debug = createDebugOverlayView(context.factory, root)
+    debug.root.style.setProperty('--mx-ui-safe-area-bottom', '150px')
     debug.update({ cameraPose: undefined, dimension: undefined, worldTime: undefined, frame: undefined, gpuTimingSupported: undefined, latestGpuTimeMs: undefined, qualityPreset: undefined, chunk: undefined, biome: undefined, loadedChunkCount: undefined, faultCount: undefined })
     debug.renderTarget({
       name: decodeUiMessageText(language === 'ja' ? (state === 'baby' ? '子牛' : '羊') : (state === 'baby' ? 'Calf' : 'Sheep')),
