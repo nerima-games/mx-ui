@@ -103,6 +103,9 @@ describe('public API surface', () => {
   it.effect('re-exports the stage registration contract — the part mc-compose actually consumes', () =>
     Effect.sync(() => {
       const contract = [
+        'HeldToolScreenInputSchema',
+        'createHeldToolScreenView',
+        'heldToolHidesHud',
         'uiStages',
         'makeUiStages',
         // the full plan.md §4.1 module — Layer plus an Effect-valued
