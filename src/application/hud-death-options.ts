@@ -44,13 +44,20 @@ const createDeathButton = (factory: DomElementFactory, death: DomElement, option
   return button
 }
 
+// For an element created hidden: the cell has to know that, or the first write that shows it is skipped.
+const hiddenCell = (element: DomElement) => {
+  const cell = attributeCell(element, 'hidden')
+  cell.previous = ''
+  return cell
+}
+
 const createDeathLine = (factory: DomElementFactory, death: DomElement, name: string) => {
   const line = factory.createElement('span')
   inheritUiLanguage(death, line)
   line.setAttribute('data-mx-ui', name)
   line.setAttribute('hidden', '')
   death.appendChild(line)
-  return { hidden: attributeCell(line, 'hidden'), text: textCell(line) }
+  return { hidden: hiddenCell(line), text: textCell(line) }
 }
 
 type DeathLine = ReturnType<typeof createDeathLine>
@@ -70,7 +77,7 @@ const createCopy = (factory: DomElementFactory, death: DomElement, onCopy: (coor
   const button = createDeathButton(factory, death, { action, name: 'death-copy-coordinates' })
   button.setAttribute('hidden', '')
   writeLocalizedTextUsing(textCell(button), (language) => fill('common.copyCoords', language))
-  return { dispose: () => button.removeEventListener?.('click', action), hidden: attributeCell(button, 'hidden'), state }
+  return { dispose: () => button.removeEventListener?.('click', action), hidden: hiddenCell(button), state }
 }
 
 const createSaveQuit = (factory: DomElementFactory, death: DomElement, onSaveQuit: () => void) => {

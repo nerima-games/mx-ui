@@ -519,11 +519,17 @@ const focusTab = (parts: Parts, tab: SettingsTab): void => {
   for (const part of parts.tabs.filter((candidate) => candidate.tab === tab)) { part.button.focus({ preventScroll: true }) }
 }
 
+// Which tabs have content at all, whatever is being searched for.
+const tabOffered = (tab: SettingsTab, model: SettingsScreenModel): boolean => {
+  if (model.from === 'title' && tab === 'game') { return false }
+  return (tab === 'controls' && (offered('keys', model) || offered('gamepad', model))) ||
+    SETTINGS_ITEMS.some((item) => item.tab === tab && offered(item.id, model))
+}
+
 // A host may open a tab whose rows it does not offer. The first tab with content is shown in its place.
-const offeredTab = (model: SettingsScreenModel, language: UiLanguage): SettingsScreenModel => {
-  const unqueried = { ...model, query: '' }
-  if (tabShown(model.tab, unqueried, language)) { return model }
-  const fallback = SETTINGS_TABS.find(({ tab }) => tabShown(tab, unqueried, language))?.tab
+const offeredTab = (model: SettingsScreenModel): SettingsScreenModel => {
+  if (tabOffered(model.tab, model)) { return model }
+  const fallback = SETTINGS_TABS.find(({ tab }) => tabOffered(tab, model))?.tab
   if (typeof fallback === 'undefined') { return model }
   if (model.from === 'pause') { return { ...model, tab: fallback } }
   if (fallback === 'game') { return model }
@@ -532,7 +538,7 @@ const offeredTab = (model: SettingsScreenModel, language: UiLanguage): SettingsS
 
 const renderSettings = (parts: Parts, requested: SettingsScreenModel): void => {
   const language = uiLanguageForElement(parts.root)
-  const model = offeredTab(requested, language)
+  const model = offeredTab(requested)
   renderTabs(parts, model, language)
   renderKeys(parts.panel.keys, model)
   renderRows(parts, model, language)
@@ -553,7 +559,7 @@ export const createSettingsScreenView = (factory: DomElementFactory, parent: Dom
     render: (model) => {
       if (typeof model === 'undefined') { writeHidden(parts.hidden, true); shown = false; return }
       renderSettings(parts, model)
-      if (!shown) { focusTab(parts, offeredTab(model, uiLanguageForElement(parts.root)).tab) }
+      if (!shown) { focusTab(parts, offeredTab(model).tab) }
       shown = true
     },
     root: parts.root,
