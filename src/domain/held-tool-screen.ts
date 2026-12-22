@@ -13,6 +13,11 @@ type Input<BearingValue, FractionValue> =
   | Readonly<{ kind: 'compass'; compass: Compass<BearingValue> }>
   | Readonly<{ kind: 'clock'; clock: Clock<FractionValue> }>
   | Readonly<{ kind: 'spyglass'; active: boolean }>
+/**
+ * Held-tool values projected from gameplay observations.
+ * A compass target's bearingRadians is positive to the left; gameplay wraps it
+ * to (-π, π]. A clock's dayFraction is in [0, 1), with 0 at midnight.
+ */
 export type HeldToolScreenInput = Input<Bearing, Fraction>
 export type HeldToolScreenInputEncoded = Input<Schema.Codec.Encoded<typeof bearing>, Schema.Codec.Encoded<typeof fraction>>
 
@@ -37,6 +42,7 @@ export const HeldToolScreenInputSchema: Schema.Codec<HeldToolScreenInput, HeldTo
 ])
 export const decodeHeldToolScreenInput: (input: unknown) => Result.Result<HeldToolScreenInput, unknown> = Schema.decodeUnknownResult(HeldToolScreenInputSchema, { onExcessProperty: 'error' })
 
+/** The host hides the HUD layers while this returns true. */
 export const heldToolHidesHud = (input: unknown): boolean => {
   const decoded = decodeHeldToolScreenInput(input)
   return Result.isSuccess(decoded) && decoded.success.kind === 'spyglass' && decoded.success.active

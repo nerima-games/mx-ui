@@ -413,6 +413,8 @@ The sunset warning starts 45 seconds before the 55% night boundary, collapses af
 For a standalone mount, the host passes `presentation` in the `hudViewModel` options object and sends the resulting model through `UiMount.updateHud`.
 The host remains responsible for mapping authoritative game state into this input.
 
+For S32, create a view once with `createHeldToolScreenView`. Project each current gameplay observation into `HeldToolScreenInput` and call `view.render(input, language)` for each rendered frame. Pass a compass target's `bearingRadians` unchanged: positive is left, and gameplay wraps it to `(-π, π]`. Pass the clock's unshifted `dayFraction` in `[0, 1)`, where 0 is midnight. Map missing map data to `mapUnavailable`, and do not reuse a previous observation when a frame fails. The view exposes `data-screen="S32"` and `data-screen-state` for `map`, `compass`, `clock`, and active `spyglass`; missing map data exposes `data-held-tool-status="unavailable"`. When `heldToolHidesHud(input)` returns true, the host hides the HUD, crosshair, crosshair feedback, and goal tracker, while retaining captions, save indication, notifications, chat, and touch controls. The view supplies visually hidden accessible names and screen markers; mc-render and the host own the map pixels, instrument animation, spyglass vignette, field of view, and sensitivity.
+
 ### `application/**` (DOM layer; includes both **provisional contract** and **internal (visible)** APIs)
 
 `application/` turns `domain/` projections into DOM elements. It imports `domain/`, with no reverse dependency; `test/dom-surface.test.ts` pins this boundary.
@@ -423,6 +425,7 @@ The host remains responsible for mapping authoritative game state into this inpu
 | `application/hud-view.ts` | `createHudView` / `HudView`（`render` / `setMotion` / `setKeyboardFocus` / `dispose`）/ `EXPERIENCE_TRANSITION_MS` | 関数 + type + 定数 | **契約(暫定)** |
 | `application/goal-tracker-view.ts` | `createGoalTrackerView` / `GoalTrackerView` | function + type | **Provisional contract** |
 | `application/crosshair-feedback-view.ts` | `createCrosshairFeedbackView` / `CrosshairFeedbackView` | function + type | **Provisional contract** |
+| `application/held-tool-screen-view.ts` | `createHeldToolScreenView` / `HeldToolScreenView` / `HeldToolScreenInput` / `HeldToolScreenInputSchema` / `heldToolHidesHud` | functions + types + schema | **Provisional contract** |
 | `domain/crosshair-feedback.ts` | `advanceTimedCrosshair` / `initialTimedCrosshairState` / `CrosshairFeedback` / `TimedCrosshairEvent` / `TimedCrosshairState` | functions + types | **Provisional contract** |
 | `application/ui-localization.ts` | `writeLocalizedAttributeUsing` | function | **Provisional contract** |
 | `application/caption-view.ts` | `createCaptionView` / `CaptionView` | 関数 + type | **契約(暫定)** |
