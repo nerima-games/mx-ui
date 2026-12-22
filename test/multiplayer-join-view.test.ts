@@ -59,7 +59,7 @@ describe('multiplayer join view', () => {
     expect(name).not.toBeNull()
     for (const failure of failures) {
       view.render({ phase: 'idle', attempt: index(0), recent: [] })
-      view.render({ phase: 'failed', attempt: index(1), recent: [], failure: failure.value })
+      view.render({ phase: 'failed', attempt: index(1), protocol: index(11), recent: [], failure: failure.value })
       applyUiLanguage(document.body, 'en')
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(failure.en)
       applyUiLanguage(document.body, 'ja')
