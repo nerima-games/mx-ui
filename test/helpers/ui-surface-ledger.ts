@@ -523,6 +523,12 @@ const nonSurfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = nonSurfaceExportN
 // For achievement toasts, the harness selects the sequence state; the production view has no timer.
 const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
   {
+    surfaceId: 'createTouchControlsView',
+    classification: 'visual',
+    scenarioIds: ['S29/default', 'd3/touch-use-pressed'],
+    hasTimeInput: false,
+  },
+  {
     surfaceId: 'createHeldToolScreenView',
     classification: 'visual',
     scenarioIds: ['S32/map', 'S32/compass', 'S32/clock', 'S32/spyglass'],
