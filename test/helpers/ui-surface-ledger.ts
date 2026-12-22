@@ -913,6 +913,7 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
     classification: 'visual',
     scenarioIds: [
       'd2/save-failed',
+      'd2/save-failed-no-history',
       'd2/save-retrying',
       'd2/save-recovered',
       'save-indicator/default',

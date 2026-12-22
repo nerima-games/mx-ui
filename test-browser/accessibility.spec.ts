@@ -1087,15 +1087,19 @@ const assertInventoryState = async (scenarioId: string, surface: Locator): Promi
   }
 }
 
-const assertSaveIndicatorState = async (surface: Locator): Promise<void> => {
+const assertSaveIndicatorState = async (scenarioId: string, surface: Locator): Promise<void> => {
   const state = await surface.getAttribute('data-screen-state')
   if (state === 'failed') {
     await Promise.all([
       expect(surface).toHaveAttribute('role', 'alert'),
       expect(surface).toHaveAttribute('aria-live', 'assertive'),
       expect(surface.getByRole('button', { name: 'Save Again' })).toBeVisible(),
-      expect(surface.getByRole('button', { name: 'Export to File' })).toBeVisible(),
     ])
+    if (scenarioId === 'save-failed-no-history') {
+      await expect(surface.getByRole('button', { name: 'Export to File' })).toHaveCount(0)
+    } else {
+      await expect(surface.getByRole('button', { name: 'Export to File' })).toBeVisible()
+    }
     return
   }
   await Promise.all([
@@ -1221,7 +1225,7 @@ const assertScenarioState = async (
     case 'createOnboardingView': return assertOnboardingState(scenarioId, surface)
     case 'createPauseMenuView': return assertPauseState(scenarioId, surface)
     case 'createRecipeBookView': return assertRecipeBookState(surface)
-    case 'createSaveIndicator': return assertSaveIndicatorState(surface)
+    case 'createSaveIndicator': return assertSaveIndicatorState(scenarioId, surface)
     case 'createSessionOverlays': return assertSessionOverlayState(scenarioId, surface)
     case 'createSettingsView': return assertSettingsState(surface)
     case 'createTradeView': return assertTradeState(scenarioId, surface)

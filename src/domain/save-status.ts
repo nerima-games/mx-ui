@@ -4,7 +4,8 @@ import type { UiQaMilliseconds } from './ui-qa.js'
 
 export type SaveFailureReason = 'quota' | 'permission' | 'conflict' | 'other'
 export type SaveNotice =
-  | Readonly<{ state: 'failed'; reason: SaveFailureReason; relative: UiMessageText; time: UiMessageText; retryIn: UiMessageText }>
+  | (Readonly<{ state: 'failed'; reason: SaveFailureReason; retryIn: UiMessageText }> &
+    (Readonly<{ relative: UiMessageText; time: UiMessageText }> | Readonly<{ relative?: never; time?: never }>))
   | Readonly<{ state: 'retrying'; chunk: ScreenNumber; total: ScreenNumber }>
   | Readonly<{ state: 'recovered'; time: UiMessageText; since: UiQaMilliseconds }>
 export type SaveStatus = SaveNotice | Readonly<{ state: 'idle' }>
