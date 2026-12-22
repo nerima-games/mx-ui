@@ -49,7 +49,7 @@ const setStyles = (element: DomElement, styles: Styles): void => {
 
 const ROOT_STYLES: Styles = { bottom: '0', color: PALETTE_VAR.screenText, 'font-family': 'Noto Sans JP, sans-serif', left: '0', 'pointer-events': 'none', position: 'absolute', right: '0', top: '0' }
 const CONTROL_STYLES: Styles = { '-webkit-touch-callout': 'none', '-webkit-user-select': 'none', 'background-color': PALETTE_VAR.scrim, border: `2px solid ${PALETTE_VAR.slotBorder}`, 'box-sizing': 'border-box', color: PALETTE_VAR.screenText, 'font-family': 'inherit', padding: '0', 'pointer-events': 'auto', position: 'absolute', 'touch-action': 'none', 'user-select': 'none' }
-const HELP_STYLES: Styles = { 'background-color': PALETTE_VAR.scrim, 'box-sizing': 'border-box', 'font-size': '12px', left: '50%', 'line-height': '18px', margin: '0', padding: '6px 10px', position: 'absolute', 'text-align': 'center', top: inset('top', TOP_ROW), transform: 'translateX(-50%)', width: 'min(348px, 100%)' }
+const HELP_STYLES: Styles = { 'background-color': PALETTE_VAR.scrim, 'box-sizing': 'border-box', 'font-size': '12px', left: '50%', 'line-height': '18px', margin: '0', padding: '6px 10px', position: 'absolute', 'text-align': 'center', top: inset('top', TOP_ROW), transform: 'translateX(-50%)', width: 'min(348px, 100%)', 'word-break': 'keep-all' }
 
 const append = (factory: DomElementFactory, parent: DomElement, styles: Styles): DomElement => {
   const element = factory.createElement('div')
@@ -74,7 +74,7 @@ const appendStick = (factory: DomElementFactory, root: DomElement): DomElement =
 }
 
 const appendElements = (factory: DomElementFactory, root: DomElement): TouchControlsElements => ({
-  inventory: appendButton(factory, root, { 'font-size': '11px', height: '52px', right: inset('right', EDGE), top: inset('top', TOP_ROW), width: '52px' }),
+  inventory: appendButton(factory, root, { 'font-size': '10px', height: '52px', right: inset('right', EDGE), top: inset('top', TOP_ROW), width: '52px' }),
   jump: appendButton(factory, root, { bottom: inset('bottom', BOTTOM_ROW), 'font-size': '13px', height: '72px', right: inset('right', EDGE), width: '72px' }),
   pause: appendButton(factory, root, { 'font-size': '18px', 'font-weight': '700', height: '52px', right: inset('right', PAUSE_RIGHT), top: inset('top', TOP_ROW), width: '52px' }),
   sneak: appendButton(factory, root, { bottom: inset('bottom', BOTTOM_ROW), 'font-size': '12px', height: '52px', right: inset('right', SNEAK_RIGHT), width: '56px' }),
