@@ -12,7 +12,8 @@ export type AnvilScreenModel = Readonly<{
   anvil: AnvilViewModel | null
   inventory: InventoryViewModel
   playerLevel: ScreenIndex
-  condition: ScreenIndex
+  /** Damage stage 1 to 3. Without it the screen says nothing about damage. */
+  condition?: ScreenIndex
   invalidCombination: boolean
 }>
 
@@ -65,9 +66,18 @@ const showWarning = (root: DomElement, readings: AnvilReadings, key: 'anvil.tooE
   writeStationLine(readings.disabledOutput, key)
 }
 
+const renderCondition = (element: DomElement, condition: AnvilScreenModel['condition']): void => {
+  if (typeof condition === 'undefined') {
+    element.setAttribute('hidden', '')
+    return
+  }
+  element.removeAttribute('hidden')
+  writeStationCondition(element, condition)
+}
+
 const renderReadings = (root: DomElement, readings: AnvilReadings, model: AnvilScreenModel & Readonly<{ anvil: AnvilViewModel }>): void => {
   writeStationLine(readings.cost, 'anvil.cost', { cost: model.anvil.levelCost, level: model.playerLevel })
-  writeStationCondition(readings.condition, model.condition)
+  renderCondition(readings.condition, model.condition)
   if (model.anvil.levelCost >= TOO_EXPENSIVE) {
     showWarning(root, readings, 'anvil.tooExpensive')
   } else if (model.invalidCombination) {
@@ -110,7 +120,7 @@ const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: 
 }
 
 const renderAnvilScreen = (model: AnvilScreenModel, anvil: AnvilView, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; interaction?: AnvilInteractionView | null | undefined }>): ReturnType<AnvilScreen['render']> => {
-  if (model.condition < MIN_CONDITION || model.condition > MAX_CONDITION) {
+  if (typeof model.condition !== 'undefined' && (model.condition < MIN_CONDITION || model.condition > MAX_CONDITION)) {
     return Result.fail({ _tag: 'InvalidAnvilCondition' as const })
   }
   if (model.anvil === null) {

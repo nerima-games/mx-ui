@@ -1,5 +1,6 @@
 import { BREWING_BOTTLE_SLOTS, BREWING_TIME_SECS, VANILLA_BREWING_RECIPES, getDisplayName } from '@nerima-games/mc-kernel'
 import { type Brand, Result, Schema } from 'effect'
+import { type BrewingBottleIndex, brewingViewModel } from '../domain/brewing-view-model.js'
 import { type BrewingViewActions, createBrewingView } from './brewing-view.js'
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import type { InventoryView, InventoryViewActions } from './inventory-view.js'
@@ -10,7 +11,6 @@ import type { InventoryViewModel } from '../domain/inventory-view-model.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 import type { ScreenIndex } from '../screens/values.js'
 import { addWorkClose } from './inventory-screen-style.js'
-import { brewingViewModel } from '../domain/brewing-view-model.js'
 import { textCell } from './dom-write.js'
 
 type BrewingModel = ReturnType<typeof brewingViewModel>
@@ -110,7 +110,34 @@ const createGuide = (factory: DomElementFactory, parent: DomElement): void => {
   }
 }
 
-const createSlot = (factory: DomElementFactory, root: DomElement, options: Readonly<{ actions: BrewingViewActions; operation: 'insert' | 'collect' }>): DomElement => {
+type SlotRole = 'brewing.fuel-slot' | 'brewing.ingredient-slot' | 'brewing.bottle-1' | 'brewing.bottle-2' | 'brewing.bottle-3'
+const BOTTLE_SLOTS = [
+  { bottle: 0, role: 'brewing.bottle-1' },
+  { bottle: 1, role: 'brewing.bottle-2' },
+  { bottle: 2, role: 'brewing.bottle-3' },
+] as const
+
+const appendSlotLabel = (factory: DomElementFactory, group: DomElement, role: SlotRole): void => {
+  const label = factory.createElement('span')
+  label.setAttribute('data-mx-ui', 'brewing-screen-slot-label')
+  inheritUiLanguage(group, label)
+  setLocalizedText(label, role)
+  group.appendChild(label)
+}
+
+const createSlotGroup = (factory: DomElementFactory, root: DomElement, role: SlotRole): DomElement => {
+  const group = factory.createElement('div')
+  group.setAttribute('data-mx-ui', 'brewing-screen-slot-group')
+  group.setAttribute('role', 'group')
+  inheritUiLanguage(root, group)
+  setLocalizedAttribute(group, 'aria-label', role)
+  appendSlotLabel(factory, group, role)
+  root.appendChild(group)
+  return group
+}
+
+const createSlot = (factory: DomElementFactory, root: DomElement, options: Readonly<{ actions: BrewingViewActions; role: SlotRole; bottle?: BrewingBottleIndex }>): DomElement => {
+  const group = createSlotGroup(factory, root, options.role)
   const button = factory.createElement('button')
   button.setAttribute('type', 'button')
   button.setAttribute('data-mx-ui', 'brewing-screen-slot')
@@ -118,13 +145,13 @@ const createSlot = (factory: DomElementFactory, root: DomElement, options: Reado
   button.style.setProperty('height', '56px')
   inheritUiLanguage(root, button)
   button.addEventListener('click', () => {
-    if (options.operation === 'insert') {
+    if (typeof options.bottle === 'undefined') {
       options.actions.onIntent({ _tag: 'InsertSelectedItem' })
     } else {
-      options.actions.onIntent({ _tag: 'CollectBottle' })
+      options.actions.onIntent({ _tag: 'CollectBottle', bottle: options.bottle })
     }
   })
-  root.appendChild(button)
+  group.appendChild(button)
   return button
 }
 
@@ -177,9 +204,9 @@ const createReadings = (factory: DomElementFactory, content: DomElement, actions
   const fuel = createStationLine(factory, content, 'brewing-screen-fuel')
   const time = createStationLine(factory, content, 'brewing-screen-time')
   const keepsGoing = createStationLine(factory, content, 'brewing-screen-keeps-going')
-  const fuelSlot = createSlot(factory, content, { actions, operation: 'insert' })
-  const ingredientSlot = createSlot(factory, content, { actions, operation: 'insert' })
-  const bottles = Array.from({ length: BREWING_BOTTLE_SLOTS }, () => createSlot(factory, content, { actions, operation: 'collect' }))
+  const fuelSlot = createSlot(factory, content, { actions, role: 'brewing.fuel-slot' })
+  const ingredientSlot = createSlot(factory, content, { actions, role: 'brewing.ingredient-slot' })
+  const bottles = BOTTLE_SLOTS.map((slot) => createSlot(factory, content, { actions, ...slot }))
   writeStationLine(keepsGoing, 'brew.keepsGoing')
   return { bottles, fuel, fuelSlot, ingredientSlot, progress: createProgress(factory, content), time }
 }
@@ -220,11 +247,11 @@ const renderReadings = (readings: BrewingReadings, model: BrewingScreenModel): v
 export const createBrewingScreen = (factory: DomElementFactory, parent: DomElement, actions: Readonly<{ brewing: BrewingViewActions; inventory?: InventoryViewActions }>): BrewingScreen => {
   const shell = createStationScreen(factory, parent, { inventory: actions.inventory, screen: 'S23', title: 'brew.title' })
   addWorkClose(factory, shell.root, () => actions.brewing.onIntent({ _tag: 'Close' }))
-  const brewing = createBrewingView(factory, shell.content, { ...actions.brewing, close: false })
+  const brewing = createBrewingView(factory, shell.content, { ...actions.brewing, close: false, heading: false })
   const readings = createReadings(factory, shell.content, actions.brewing)
   createGuide(factory, shell.content)
   const style = factory.createElement('style')
-  style.textContent = '[data-screen="S23"] [data-mx-ui="work-screen-content"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } [data-screen="S23"] [data-mx-ui="work-screen-content"] > h1 { grid-column: 1 / -1; } [data-screen="S23"] [data-mx-ui="brewing-screen-guide-panel"] { grid-column: 2; grid-row: 2 / span 12; min-width: 0; } @media (max-width: 640px) { [data-screen="S23"] [data-mx-ui="work-screen-content"] { display: block; } }'
+  style.textContent = '[data-screen="S23"] [data-mx-ui="work-screen-content"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } [data-screen="S23"] [data-mx-ui="work-screen-content"] > h1 { grid-column: 1 / -1; } [data-screen="S23"] [data-mx-ui="brewing-screen-slot-group"] { display: flex; align-items: center; gap: 8px; } [data-screen="S23"] [data-mx-ui="brewing-screen-slot-label"] { min-width: 6em; } [data-screen="S23"] [data-mx-ui="brewing-screen-guide-panel"] { grid-column: 2; grid-row: 2 / span 12; min-width: 0; } @media (max-width: 640px) { [data-screen="S23"] [data-mx-ui="work-screen-content"] { display: block; } }'
   shell.root.appendChild(style)
   return {
     render: (model: BrewingScreenModel): Result.Result<void, StationFailure<ReturnType<InventoryView['render']>> | { readonly _tag: 'InvalidBrewingScreenInput' }> => {

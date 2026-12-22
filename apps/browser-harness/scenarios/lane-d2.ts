@@ -83,7 +83,7 @@ const targets = [
 const debugScenarios: ReadonlyArray<ScenarioDefinition> = targets.map(([key, name, identifier, detail]) => ({
   screen: 'd2', id: `debug-${key}`, title: `Debug ${key}`, surface: 'S20', isDefault: false,
   mount: (context) => {
-    const view = createDebugOverlayView(context.factory, context.host)
+    const view = createDebugOverlayView(context.factory, context.host, { chunkBorders: true, hitboxes: true })
     view.update({ cameraPose: undefined, dimension: undefined, worldTime: undefined, frame: undefined, gpuTimingSupported: undefined, latestGpuTimeMs: undefined, qualityPreset: undefined, chunk: undefined, biome: undefined, loadedChunkCount: undefined, faultCount: undefined })
     view.renderTelemetry({ version: text('v0.2.13'), build: text('release'), session: text('InGame'), world: numberValue(2), overlay: text('none'), pointer: text('locked'), input: text('keyboard + mouse'), p99: numberValue(21.4), targetFps: numberValue(65), light: text('sky 15 block 0'), difficulty: text('normal'), chunks: text('169/169 · pending 0'), entities: text('14 · hostile 0/8'), heap: text('182 / 512 MB'), renderer: text('WebGL2'), display: text('1280 × 720'), save: text('14:02 · next 14:07 · dirty 3'), stages: [{ name: text('render:draw'), milliseconds: numberValue(6.9), overBudget: false }, { name: text('render:chunk-mesh'), milliseconds: numberValue(4.2), overBudget: true }] })
     view.renderTarget({ name: text(name), id: id(identifier), details: [text(detail)] })

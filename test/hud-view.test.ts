@@ -1357,3 +1357,87 @@ describe('HUD owner projection contracts', () => {
     )
   })
 })
+
+describe('death screen parts the host opts into', () => {
+  const dead = (presentation: Readonly<Record<string, unknown>>) =>
+    hudViewModel(damaged(0), emptyHotbar, 0, undefined, Schema.decodeUnknownSync(HudPresentationSnapshotSchema)(presentation))
+  const deathMount = (actions?: Parameters<typeof createHudView>[3]) => {
+    const factory = fakeDocument()
+    const view = createHudView(factory, factory.createElement('body'), 'full', actions)
+    return { factory, root: fakeElement(view.root), view }
+  }
+  const dropped = {
+    deathCause: 'fall',
+    deathDrops: { items: 7, kinds: 3 },
+    deathExpiry: { lostLevels: 2, remainingSecs: 299.2 },
+    deathMarker: true,
+    position: { xCoordinate: 1, yCoordinate: 64, zCoordinate: -3 },
+  }
+  const LINES = ['death-drops', 'death-expiry', 'death-marker-note'] as const
+
+  it('shows nothing extra to a host that passes neither values nor actions', () => {
+    const { root, view } = deathMount()
+    view.render(dead({ deathCause: 'fall', position: dropped.position }))
+    expect(LINES.map((name) => root.find('data-mx-ui', name)?.attributes.has('hidden'))).toStrictEqual([true, true, true])
+    expect(root.find('data-mx-ui', 'death-copy-coordinates')).toBeUndefined()
+    expect(root.find('data-mx-ui', 'death-save-quit')).toBeUndefined()
+  })
+
+  it('shows the dropped items and hands the shown coordinates to the copy action', () => {
+    const copied: Array<string> = []
+    const calls: Array<string> = []
+    const { root, view } = deathMount({
+      onCopyCoordinates: (coordinates) => copied.push(coordinates),
+      onSaveQuit: () => calls.push('quit'),
+    })
+    view.render(dead(dropped))
+    expect(LINES.map((name) => root.find('data-mx-ui', name)?.attributes.has('hidden'))).toStrictEqual([false, false, false])
+    expect(root.find('data-mx-ui', 'death-drops')?.textContent).toContain('7')
+    expect(root.find('data-mx-ui', 'death-expiry')?.textContent).toContain('5:00')
+    root.find('data-mx-ui', 'death-copy-coordinates')?.dispatch('click')
+    root.find('data-mx-ui', 'death-save-quit')?.dispatch('click')
+    expect(copied).toHaveLength(1)
+    expect(root.find('data-mx-ui', 'death-coordinates')?.textContent).toContain(copied[0])
+    expect(calls).toStrictEqual(['quit'])
+  })
+
+  it('says nothing about items that fell into the void', () => {
+    const { root, view } = deathMount()
+    view.render(dead({ ...dropped, deathCause: 'void' }))
+    expect(LINES.map((name) => root.find('data-mx-ui', name)?.attributes.has('hidden'))).toStrictEqual([true, true, false])
+  })
+
+  it('keeps the buttons disabled and counts down until the delay ends', () => {
+    const { factory, root, view } = deathMount({ onRespawn: () => undefined, onSaveQuit: () => undefined })
+    const button = (name: string) => root.find('data-mx-ui', name)
+    view.render(dead({ respawnDelaySecs: 1.4 }))
+    expect(button('respawn')?.attributes.has('disabled')).toBe(true)
+    expect(button('death-save-quit')?.attributes.has('disabled')).toBe(true)
+    expect(button('respawn')?.textContent).toContain('2')
+    const before = factory.mark()
+    view.render(dead({ respawnDelaySecs: 1.2 }))
+    expect(writeNames(factory.since(before))).toStrictEqual([])
+    view.render(dead({ respawnDelaySecs: 0 }))
+    expect(button('respawn')?.attributes.has('disabled')).toBe(false)
+    expect(button('death-save-quit')?.attributes.has('disabled')).toBe(false)
+    expect(button('respawn')?.textContent).toBe('Respawn')
+  })
+})
+
+describe('death screen actions around the values the host lacks', () => {
+  it('offers no copy without a position and stops listening once disposed', () => {
+    const calls: Array<string> = []
+    const factory = fakeDocument()
+    const view = createHudView(factory, factory.createElement('body'), 'full', {
+      onCopyCoordinates: () => calls.push('copy'),
+      onSaveQuit: () => calls.push('quit'),
+    })
+    const root = fakeElement(view.root)
+    view.render(hudViewModel(damaged(0)))
+    expect(root.find('data-mx-ui', 'death-copy-coordinates')?.attributes.has('hidden')).toBe(true)
+    view.dispose()
+    root.find('data-mx-ui', 'death-copy-coordinates')?.dispatch('click')
+    root.find('data-mx-ui', 'death-save-quit')?.dispatch('click')
+    expect(calls).toStrictEqual([])
+  })
+})

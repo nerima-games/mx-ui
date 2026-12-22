@@ -80,6 +80,7 @@ import { initialMainMenuState, mainMenuViewModel } from '../domain/main-menu.js'
 import type { AchievementToast } from '../domain/achievement-toast.js'
 import { type CrosshairViewModel } from '../domain/crosshair.js'
 import type { FocusTarget } from '@nerima-games/mc-render'
+import type { HudDeathActions } from './hud-death-options.js'
 import { ScreenNumberSchema } from '../screens/values.js'
 import type { SettingsViewInputFailure } from './settings-view.js'
 import { UiMountError } from './ui-mount-error.js'
@@ -139,6 +140,10 @@ export type UiMountOptions = {
   readonly onInventoryActivate?: (target: InventoryInteractionTarget) => void
   readonly onInventoryAction?: (action: InventoryAction) => void
   readonly onRespawn?: () => void
+  /** Adds the save-and-quit button to the death screen. */
+  readonly onSaveQuit?: () => void
+  /** Adds the copy button to the death screen. */
+  readonly onCopyCoordinates?: HudDeathActions['onCopyCoordinates']
 }
 
 /** The browser-session shape consumed by mc-compose, without a package cycle. */
@@ -919,7 +924,9 @@ const createBaseViews = (context: BaseViewsContext): Result.Result<Readonly<{
 }>, SettingsPreferenceFailure> => {
   const initialMotion = defaultWhenUndefined(context.options.motion, 'full')
   const hud = createHudView(context.document, context.ownedRoot, initialMotion, {
+    onCopyCoordinates: context.options.onCopyCoordinates,
     onRespawn: context.options.onRespawn,
+    onSaveQuit: context.options.onSaveQuit,
   })
   context.partial.hud = hud
   const crosshair = createCrosshairView(context.document, context.ownedRoot, initialMotion)

@@ -59,7 +59,7 @@ describe('multiplayer join view', () => {
     expect(name).not.toBeNull()
     for (const failure of failures) {
       view.render({ phase: 'idle', attempt: index(0), recent: [] })
-      view.render({ phase: 'failed', attempt: index(1), recent: [], failure: failure.value })
+      view.render({ phase: 'failed', attempt: index(1), protocol: index(11), recent: [], failure: failure.value })
       applyUiLanguage(document.body, 'en')
       expect(document.querySelector('[role="alert"]')?.textContent).toContain(failure.en)
       applyUiLanguage(document.body, 'ja')
@@ -96,5 +96,32 @@ describe('multiplayer join view', () => {
     address.value = 'bad host'
     address.dispatchEvent(new (required(document.defaultView).Event)('input'))
     expect(join.disabled).toBe(true)
+  })
+})
+
+describe('multiplayer join view: values the host may not have', () => {
+  const mountJoin = () => {
+    const { document } = new JSDOM('<!doctype html><body></body>').window
+    const view = createMultiplayerJoinView(document, document.body, { initial: { address: 'example.com', displayName: 'Alex' }, onJoin: vi.fn(), onBack: vi.fn() })
+    return { document, view }
+  }
+
+  it('quotes the protocol of the host and leaves it out without one', () => {
+    const { document, view } = mountJoin()
+    view.render({ phase: 'failed', attempt: index(2), protocol: index(14), recent: [], failure: { tag: 'Timeout' } })
+    expect(document.body.textContent).toContain('Timeout · protocol 14 · attempt 2')
+    view.render({ phase: 'failed', attempt: index(3), recent: [], failure: { tag: 'Timeout' } })
+    expect(document.body.textContent).toContain('Timeout · attempt 3')
+    applyUiLanguage(document.body, 'ja')
+    expect(document.body.textContent).toContain('Timeout · 試行 3 回目')
+    expect(document.body.textContent).not.toContain('protocol')
+  })
+
+  it('has no recent-server heading until there is a server', () => {
+    const { document, view } = mountJoin()
+    view.render({ phase: 'idle', attempt: index(0), recent: [] })
+    expect(required(document.querySelector<HTMLElement>('h2')).hidden).toBe(true)
+    view.render({ phase: 'idle', attempt: index(0), recent: [{ name: message('Home'), address: message('home.example'), players: index(1), capacity: index(4), pingMs: null }] })
+    expect(required(document.querySelector<HTMLElement>('h2')).hidden).toBe(false)
   })
 })

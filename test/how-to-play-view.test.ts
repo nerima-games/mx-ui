@@ -137,3 +137,18 @@ describe('how to play view', () => {
     expect(exportedQuantity(45)).toBe(45)
   })
 })
+
+describe('how to play view: actions without a key', () => {
+  it('shows no card for an action the host gives no key, and shows it again when it does', () => {
+    const { document, view } = setup()
+    const { drop: _drop, view: _camera, ...keys } = model.keys
+    view.render({ ...model, keys })
+    const cards = () => [...document.querySelectorAll<HTMLElement>('kbd')].map((element) => element.parentElement)
+    const hidden = cards().filter((card) => card?.hidden === true)
+    expect(hidden).toHaveLength(2)
+    expect(hidden.map((card) => card?.style.display)).toEqual(['none', 'none'])
+    view.render(model)
+    expect(cards().filter((card) => card?.hidden === true)).toHaveLength(0)
+    expect(cards().every((card) => card?.style.display === 'flex')).toBe(true)
+  })
+})

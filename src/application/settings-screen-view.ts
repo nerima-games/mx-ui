@@ -18,6 +18,9 @@ const setStyles = (element: DomElement, styles: Styles): void => {
 
 export type { ChoiceId, ChoiceValues, SliderId, ToggleId }
 
+/** A settings row, or one of the two blocks of the controls tab. */
+export type SettingRowId = SettingsItem['id'] | 'keys' | 'gamepad'
+
 /** One row of the key list. `key` is empty while the action has no key. */
 export type KeyRow = {
   readonly action: UiMessageText
@@ -43,6 +46,8 @@ type Common = {
   readonly difficultyLocked: boolean
   /** False after a failed save. */
   readonly saved: boolean
+  /** The rows the host implements. A tab without any of them is hidden. Absent shows every row. */
+  readonly rows?: ReadonlyArray<SettingRowId>
 }
 
 /** The two S12 states: opened from the title (no Game tab) or from the pause menu. */
@@ -460,12 +465,18 @@ const createParts = (factory: DomElementFactory, parent: DomElement, callbacks: 
 }
 type Parts = ReturnType<typeof createParts>
 
+const offered = (id: SettingRowId, model: SettingsScreenModel): boolean => model.rows?.includes(id) ?? true
+
+const blockShown = (id: 'keys' | 'gamepad', tab: SettingsTab, model: SettingsScreenModel): boolean =>
+  tab === 'controls' && model.query === '' && offered(id, model)
+
 const rowShown = (item: SettingsItem, model: SettingsScreenModel, language: UiLanguage): boolean =>
-  item.tab === model.tab && (model.query === '' || matches(item, model.query, language))
+  item.tab === model.tab && offered(item.id, model) && (model.query === '' || matches(item, model.query, language))
 
 const tabShown = (tab: SettingsTab, model: SettingsScreenModel, language: UiLanguage): boolean => {
   if (model.from === 'title' && tab === 'game') { return false }
-  return model.query === '' || SETTINGS_ITEMS.some((item) => item.tab === tab && matches(item, model.query, language))
+  return blockShown('keys', tab, model) || blockShown('gamepad', tab, model) ||
+    SETTINGS_ITEMS.some((item) => item.tab === tab && offered(item.id, model) && (model.query === '' || matches(item, model.query, language)))
 }
 
 const renderTabs = (parts: Parts, model: SettingsScreenModel, language: UiLanguage): void => {
@@ -490,11 +501,12 @@ const renderRow = (row: Row, model: SettingsScreenModel, language: UiLanguage): 
 
 const renderRows = (parts: Parts, model: SettingsScreenModel, language: UiLanguage): void => {
   const shown = parts.panel.rows.map((row) => renderRow(row, model, language))
-  const block = model.tab === 'controls' && model.query === ''
-  writeHidden(parts.panel.keys.hidden, !block)
-  writeHidden(parts.panel.gamepad.hidden, !block)
+  const keys = blockShown('keys', model.tab, model)
+  const gamepad = blockShown('gamepad', model.tab, model)
+  writeHidden(parts.panel.keys.hidden, !keys)
+  writeHidden(parts.panel.gamepad.hidden, !gamepad)
   writeHidden(parts.panel.gamepad.none, model.gamepadConnected)
-  writeHidden(parts.panel.empty, shown.includes(true))
+  writeHidden(parts.panel.empty, keys || gamepad || shown.includes(true))
 }
 
 const renderFooter = (parts: Parts, model: SettingsScreenModel): void => {
@@ -507,15 +519,36 @@ const focusTab = (parts: Parts, tab: SettingsTab): void => {
   for (const part of parts.tabs.filter((candidate) => candidate.tab === tab)) { part.button.focus({ preventScroll: true }) }
 }
 
-const renderSettings = (parts: Parts, model: SettingsScreenModel): void => {
+// Which tabs have content at all, whatever is being searched for.
+const tabOffered = (tab: SettingsTab, model: SettingsScreenModel): boolean =>
+  (tab === 'controls' && (offered('keys', model) || offered('gamepad', model))) ||
+  SETTINGS_ITEMS.some((item) => item.tab === tab && offered(item.id, model))
+
+const isTitleTab = (tab: SettingsTab): tab is Exclude<SettingsTab, 'game'> => tab !== 'game'
+
+// A host may open a tab whose rows it does not offer. The first tab with content is shown in its place.
+const offeredTab = (model: SettingsScreenModel): SettingsScreenModel => {
+  if (tabOffered(model.tab, model)) { return model }
+  const tabs = SETTINGS_TABS.map((entry) => entry.tab)
+  if (model.from === 'pause') { return { ...model, tab: tabs.find((tab) => tabOffered(tab, model)) ?? model.tab } }
+  return { ...model, tab: tabs.filter(isTitleTab).find((tab) => tabOffered(tab, model)) ?? model.tab }
+}
+
+// Writing the same value again would move the caret of a player who is typing.
+const syncSearch = (parts: Parts, query: SettingsScreenModel['query']): void => {
+  if (parts.header.search.value !== query) { parts.header.search.value = query }
+}
+
+const renderSettings = (parts: Parts, requested: SettingsScreenModel): void => {
   const language = uiLanguageForElement(parts.root)
+  const model = offeredTab(requested)
   renderTabs(parts, model, language)
   renderKeys(parts.panel.keys, model)
   renderRows(parts, model, language)
   renderFooter(parts, model)
   writeAttribute(parts.stateCell, model.from)
   writeAttribute(parts.panel.labelledBy, `S12-tab-${model.tab}`)
-  if (parts.header.search.value !== model.query) { parts.header.search.value = model.query }
+  syncSearch(parts, model.query)
   writeHidden(parts.hidden, false)
 }
 
@@ -529,7 +562,7 @@ export const createSettingsScreenView = (factory: DomElementFactory, parent: Dom
     render: (model) => {
       if (typeof model === 'undefined') { writeHidden(parts.hidden, true); shown = false; return }
       renderSettings(parts, model)
-      if (!shown) { focusTab(parts, model.tab) }
+      if (!shown) { focusTab(parts, offeredTab(model).tab) }
       shown = true
     },
     root: parts.root,

@@ -23,9 +23,15 @@ export type BrewingOperation =
   | 'collect-bottle'
   | 'drink-potion'
 
+const FIRST_BOTTLE = 0
+const SECOND_BOTTLE = 1
+const THIRD_BOTTLE = 2
+export type BrewingBottleIndex = typeof FIRST_BOTTLE | typeof SECOND_BOTTLE | typeof THIRD_BOTTLE
+
 export type BrewingIntent =
   | Readonly<{ readonly _tag: 'InsertSelectedItem' }>
-  | Readonly<{ readonly _tag: 'CollectBottle' }>
+  /** `bottle` is the index of the pressed bottle slot. The control that names no slot leaves it out. */
+  | Readonly<{ readonly _tag: 'CollectBottle'; readonly bottle?: BrewingBottleIndex }>
   | Readonly<{ readonly _tag: 'DrinkPotion' }>
   | Readonly<{ readonly _tag: 'Close' }>
 

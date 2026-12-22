@@ -38,6 +38,9 @@ describe('machine storage screens', () => {
     expect(root.attributes.get('data-screen-state')).toBe(state)
     expect(root.find('data-region', 'chest')?.findAll('data-mx-ui', 'slot').filter((slot) => !slot.attributes.has('hidden'))).toHaveLength(count)
     expect(root.find('data-mx-ui', 'machine-status')?.textContent).not.toBe('')
+    expect(root.find('data-mx-ui', 'machine-rules')?.attributes.has('hidden')).toBe(true)
+    expect(view.render({ ...model, showRules: true })).toBe(Result.void)
+    expect(root.find('data-mx-ui', 'machine-rules')?.attributes.has('hidden')).toBe(false)
     expect(root.find('data-mx-ui', 'machine-rules')?.textContent).not.toBe('')
   })
 
@@ -49,6 +52,13 @@ describe('machine storage screens', () => {
     const root = fakeElement(view.root)
     expect(root.find('data-region', 'chest')?.findAll('data-mx-ui', 'slot')[0]?.attributes.get('tabindex')).toBe('0')
     expect(root.find('data-region', 'player-main')?.findAll('data-mx-ui', 'slot')[0]?.attributes.get('tabindex')).toBe('0')
+  })
+
+  it('carries the host choice to show the rules into the view model', () => {
+    const detail = { en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('furnace'), ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('かまど') }
+    const snapshot = { ...base, kind: 'hopper' as const, powered: false, detail }
+    expect(chestStorageMachineViewModel({ ...snapshot, showRules: true }).showRules).toBe(true)
+    expect(chestStorageMachineViewModel(snapshot).showRules).toBeUndefined()
   })
 
   it('returns a failure for invalid storage data', () => {

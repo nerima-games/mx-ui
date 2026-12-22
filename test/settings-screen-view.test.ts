@@ -456,3 +456,57 @@ describe('settings screen view', () => {
     expect(small).toEqual([])
   })
 })
+
+describe('settings screen view: rows the host implements', () => {
+  it('hides the rows that are not offered and the tabs left without any', () => {
+    const { view } = mount()
+    view.render(paused('audio', { rows: ['volMaster', 'volSfx', 'keys', 'language'] }))
+    expect(rowOf('volMaster').hidden).toBe(false)
+    expect(rowOf('volMusic').hidden).toBe(true)
+    expect(visibleTabs()).toEqual(['S12-tab-audio', 'S12-tab-controls', 'S12-tab-lang'])
+  })
+
+  it('counts an offered key list as content of the controls tab', () => {
+    const { view } = mount()
+    view.render(paused('controls', { rows: ['keys'] }))
+    expect(visibleTabs()).toEqual(['S12-tab-controls'])
+    expect(keyButton(0).closest('[hidden]')).toBeNull()
+    expect(find('[role="tabpanel"]').textContent).toContain(en('settings.keys'))
+    const emptyNote = [...document.querySelectorAll<HTMLElement>('p')].find((element) => element.textContent === en('common.noResults'))
+    expect(emptyNote?.hidden).toBe(true)
+  })
+
+  it('leaves out a key list that is not offered', () => {
+    const { view } = mount()
+    view.render(paused('controls', { rows: ['sensitivity'] }))
+    expect(keyButton(0).closest('[hidden]')).not.toBeNull()
+  })
+
+  it('shows the first tab with content when the requested one has no offered row', () => {
+    const { view } = mount()
+    view.render(paused('video', { rows: ['volMaster'] }))
+    expect(rowOf('volMaster').hidden).toBe(false)
+    expect(visibleTabs()).toEqual(['S12-tab-audio'])
+    expect(find('[role="tabpanel"]').getAttribute('aria-labelledby')).toBe('S12-tab-audio')
+  })
+
+  it('falls back to a tab of the title screen when opened from the title', () => {
+    const { view } = mount()
+    view.render(titled('video', { rows: ['volMaster'] }))
+    expect(find('[role="tabpanel"]').getAttribute('aria-labelledby')).toBe('S12-tab-audio')
+  })
+
+  it.each([paused('video', { rows: [] }), titled('video', { rows: [] })])('keeps the requested tab when no tab has content (%#)', (model) => {
+    const { view } = mount()
+    view.render(model)
+    expect(visibleTabs()).toEqual([])
+    expect(find('[role="tabpanel"]').getAttribute('aria-labelledby')).toBe('S12-tab-video')
+  })
+
+  it('does not find a row that is not offered', () => {
+    const { view } = mount()
+    view.render(paused('video', { query: text(en('settings.renderDistance')), rows: ['showFps'] }))
+    expect(rowOf('renderDistance').hidden).toBe(true)
+    expect(visibleTabs()).toEqual([])
+  })
+})

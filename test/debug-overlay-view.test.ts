@@ -126,7 +126,7 @@ describe('createDebugOverlayView', () => {
   it('renders missing values in the default language and retains zero and false', () => {
     const factory = fakeDocument()
     const parent = factory.createElement('main')
-    const view = createDebugOverlayView(factory, parent)
+    const view = createDebugOverlayView(factory, parent, { chunkBorders: true, hitboxes: true })
     const root = fakeElement(view.root)
 
     view.update(emptySnapshot())
@@ -246,5 +246,22 @@ describe('createDebugOverlayView', () => {
       view.render({ ...populatedModel, qualityPreset: JSON.parse(JSON.stringify(qualityPreset)) })
       expect(debugText(root)).toContain(expected)
     }
+  })
+})
+
+describe('debug overlay shortcuts', () => {
+  it('lists only the toggles the host implements', () => {
+    const shortcuts = (hostKeys?: Parameters<typeof createDebugOverlayView>[2]): string => {
+      const factory = fakeDocument()
+      const view = createDebugOverlayView(factory, factory.createElement('main'), hostKeys)
+      view.update(emptySnapshot())
+      return fakeElement(view.root).children[1]?.textContent ?? ''
+    }
+    expect(shortcuts()).not.toContain('F3+G')
+    expect(shortcuts()).not.toContain('F3+B')
+    expect(shortcuts({ chunkBorders: true })).toContain('F3+G')
+    expect(shortcuts({ chunkBorders: true })).not.toContain('F3+B')
+    expect(shortcuts({ hitboxes: true })).not.toContain('F3+G')
+    expect(shortcuts({ hitboxes: true })).toContain('F3+B')
   })
 })

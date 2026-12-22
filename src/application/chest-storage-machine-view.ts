@@ -1,8 +1,8 @@
+import { type AttributeCell, type TextCell, attributeCell, textCell, writeHidden } from './dom-write.js'
 import { type ChestStorageInteractionView, type ChestStorageView, type ChestStorageViewActions, createChestStorageView } from './chest-storage-view.js'
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { HOPPER_TRANSFER_COOLDOWN_TICKS, TICKS_PER_SECOND } from '@nerima-games/mc-sim'
 import { Result, Schema } from 'effect'
-import { type TextCell, textCell } from './dom-write.js'
 import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
 import { addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
@@ -15,7 +15,7 @@ export type ChestStorageMachineView = {
   readonly render: (model: ChestStorageMachineViewModel | null, interaction?: ChestStorageInteractionView) => ReturnType<ChestStorageView['render']>
 }
 
-type MachineElements = Readonly<{ root: DomElement; rules: TextCell; status: TextCell; title: TextCell }>
+type MachineElements = Readonly<{ root: DomElement; rules: TextCell; rulesHidden: AttributeCell; status: TextCell; title: TextCell }>
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
 let headingNumber = 0
 const HEADING_INCREMENT = 1
@@ -85,7 +85,7 @@ const createElements = (factory: DomElementFactory, root: DomElement): MachineEl
     inheritUiLanguage(root, element)
     root.appendChild(element)
   }
-  return { root, rules: textCell(rules), status: textCell(status), title: textCell(title) }
+  return { root, rules: textCell(rules), rulesHidden: attributeCell(rules, 'hidden'), status: textCell(status), title: textCell(title) }
 }
 
 const screenState = (model: ChestStorageMachineViewModel): string => {
@@ -99,6 +99,7 @@ const updateReadings = (elements: MachineElements, model: ChestStorageMachineVie
   elements.root.setAttribute('data-screen-state', screenState(model))
   writeLocalizedTextUsing(elements.title, (language) => text(titleText(model, language)))
   writeLocalizedTextUsing(elements.status, (language) => text(statusText(model, language)))
+  writeHidden(elements.rulesHidden, model.showRules !== true)
   writeLocalizedTextUsing(elements.rules, (language) => text(ruleText(model, language)))
 }
 

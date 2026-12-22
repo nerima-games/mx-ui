@@ -146,10 +146,31 @@ const statusEffectsSchema: Schema.Codec<
   never
 > = schemaArray(effectSchema).check(Schema.isMaxLength(MAX_STATUS_EFFECTS))
 
+const countSchema: Schema.Codec<number, number, never, never> = schemaInt.check(
+  Schema.isBetween({ maximum: Number.MAX_SAFE_INTEGER, minimum: ZERO }),
+)
+const secondsSchema: Schema.Codec<number, number, never, never> = schemaFinite.check(Schema.isGreaterThanOrEqualTo(ZERO))
+
+type DeathDrops = Readonly<{ items: number; kinds: number }>
+const deathDropsSchema: Schema.Codec<DeathDrops, DeathDrops, never, never> = schemaStruct({
+  items: countSchema,
+  kinds: countSchema,
+})
+
+type DeathExpiry = Readonly<{ remainingSecs: number; lostLevels: number }>
+const deathExpirySchema: Schema.Codec<DeathExpiry, DeathExpiry, never, never> = schemaStruct({
+  lostLevels: countSchema,
+  remainingSecs: secondsSchema,
+})
+
 type HudPresentationFieldMap = Readonly<{
   readonly absorptionPoints: Schema.optional<typeof POSITIVE_METER_POINTS>
   readonly armor: Schema.optional<typeof meterSchema>
   readonly deathCause: Schema.optional<typeof DEATH_CAUSE>
+  readonly deathDrops: Schema.optional<typeof deathDropsSchema>
+  readonly deathExpiry: Schema.optional<typeof deathExpirySchema>
+  readonly deathMarker: Schema.optional<typeof Schema.Boolean>
+  readonly respawnDelaySecs: Schema.optional<typeof secondsSchema>
   readonly healthCondition: Schema.optional<typeof healthConditionSchema>
   readonly oxygen: Schema.optional<typeof meterSchema>
   readonly position: Schema.optional<typeof positionSchema>
@@ -161,9 +182,13 @@ const hudPresentationFields: HudPresentationFieldMap = {
   absorptionPoints: Schema.optional(POSITIVE_METER_POINTS),
   armor: Schema.optional(meterSchema),
   deathCause: Schema.optional(DEATH_CAUSE),
+  deathDrops: Schema.optional(deathDropsSchema),
+  deathExpiry: Schema.optional(deathExpirySchema),
+  deathMarker: Schema.optional(Schema.Boolean),
   healthCondition: Schema.optional(healthConditionSchema),
   oxygen: Schema.optional(meterSchema),
   position: Schema.optional(positionSchema),
+  respawnDelaySecs: Schema.optional(secondsSchema),
   statusEffects: Schema.optional(statusEffectsSchema),
   time: Schema.optional(timeSchema),
 }
@@ -212,6 +237,10 @@ type HudPresentationView = Readonly<{
   readonly armor?: MeterView
   readonly coordinates?: string
   readonly deathCause?: UiMessageKey
+  readonly deathDrops?: DeathDrops
+  readonly deathExpiry?: DeathExpiry
+  readonly deathMarker?: boolean
+  readonly respawnDelaySecs?: number
   readonly effects?: ReadonlyArray<StatusEffectView>
   readonly healthCondition?: 'poison' | 'wither'
   readonly oxygen?: MeterView
@@ -227,6 +256,10 @@ type MutableHudPresentationView = {
   armor?: MeterView
   coordinates?: string
   deathCause?: UiMessageKey
+  deathDrops?: DeathDrops
+  deathExpiry?: DeathExpiry
+  deathMarker?: boolean
+  respawnDelaySecs?: number
   effects?: ReadonlyArray<StatusEffectView>
   healthCondition?: 'poison' | 'wither'
   oxygen?: MeterView
@@ -327,6 +360,23 @@ const addDeathAndEffectViews = (view: MutableHudPresentationView, snapshot: HudP
   }
 }
 
+// Items that fell out of the world cannot be picked up again, so a void death says nothing about them.
+const addDeathScreenViews = (view: MutableHudPresentationView, snapshot: HudPresentationSnapshot): void => {
+  const recoverable = snapshot.deathCause !== 'void'
+  if (recoverable && typeof snapshot.deathDrops !== 'undefined') {
+    view.deathDrops = snapshot.deathDrops
+  }
+  if (recoverable && typeof snapshot.deathExpiry !== 'undefined') {
+    view.deathExpiry = snapshot.deathExpiry
+  }
+  if (typeof snapshot.deathMarker !== 'undefined') {
+    view.deathMarker = snapshot.deathMarker
+  }
+  if (typeof snapshot.respawnDelaySecs !== 'undefined') {
+    view.respawnDelaySecs = snapshot.respawnDelaySecs
+  }
+}
+
 const addCoordinates = (view: MutableHudPresentationView, position: PositionInput): void => {
   const { xCoordinate, yCoordinate, zCoordinate } = position
   view.coordinates = [xCoordinate, yCoordinate, zCoordinate]
@@ -339,6 +389,7 @@ export const hudPresentationView = (snapshot: HudPresentationSnapshot): HudPrese
   const view: MutableHudPresentationView = {}
   addMeterViews(view, snapshot)
   addDeathAndEffectViews(view, snapshot)
+  addDeathScreenViews(view, snapshot)
   if (typeof snapshot.position !== 'undefined') {
     addCoordinates(view, snapshot.position)
   }

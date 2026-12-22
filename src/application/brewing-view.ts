@@ -179,11 +179,13 @@ const createStatusCell = (factory: DomElementFactory, root: DomElement): TextCel
 const createBrewingParts = (
   factory: DomElementFactory,
   root: DomElement,
-  actions: BrewingViewActions & Readonly<{ close?: boolean }>,
+  actions: BrewingViewActions & Readonly<{ close?: boolean; heading?: boolean }>,
 ): BrewingParts => {
-  const title = factory.createElement('h2')
-  setLocalizedText(title, 'brewing.stand')
-  root.appendChild(title)
+  if (actions.heading !== false) {
+    const title = factory.createElement('h2')
+    setLocalizedText(title, 'brewing.stand')
+    root.appendChild(title)
+  }
 
   const summary = createTextElement(factory, root, 'brewing-summary')
   const progress = createTextElement(factory, root, 'brewing-progress')
@@ -204,7 +206,7 @@ const renderBrewingParts = (parts: BrewingParts, model: BrewingViewModel): void 
 export const createBrewingView = (
   factory: DomElementFactory,
   parent: DomElement,
-  actions: BrewingViewActions & Readonly<{ close?: boolean }>,
+  actions: BrewingViewActions & Readonly<{ close?: boolean; heading?: boolean }>,
 ): BrewingView => {
   const root = createRoot(factory, parent)
   const parts = createBrewingParts(factory, root, actions)

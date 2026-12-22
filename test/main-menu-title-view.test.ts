@@ -50,3 +50,39 @@ describe('title', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('title keyboard', () => {
+  const mountTitle = () => {
+    const { window } = new JSDOM('<!doctype html><body></body>')
+    const { document } = window
+    const view = createMainMenuTitleView(document, document.body, { create: vi.fn(), load: vi.fn(), worlds: vi.fn(), multiplayer: vi.fn(), settings: vi.fn(), help: vi.fn() })
+    const press = (key: string): boolean => required(document.activeElement).dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+    const focused = (): string | null | undefined => document.activeElement?.textContent
+    return { document, focused, press, view }
+  }
+
+  it('starts on the primary button and walks the usable buttons with the arrows', () => {
+    const { focused, press, view } = mountTitle()
+    view.render([])
+    expect(focused()).toBe('New World')
+    const seen = [focused()]
+    for (let step = 0; step < 5; step += 1) {
+      expect(press('ArrowDown')).toBe(false)
+      seen.push(focused())
+    }
+    expect(new Set(seen).size).toBe(5)
+    expect(focused()).toBe('New World')
+    expect(press('ArrowUp')).toBe(false)
+    expect(focused()).toBe(seen[4])
+    expect(press('a')).toBe(true)
+  })
+
+  it('does not take focus back on a later render', () => {
+    const { focused, press, view } = mountTitle()
+    view.render([])
+    press('ArrowDown')
+    const moved = focused()
+    view.render([])
+    expect(focused()).toBe(moved)
+  })
+})
