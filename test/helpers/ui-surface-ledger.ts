@@ -104,6 +104,8 @@ const NON_SURFACE_REASON =
   'This export is a model, schema, service, constant, utility, stage, or low-level DOM primitive rather than a standalone user-facing view surface.'
 
 const nonSurfaceExportNames: ReadonlyArray<string> = [
+  'HeldToolScreenInputSchema',
+  'heldToolHidesHud',
   'REFERENCE_HEIGHT',
   'REFERENCE_WIDTH',
   'SCREEN_STRINGS',
@@ -520,6 +522,12 @@ const nonSurfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = nonSurfaceExportN
 // A true time input means that virtual time changes the mounted scenario's rendered input.
 // For achievement toasts, the harness selects the sequence state; the production view has no timer.
 const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
+  {
+    surfaceId: 'createHeldToolScreenView',
+    classification: 'visual',
+    scenarioIds: ['S32/map', 'S32/compass', 'S32/clock', 'S32/spyglass'],
+    hasTimeInput: false,
+  },
   { surfaceId: 'createEnchantingTableScreen', classification: 'composite', scenarioIds: ['S21/default'], hasTimeInput: false },
   { surfaceId: 'createAnvilScreen', classification: 'composite', scenarioIds: ['S22/default'], hasTimeInput: false },
   { surfaceId: 'createBrewingScreen', classification: 'composite', scenarioIds: ['S23/default'], hasTimeInput: false },
