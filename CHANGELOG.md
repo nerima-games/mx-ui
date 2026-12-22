@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.13.0
+
+### Minor Changes
+
+- Add the held tool screen view and its input schema.
+
 ## 0.12.0
 
 ### Minor Changes
