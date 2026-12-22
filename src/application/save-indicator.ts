@@ -9,8 +9,8 @@ export const SAVE_MESSAGES = ['failed', 'retrying', 'recovered'] as const
 export const SAVE_STATUS_GLYPH = { failed: '✖', recovered: '✔', retrying: '⟳' } as const
 export const SAVE_STATUS_LABEL: Readonly<Record<SaveNotice['state'], string>> = { failed: SCREEN_STRINGS['save.failed.title'].en, recovered: SCREEN_STRINGS['save.recovered'].en, retrying: SCREEN_STRINGS['save.retrying'].en }
 export type SaveIndicator = Readonly<{ root: DomElement; render: (status: SaveStatus, language: UiLanguage, now: UiQaMilliseconds) => void; dispose: () => void }>
-type Actions = Readonly<{ retry: () => void; exportFile: () => void }>
-type Parts = Readonly<{ root: DomElement; title: DomElement; detail: DomElement; last: DomElement; controls: DomElement; note: DomElement; retry: DomInteractiveElement; exportButton: DomInteractiveElement; glyphs: ReadonlyArray<Readonly<{ glyph: DomElement; state: SaveNotice['state'] }>> }>
+type Actions = Readonly<{ retry: () => void; exportFile?: () => void }>
+type Parts = Readonly<{ root: DomElement; title: DomElement; detail: DomElement; last: DomElement; controls: DomElement; note: DomElement; retry: DomInteractiveElement; exportButton: DomInteractiveElement | null; glyphs: ReadonlyArray<Readonly<{ glyph: DomElement; state: SaveNotice['state'] }>> }>
 const colors = { failed: PALETTE_VAR.statusAlert, recovered: PALETTE_VAR.statusOk, retrying: PALETTE_VAR.statusInfo } as const
 const glyphColors = { ...colors, retrying: PALETTE_VAR.statusBusy } as const
 
@@ -40,28 +40,52 @@ const createButton = (factory: DomElementFactory, action: () => void): DomIntera
   button.addEventListener('click', action)
   return button
 }
+const createControls = (factory: DomElementFactory, actions: Actions): Pick<Parts, 'controls' | 'retry' | 'exportButton'> => {
+  const controls = factory.createElement('div')
+  const retry = createButton(factory, actions.retry)
+  let exportButton: DomInteractiveElement | null = null
+  controls.style.setProperty('display', 'none')
+  controls.style.setProperty('gap', '8px')
+  controls.appendChild(retry)
+  if (actions.exportFile) {
+    exportButton = createButton(factory, actions.exportFile)
+    controls.appendChild(exportButton)
+  }
+  return { controls, exportButton, retry }
+}
 const createParts = (factory: DomElementFactory, actions: Actions): Parts => {
   const root = factory.createElement('section')
   styleRoot(root)
   const glyphs = createGlyphs(factory, root)
-  const title = factory.createElement('div'), detail = factory.createElement('div'), last = factory.createElement('div'), controls = factory.createElement('div'), note = factory.createElement('div')
-  const retry = createButton(factory, actions.retry), exportButton = createButton(factory, actions.exportFile)
-  controls.style.setProperty('display', 'none')
-  controls.style.setProperty('gap', '8px')
-  ;[retry, exportButton].forEach((element) => controls.appendChild(element))
+  const title = factory.createElement('div'), detail = factory.createElement('div'), last = factory.createElement('div'), note = factory.createElement('div')
+  const { controls, retry, exportButton } = createControls(factory, actions)
   ;[title, detail, last, controls, note].forEach((element) => root.appendChild(element))
   return { controls, detail, exportButton, glyphs, last, note, retry, root, title }
+}
+const showHistory = (parts: Parts, notice: Extract<SaveNotice, { state: 'failed' }>, language: UiLanguage): void => {
+  if (typeof notice.relative === 'string') {
+    parts.last.textContent = SCREEN_STRINGS['save.failed.last'][language].replace('{relative}', notice.relative).replace('{time}', notice.time)
+    parts.last.removeAttribute('hidden')
+  } else {
+    parts.last.textContent = ''
+    parts.last.setAttribute('hidden', '')
+  }
+}
+const labelControls = (parts: Parts, language: UiLanguage): void => {
+  parts.retry.textContent = SCREEN_STRINGS['save.failed.retry'][language]
+  parts.retry.setAttribute('aria-label', SCREEN_STRINGS['save.failed.retry'][language])
+  if (parts.exportButton) {
+    parts.exportButton.textContent = SCREEN_STRINGS['save.failed.export'][language]
+    parts.exportButton.setAttribute('aria-label', SCREEN_STRINGS['save.failed.export'][language])
+  }
 }
 const showFailure = (parts: Parts, notice: Extract<SaveNotice, { state: 'failed' }>, language: UiLanguage): void => {
   parts.title.textContent = SCREEN_STRINGS['save.failed.title'][language]
   parts.detail.textContent = SCREEN_STRINGS[`save.reason.${notice.reason}`][language]
-  parts.last.textContent = SCREEN_STRINGS['save.failed.last'][language].replace('{relative}', notice.relative).replace('{time}', notice.time)
-  parts.retry.textContent = SCREEN_STRINGS['save.failed.retry'][language]
-  parts.exportButton.textContent = SCREEN_STRINGS['save.failed.export'][language]
-  parts.retry.setAttribute('aria-label', SCREEN_STRINGS['save.failed.retry'][language])
-  parts.exportButton.setAttribute('aria-label', SCREEN_STRINGS['save.failed.export'][language])
+  showHistory(parts, notice, language)
+  labelControls(parts, language)
   parts.note.textContent = SCREEN_STRINGS['save.failed.note'][language].replace('{mss}', notice.retryIn)
-  ;[parts.detail, parts.last, parts.controls, parts.note].forEach((element) => element.removeAttribute('hidden'))
+  ;[parts.detail, parts.controls, parts.note].forEach((element) => element.removeAttribute('hidden'))
   parts.controls.style.setProperty('display', 'flex')
 }
 const showOther = (parts: Parts, notice: Exclude<SaveNotice, { state: 'failed' }>, language: UiLanguage): void => {
@@ -87,7 +111,7 @@ export const createSaveIndicator = (factory: DomElementFactory, parent: DomEleme
   let previous: SaveNotice | undefined | null = null
   let previousLanguage: UiLanguage | null = null
   return {
-    dispose: () => { parts.retry.removeEventListener?.('click', actions.retry); parts.exportButton.removeEventListener?.('click', actions.exportFile) },
+    dispose: () => { parts.retry.removeEventListener?.('click', actions.retry); if (parts.exportButton && actions.exportFile) { parts.exportButton.removeEventListener?.('click', actions.exportFile) } },
     render: (status, language, now) => {
       const notice = saveStatusMessage(status, now)
       if (notice === previous && language === previousLanguage) { return }

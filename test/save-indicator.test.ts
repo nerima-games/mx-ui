@@ -1,13 +1,23 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { COLOR_VISION_MODES } from '../src/domain/accessibility'
 import { COLLAPSE_SEPARATION, CRITICAL_PAIRS, STATUS_ALERT, STATUS_BUSY, STATUS_INFO, STATUS_OK, relativeLuminance, separation, simulateColorVision, surveyPalette, type Rgb } from '../src/domain/palette'
-import { IDLE_SAVE_STATUS, saveStatus, saveStatusMessage } from '../src/domain/save-status'
+import { IDLE_SAVE_STATUS, saveStatus, saveStatusMessage, type SaveNotice, type SaveStatusInput } from '../src/domain/save-status'
+import type { UiMessageText } from '../src/domain/ui-language'
 import { createSaveIndicator } from '../src/application/save-indicator'
 import { PALETTE_PROPERTY, PALETTE_VAR } from '../src/application/palette-css'
 import { fakeDocument, fakeElement } from './fake-dom'
 import { saveActions, saveFixture, saveTime } from '../apps/browser-harness/scenarios/save-status-fixture'
 
 describe('save indicator', () => {
+  it('requires failure history to be supplied as a pair', () => {
+    type Base = { state: 'failed'; reason: 'quota'; retryIn: UiMessageText }
+    type RelativeOnly = Base & { relative: UiMessageText }
+    type TimeOnly = Base & { time: UiMessageText }
+    expectTypeOf<Base extends SaveNotice ? true : false>().toEqualTypeOf<true>()
+    expectTypeOf<(Base & { relative: UiMessageText; time: UiMessageText }) extends SaveStatusInput ? true : false>().toEqualTypeOf<true>()
+    expectTypeOf<RelativeOnly extends SaveNotice ? true : false>().toEqualTypeOf<false>()
+    expectTypeOf<TimeOnly extends SaveStatusInput ? true : false>().toEqualTypeOf<false>()
+  })
   it('preserves failure and retry details when constructing a save status', () => {
     for (const state of ['failed', 'retrying'] as const) {
       const input = saveFixture(state, 0)

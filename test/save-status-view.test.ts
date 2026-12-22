@@ -11,6 +11,34 @@ const millis = Schema.decodeUnknownSync(UiQaMillisecondsSchema)
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
 
 describe('save status view', () => {
+  it.each([
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ])('renders export %s and history %s', (hasExport, hasHistory) => {
+    const factory = fakeDocument()
+    const retry = vi.fn()
+    const exportFile = vi.fn()
+    const view = createSaveIndicator(factory, factory.createElement('main'), hasExport ? { retry, exportFile } : { retry })
+    const failure = { state: 'failed', reason: 'quota', retryIn: text('0:24') } as const
+    const history = { relative: text('3分前'), time: text('14:02') }
+    view.render(hasHistory ? { ...failure, ...history } : failure, 'ja', millis(0))
+    const root = fakeElement(view.root)
+    expect(root.attributes.get('data-screen-state')).toBe('failed')
+    expect(root.attributes.get('aria-live')).toBe('assertive')
+    expect(root.children[6]?.children).toHaveLength(hasExport ? 2 : 1)
+    expect(root.children[6]?.children[0]?.attributes.get('aria-label')).toBe('もう一度保存')
+    expect(root.children[5]?.attributes.has('hidden')).toBe(!hasHistory)
+    expect(root.children[5]?.textContent).toBe(hasHistory ? '最後に保存できたのは 3分前（14:02）' : '')
+    view.render({ ...failure, ...history }, 'ja', millis(0))
+    view.render(failure, 'ja', millis(0))
+    expect(root.children[5]?.attributes.has('hidden')).toBe(true)
+    expect(root.children[5]?.textContent).toBe('')
+    root.children[6]?.children[0]?.dispatch('click')
+    expect(retry).toHaveBeenCalledOnce()
+    view.dispose()
+  })
   it('shows a Japanese alert immediately and exposes retry and export actions', () => {
     const factory = fakeDocument()
     const retry = vi.fn()

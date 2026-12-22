@@ -27,11 +27,21 @@ test('shows the Japanese save failure alert within ten seconds', async ({ page }
   await expect(alert.getByRole('button', { name: 'もう一度保存' })).toBeVisible()
 })
 
-test('gallery mounts all eleven states', async ({ page }) => {
-  expect(LANE_D2_SCENARIOS).toHaveLength(11)
+test('gallery mounts all twelve states', async ({ page }) => {
+  expect(LANE_D2_SCENARIOS).toHaveLength(12)
   await page.goto(buildHarnessUrl({ screen: 'd2', layout: 'gallery', lang: 'ja' }))
-  await expect(page.locator('html')).toHaveAttribute('data-harness-ready', '11')
-  await expect(page.locator('[data-harness-host="d2"]')).toHaveCount(11)
+  await expect(page.locator('html')).toHaveAttribute('data-harness-ready', '12')
+  await expect(page.locator('[data-harness-host="d2"]')).toHaveCount(12)
+})
+
+test('omits export and last save history when unavailable', async ({ page }) => {
+  await page.goto(buildHarnessUrl({ screen: 'd2', scenario: 'save-failed-no-history', lang: 'ja' }))
+  const alert = page.getByRole('alert')
+  await expect(alert).toHaveAttribute('data-screen-state', 'failed')
+  await expect(alert.getByRole('button')).toHaveCount(1)
+  await expect(alert.getByRole('button', { name: 'もう一度保存' })).toBeVisible()
+  await expect(alert).not.toContainText('最後に保存できたのは')
+  await expect(alert).toContainText('次の自動再試行まで')
 })
 
 test('three notifications fit inside a narrow viewport', async ({ page }) => {

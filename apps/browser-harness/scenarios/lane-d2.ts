@@ -36,6 +36,20 @@ const saveScenarios: ReadonlyArray<ScenarioDefinition> = saves.map((state) => ({
     return { root, setTime, dispose: view.dispose, viewModel: () => ({ now, status }) }
   },
 }))
+const saveWithoutHistory: ScenarioDefinition = {
+  screen: 'd2', id: 'save-failed-no-history', title: 'Save failed without history', surface: 'S14', isDefault: false,
+  mount: (context) => {
+    const root = context.factory.createElement('div')
+    root.setAttribute('data-mx-ui', 'd2')
+    context.host.appendChild(root)
+    const view = createSaveIndicator(context.factory, root, { retry: () => null })
+    const status = { state: 'failed', reason: 'quota', retryIn: text('0:24') } as const
+    let now = context.time
+    const setTime = (seconds: number): void => { now = seconds; view.render(status, context.environment.lang ?? 'ja', saveTime(seconds)) }
+    setTime(context.time)
+    return { root, setTime, dispose: view.dispose, viewModel: () => ({ now, status }) }
+  },
+}
 const notifications: ReadonlyArray<ScenarioDefinition> = ['default', 'system'].map((variant) => ({
   screen: 'd2', id: `notifications-${variant}`, title: `Notifications ${variant}`, surface: 'S28', isDefault: false,
   mount: (context) => {
@@ -77,4 +91,4 @@ const debugScenarios: ReadonlyArray<ScenarioDefinition> = targets.map(([key, nam
     return { root: view.root, setTime: () => null, dispose: () => null, viewModel: () => ({ detail, identifier, name }) }
   },
 }))
-export const LANE_D2_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [...saveScenarios, ...notifications, ...debugScenarios]
+export const LANE_D2_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [...saveScenarios, saveWithoutHistory, ...notifications, ...debugScenarios]

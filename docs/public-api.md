@@ -501,7 +501,9 @@ mc-render の理由（DOM lib が無い）とは**別物**である。
 | `saveStatus(input, now)` / `saveStatusMessage(status, now)` | 純粋関数。`now` は `UiQaMilliseconds` |
 
 自動保存インジケータの**状態と表示時間**である。要素は `application/save-indicator.ts`。
-`createSaveIndicator(factory, parent, actions)` の `actions` は `retry` と `exportFile` を持ち、`render(status, language, now)` が表示を更新する。
+`createSaveIndicator(factory, parent, actions)` の `retry` は必須で、`exportFile` を省略すると書き出しボタンは作られない。
+`failed` の `relative` と `time` は両方を渡すか両方を省略する。省略すると最後に保存できた時刻の行は表示されない。`retryIn` は必須である。
+`render(status, language, now)` が表示を更新する。
 `domain/caption.ts` と同じくクロックを取らず、時刻は引数で受ける。
 **stage は増やしていない**——字幕と違って刈り取るキューが無く、
 失効は読み取り時に経過時間を引いて判定するからである。
