@@ -32,7 +32,7 @@ const clockPhase = (fraction: number): 'night' | 'dawn' | 'day' | 'dusk' => {
 }
 type Presentation = Readonly<{ state: string; label: string; status: string }>
 const clockPresentation = (input: Extract<HeldToolScreenInput, { kind: 'clock' }>, language: UiLanguage): Presentation => {
-  if (input.clock.kind === 'spinning') { return { label: '', state: 'clock', status: '' } }
+  if (input.clock.kind === 'spinning') { return { label: SCREEN_STRINGS['held.clockSpinning'][language], state: 'clock', status: '' } }
   const label = SCREEN_STRINGS['held.clockLabel'][language].replace('{phase}', SCREEN_STRINGS[`held.clock.${clockPhase(input.clock.dayFraction)}`][language])
   return { label, state: 'clock', status: '' }
 }

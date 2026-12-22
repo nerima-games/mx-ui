@@ -48,6 +48,7 @@ describe('held tool screen', () => {
     expect(factory.created.at(-1)?.attributes.get('aria-label')).toBe('The compass is spinning')
     view.render({ kind: 'clock', clock: { kind: 'spinning' } }, 'ja')
     expect(root.attributes.get('data-screen-state')).toBe('clock')
+    expect(factory.created.at(-1)?.attributes.get('aria-label')).toBe('時計が回り続けています')
     view.destroy()
     view.destroy()
     expect(root.attributes.has('data-screen')).toBe(false)
