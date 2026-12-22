@@ -59,7 +59,6 @@
  * moves and synchronize the ring after them; native Tab and host-managed moves
  * still need their input owner to call `setKeyboardFocus`.
  */
-import { type HudDeathActions, type HudDeathOptions, createHudDeathOptions } from './hud-death-options.js'
 import {
   type AttributeCell,
   type PercentCell,
@@ -84,6 +83,7 @@ import {
   type SlotView,
   hotbarSlotIndex,
 } from '../domain/hud-view-model.js'
+import { type HudDeathActions, type HudDeathOptions, createHudDeathOptions } from './hud-death-options.js'
 import { type HudIconName, hudIconDataUri } from './hud-icons.generated.js'
 import {
   ICON_ROW_MESSAGE_KEY,

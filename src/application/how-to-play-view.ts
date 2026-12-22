@@ -227,13 +227,18 @@ const renderTabs = (parts: HelpParts, model: HowToPlayModel): void => {
   }
 }
 
+const cardDisplay = (binding: HowToPlayModel['keys'][HelpKeyAction]) => {
+  if (typeof binding === 'undefined') { return 'none' }
+  return CARD_STYLES.display
+}
+
 const renderCards = (parts: HelpParts, model: HowToPlayModel): void => {
   writeHidden(parts.gridHidden, model.tab !== 'basics')
   for (const card of parts.panel.cards) {
     const binding = model.keys[card.action]
     writeHidden(card.hidden, typeof binding === 'undefined')
     // The card's inline `display: flex` would override the `hidden` attribute.
-    writeStyle(card.display, typeof binding === 'undefined' ? 'none' : CARD_STYLES.display)
+    writeStyle(card.display, cardDisplay(binding))
     writeLocalizedTextUsing(card.label, (language) => screenText(KEY_LABELS[card.action], language))
     writeText(card.keys, binding ?? blankText)
   }

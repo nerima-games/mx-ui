@@ -19,11 +19,11 @@ import {
   recipePlacementOperationOf,
 } from '../domain/recipe-book-view-model.js'
 import { Result, Schema } from 'effect'
+import { type UiLanguage, UiMessageTextSchema, translateUiMessage } from '../domain/ui-language.js'
 import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
 import { inheritUiLanguage, setLocalizedAttribute, uiLanguageForElement, writeLocalizedAttributeUsing, writeLocalizedText, writeLocalizedTextUsing } from './ui-localization.js'
 import type { CraftingTableRecipeDetail } from './crafting-table-view.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
-import { type UiLanguage, UiMessageTextSchema, translateUiMessage } from '../domain/ui-language.js'
 import { applyUiScale } from './ui-scale.js'
 import { itemDisplayNameText } from './item-display-name.js'
 import { slotView } from '../domain/hud-view-model.js'

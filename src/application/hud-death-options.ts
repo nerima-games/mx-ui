@@ -1,8 +1,8 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
-import { attributeCell, textCell, writeHidden } from './dom-write.js'
-import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
 import { type UiLanguage, type UiMessageText, translateUiMessage } from '../domain/ui-language.js'
+import { attributeCell, textCell, writeHidden } from './dom-write.js'
+import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import type { HudViewModel } from '../domain/hud-view-model.js'
 import { messageText } from './screen-text.js'
 
@@ -11,8 +11,10 @@ export type HudDeathActions = Readonly<{
   /** Without it the death screen has no save-and-quit button. */
   onSaveQuit?: (() => void) | undefined
   /** Receives the coordinates as shown. Without it the death screen has no copy button. */
-  onCopyCoordinates?: ((coordinates: string) => void) | undefined
+  onCopyCoordinates?: ((coordinates: ShownCoordinates) => void) | undefined
 }>
+
+type ShownCoordinates = NonNullable<NonNullable<HudViewModel['presentation']>['coordinates']>
 
 const SECONDS_PER_MINUTE = 60
 const TIME_DIGITS = 2
@@ -57,8 +59,13 @@ const writeLine = (line: DeathLine, resolve: ((language: UiLanguage) => UiMessag
   if (typeof resolve !== 'undefined') { writeLocalizedTextUsing(line.text, resolve) }
 }
 
-const createCopy = (factory: DomElementFactory, death: DomElement, onCopy: (coordinates: string) => void) => {
-  const state = { coordinates: '' }
+const whenGiven = <Value, Result>(value: Value | undefined, build: (given: Value) => Result): Result | undefined => {
+  if (typeof value === 'undefined') { return }
+  return build(value)
+}
+
+const createCopy = (factory: DomElementFactory, death: DomElement, onCopy: (coordinates: ShownCoordinates) => void) => {
+  const state: { coordinates: ShownCoordinates } = { coordinates: '' }
   const action = (): void => onCopy(state.coordinates)
   const button = createDeathButton(factory, death, { action, name: 'death-copy-coordinates' })
   button.setAttribute('hidden', '')
@@ -66,10 +73,16 @@ const createCopy = (factory: DomElementFactory, death: DomElement, onCopy: (coor
   return { dispose: () => button.removeEventListener?.('click', action), hidden: attributeCell(button, 'hidden'), state }
 }
 
+const createSaveQuit = (factory: DomElementFactory, death: DomElement, onSaveQuit: () => void) => {
+  const button = createDeathButton(factory, death, { action: onSaveQuit, name: 'death-save-quit' })
+  writeLocalizedTextUsing(textCell(button), (language) => fill('death.saveQuit', language))
+  return { disabled: attributeCell(button, 'disabled'), dispose: () => button.removeEventListener?.('click', onSaveQuit) }
+}
+
 const dropsText = (model: HudViewModel) => {
   const drops = model.presentation?.deathDrops
   if (!model.dead || typeof drops === 'undefined') { return }
-  return (language: UiLanguage) => fill('death.items', language, { k: drops.kinds, n: drops.items })
+  return (language: UiLanguage) => fill('death.items', language, { 'k': drops.kinds, 'n': drops.items })
 }
 
 const expiryText = (model: HudViewModel) => {
@@ -83,56 +96,81 @@ const markerText = (model: HudViewModel) => {
   return (language: UiLanguage) => fill('death.markerNote', language)
 }
 
+const respawnLabel = (language: UiLanguage, delay: number): UiMessageText => {
+  if (delay > NONE) { return fill('death.respawnIn', language, { 's': delay }) }
+  return translateUiMessage(language, 'hud.respawn')
+}
+
+const respawnDelay = (model: HudViewModel): number => {
+  if (!model.dead) { return NONE }
+  return model.presentation?.respawnDelaySecs ?? NONE
+}
+
 export type HudDeathOptions = Readonly<{
   render: (model: HudViewModel) => void
   dispose: () => void
 }>
 
-type RespawnParts = Readonly<{ disabled: ReturnType<typeof attributeCell>; text: ReturnType<typeof textCell> }>
+export type HudDeathBuilder = Readonly<{
+  finish: (respawn: DomElement) => HudDeathOptions
+}>
 
-/**
- * The death screen parts a host opts into: coordinate copy, the dropped-item lines, save-and-quit and the
- * countdown that keeps the buttons disabled. Call `createLines` before the respawn button and `finish` after it.
- */
-export const createHudDeathOptions = (factory: DomElementFactory, death: DomElement, actions: HudDeathActions) => {
-  const copy = typeof actions.onCopyCoordinates === 'undefined' ? undefined : createCopy(factory, death, actions.onCopyCoordinates)
+const createLines = (factory: DomElementFactory, death: DomElement) => {
   const drops = createDeathLine(factory, death, 'death-drops')
   const expiry = createDeathLine(factory, death, 'death-expiry')
   const marker = createDeathLine(factory, death, 'death-marker-note')
+  return (model: HudViewModel): void => {
+    writeLine(drops, dropsText(model))
+    writeLine(expiry, expiryText(model))
+    writeLine(marker, markerText(model))
+  }
+}
+
+type Copy = ReturnType<typeof createCopy>
+const renderCopy = (copy: Copy, model: HudViewModel): void => {
+  const coordinates = model.presentation?.coordinates
+  copy.state.coordinates = coordinates ?? ''
+  writeHidden(copy.hidden, !model.dead || typeof coordinates === 'undefined')
+}
+
+/** Writing the label only when the countdown moves keeps a steady frame free of allocations. */
+const createCountdown = (respawn: DomElement) => {
+  const disabled = attributeCell(respawn, 'disabled')
+  const text = textCell(respawn)
+  const countdown = { shown: NONE }
   return {
-    finish: (respawn: DomElement): HudDeathOptions => {
-      const respawnParts: RespawnParts = { disabled: attributeCell(respawn, 'disabled'), text: textCell(respawn) }
-      const { onSaveQuit } = actions
-      const saveQuit = typeof onSaveQuit === 'undefined' ? undefined : createDeathButton(factory, death, { action: onSaveQuit, name: 'death-save-quit' })
-      if (typeof saveQuit !== 'undefined') { writeLocalizedTextUsing(textCell(saveQuit), (language) => fill('death.saveQuit', language)) }
-      const saveQuitDisabled = typeof saveQuit === 'undefined' ? undefined : attributeCell(saveQuit, 'disabled')
-      // Writing the label only when the countdown moves keeps a steady frame free of allocations.
-      const countdown = { shown: NONE }
-      const writeRespawnLabel = (delay: number): void => {
-        if (countdown.shown === delay) { return }
-        countdown.shown = delay
-        writeLocalizedTextUsing(respawnParts.text, (language) => delay > NONE
-          ? fill('death.respawnIn', language, { s: delay })
-          : translateUiMessage(language, 'hud.respawn'))
-      }
+    disabled,
+    write: (delay: number): void => {
+      if (countdown.shown === delay) { return }
+      countdown.shown = delay
+      writeLocalizedTextUsing(text, (language) => respawnLabel(language, delay))
+    },
+  }
+}
+
+/**
+ * The death screen parts a host opts into: coordinate copy, the dropped-item lines, save-and-quit and the
+ * countdown that keeps the buttons disabled. Call this before the respawn button exists and `finish` after it.
+ */
+export const createHudDeathOptions = (factory: DomElementFactory, death: DomElement, actions: HudDeathActions): HudDeathBuilder => {
+  const copy = whenGiven(actions.onCopyCoordinates, (onCopy) => createCopy(factory, death, onCopy))
+  const renderLines = createLines(factory, death)
+  return {
+    finish: (respawn) => {
+      const countdown = createCountdown(respawn)
+      const saveQuit = whenGiven(actions.onSaveQuit, (onSaveQuit) => createSaveQuit(factory, death, onSaveQuit))
       return {
         dispose: () => {
           copy?.dispose()
-          if (typeof onSaveQuit !== 'undefined') { saveQuit?.removeEventListener?.('click', onSaveQuit) }
+          saveQuit?.dispose()
         },
         render: (model) => {
-          const coordinates = model.presentation?.coordinates
-          if (typeof copy !== 'undefined') {
-            copy.state.coordinates = coordinates ?? ''
-            writeHidden(copy.hidden, !model.dead || typeof coordinates === 'undefined')
-          }
-          writeLine(drops, dropsText(model))
-          writeLine(expiry, expiryText(model))
-          writeLine(marker, markerText(model))
-          const delay = model.dead ? model.presentation?.respawnDelaySecs ?? NONE : NONE
-          writeHidden(respawnParts.disabled, typeof actions.onRespawn === 'undefined' || delay > NONE)
-          if (typeof saveQuitDisabled !== 'undefined') { writeHidden(saveQuitDisabled, delay > NONE) }
-          writeRespawnLabel(Math.ceil(delay))
+          if (typeof copy !== 'undefined') { renderCopy(copy, model) }
+          renderLines(model)
+          const delay = respawnDelay(model)
+          writeHidden(countdown.disabled, typeof actions.onRespawn === 'undefined' || delay > NONE)
+          if (typeof saveQuit !== 'undefined') { writeHidden(saveQuit.disabled, delay > NONE) }
+          countdown.write(Math.ceil(delay))
         },
       }
     },

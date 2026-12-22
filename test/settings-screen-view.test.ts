@@ -482,6 +482,14 @@ describe('settings screen view: rows the host implements', () => {
     expect(keyButton(0).closest('[hidden]')).not.toBeNull()
   })
 
+  it('shows the first tab with content when the requested one has no offered row', () => {
+    const { view } = mount()
+    view.render(paused('video', { rows: ['volMaster'] }))
+    expect(rowOf('volMaster').hidden).toBe(false)
+    expect(visibleTabs()).toEqual(['S12-tab-audio'])
+    expect(find('[role="tabpanel"]').getAttribute('aria-labelledby')).toBe('S12-tab-audio')
+  })
+
   it('does not find a row that is not offered', () => {
     const { view } = mount()
     view.render(paused('video', { query: text(en('settings.renderDistance')), rows: ['showFps'] }))

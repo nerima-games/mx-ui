@@ -117,17 +117,21 @@ const BOTTLE_SLOTS = [
   { bottle: 2, role: 'brewing.bottle-3' },
 ] as const
 
+const appendSlotLabel = (factory: DomElementFactory, group: DomElement, role: SlotRole): void => {
+  const label = factory.createElement('span')
+  label.setAttribute('data-mx-ui', 'brewing-screen-slot-label')
+  inheritUiLanguage(group, label)
+  setLocalizedText(label, role)
+  group.appendChild(label)
+}
+
 const createSlotGroup = (factory: DomElementFactory, root: DomElement, role: SlotRole): DomElement => {
   const group = factory.createElement('div')
   group.setAttribute('data-mx-ui', 'brewing-screen-slot-group')
   group.setAttribute('role', 'group')
   inheritUiLanguage(root, group)
   setLocalizedAttribute(group, 'aria-label', role)
-  const label = factory.createElement('span')
-  label.setAttribute('data-mx-ui', 'brewing-screen-slot-label')
-  inheritUiLanguage(root, label)
-  setLocalizedText(label, role)
-  group.appendChild(label)
+  appendSlotLabel(factory, group, role)
   root.appendChild(group)
   return group
 }

@@ -519,8 +519,20 @@ const focusTab = (parts: Parts, tab: SettingsTab): void => {
   for (const part of parts.tabs.filter((candidate) => candidate.tab === tab)) { part.button.focus({ preventScroll: true }) }
 }
 
-const renderSettings = (parts: Parts, model: SettingsScreenModel): void => {
+// A host may open a tab whose rows it does not offer. The first tab with content is shown in its place.
+const offeredTab = (model: SettingsScreenModel, language: UiLanguage): SettingsScreenModel => {
+  const unqueried = { ...model, query: '' }
+  if (tabShown(model.tab, unqueried, language)) { return model }
+  const fallback = SETTINGS_TABS.find(({ tab }) => tabShown(tab, unqueried, language))?.tab
+  if (typeof fallback === 'undefined') { return model }
+  if (model.from === 'pause') { return { ...model, tab: fallback } }
+  if (fallback === 'game') { return model }
+  return { ...model, tab: fallback }
+}
+
+const renderSettings = (parts: Parts, requested: SettingsScreenModel): void => {
   const language = uiLanguageForElement(parts.root)
+  const model = offeredTab(requested, language)
   renderTabs(parts, model, language)
   renderKeys(parts.panel.keys, model)
   renderRows(parts, model, language)
@@ -541,7 +553,7 @@ export const createSettingsScreenView = (factory: DomElementFactory, parent: Dom
     render: (model) => {
       if (typeof model === 'undefined') { writeHidden(parts.hidden, true); shown = false; return }
       renderSettings(parts, model)
-      if (!shown) { focusTab(parts, model.tab) }
+      if (!shown) { focusTab(parts, offeredTab(model, uiLanguageForElement(parts.root)).tab) }
       shown = true
     },
     root: parts.root,

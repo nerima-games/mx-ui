@@ -80,6 +80,7 @@ import { initialMainMenuState, mainMenuViewModel } from '../domain/main-menu.js'
 import type { AchievementToast } from '../domain/achievement-toast.js'
 import { type CrosshairViewModel } from '../domain/crosshair.js'
 import type { FocusTarget } from '@nerima-games/mc-render'
+import type { HudDeathActions } from './hud-death-options.js'
 import { ScreenNumberSchema } from '../screens/values.js'
 import type { SettingsViewInputFailure } from './settings-view.js'
 import { UiMountError } from './ui-mount-error.js'
@@ -142,7 +143,7 @@ export type UiMountOptions = {
   /** Adds the save-and-quit button to the death screen. */
   readonly onSaveQuit?: () => void
   /** Adds the copy button to the death screen. */
-  readonly onCopyCoordinates?: (coordinates: string) => void
+  readonly onCopyCoordinates?: HudDeathActions['onCopyCoordinates']
 }
 
 /** The browser-session shape consumed by mc-compose, without a package cycle. */

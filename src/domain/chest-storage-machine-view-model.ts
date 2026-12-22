@@ -35,10 +35,13 @@ const machineCapacity = (kind: ChestStorageMachineKind): typeof HOPPER_SLOTS | t
 export const chestStorageMachineViewModel = (
   snapshot: ChestStorageMachineSnapshot,
   names?: ItemDisplayNameOptions,
-): ChestStorageMachineViewModel => ({
-  detail: snapshot.detail,
-  kind: snapshot.kind,
-  powered: snapshot.powered,
-  ...typeof snapshot.showRules === 'undefined' ? {} : { showRules: snapshot.showRules },
-  storage: chestStorageViewModel({ ...snapshot, chestSlotCount: machineCapacity(snapshot.kind) }, names),
-})
+): ChestStorageMachineViewModel => {
+  const model = {
+    detail: snapshot.detail,
+    kind: snapshot.kind,
+    powered: snapshot.powered,
+    storage: chestStorageViewModel({ ...snapshot, chestSlotCount: machineCapacity(snapshot.kind) }, names),
+  }
+  if (typeof snapshot.showRules === 'undefined') { return model }
+  return { ...model, showRules: snapshot.showRules }
+}
