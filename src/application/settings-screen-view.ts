@@ -536,6 +536,11 @@ const offeredTab = (model: SettingsScreenModel): SettingsScreenModel => {
   return { ...model, tab: fallback }
 }
 
+// Writing the same value again would move the caret of a player who is typing.
+const syncSearch = (parts: Parts, query: SettingsScreenModel['query']): void => {
+  if (parts.header.search.value !== query) { parts.header.search.value = query }
+}
+
 const renderSettings = (parts: Parts, requested: SettingsScreenModel): void => {
   const language = uiLanguageForElement(parts.root)
   const model = offeredTab(requested)
@@ -545,7 +550,7 @@ const renderSettings = (parts: Parts, requested: SettingsScreenModel): void => {
   renderFooter(parts, model)
   writeAttribute(parts.stateCell, model.from)
   writeAttribute(parts.panel.labelledBy, `S12-tab-${model.tab}`)
-  if (parts.header.search.value !== model.query) { parts.header.search.value = model.query }
+  syncSearch(parts, model.query)
   writeHidden(parts.hidden, false)
 }
 

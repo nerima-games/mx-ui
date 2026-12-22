@@ -117,6 +117,21 @@ const createOfferRow = (factory: DomElementFactory, content: DomElement, actions
   return row
 }
 
+const writeEnabled = (button: DomElement, enabled: boolean): void => {
+  if (enabled) {
+    button.removeAttribute('disabled')
+    return
+  }
+  button.setAttribute('disabled', '')
+}
+
+const hideOfferRow = (row: TradeOfferRow): void => {
+  row.root.setAttribute('hidden', '')
+  row.button.removeAttribute('data-trade-offer-id')
+  row.id = null
+  row.enabled = false
+}
+
 const renderOfferRow = (row: TradeOfferRow, model: TradeScreenModel, offer: TradeSnapshot['offers'][number]): void => {
   const level = unlockLevel(model, offer.id)
   row.id = offer.id
@@ -124,11 +139,7 @@ const renderOfferRow = (row: TradeOfferRow, model: TradeScreenModel, offer: Trad
   row.root.setAttribute('aria-selected', String(model.selected?.id === offer.id))
   row.enabled = offer.available && typeof level === 'undefined'
   row.root.removeAttribute('hidden')
-  if (row.enabled) {
-    row.button.removeAttribute('disabled')
-  } else {
-    row.button.setAttribute('disabled', '')
-  }
+  writeEnabled(row.button, row.enabled)
   writeLocalizedTextUsing(textCell(row.button), (language) => text(`${String(offer.input.count)} ${itemName(offer.input.item, language)} → ${String(offer.output.count)} ${itemName(offer.output.item, language)}`))
   renderStock(row.reason, level, offer)
 }
@@ -142,12 +153,7 @@ const renderOfferRows = (list: OfferList, model: TradeScreenModel): void => {
     }
     renderOfferRow(row, model, offer)
   }
-  for (const row of list.rows.slice(model.trade.offers.length)) {
-    row.root.setAttribute('hidden', '')
-    row.button.removeAttribute('data-trade-offer-id')
-    row.id = null
-    row.enabled = false
-  }
+  for (const row of list.rows.slice(model.trade.offers.length)) { hideOfferRow(row) }
 }
 
 const createSizedElement = (factory: DomElementFactory, content: DomElement, options: Readonly<{ name: string; size: string }>): DomInteractiveElement => {

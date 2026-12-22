@@ -1149,8 +1149,8 @@ const buildHudElements = (
 
   const cells: HudCells = {
     ...supplemental,
-    deathActions: death.actions,
     deadFlag: death.deadFlag,
+    deathActions: death.actions,
     deathCause: death.cause,
     deathCauseHidden: death.causeHidden,
     deathCoordinates: death.coordinates,
