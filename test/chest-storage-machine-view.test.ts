@@ -54,6 +54,13 @@ describe('machine storage screens', () => {
     expect(root.find('data-region', 'player-main')?.findAll('data-mx-ui', 'slot')[0]?.attributes.get('tabindex')).toBe('0')
   })
 
+  it('carries the host choice to show the rules into the view model', () => {
+    const detail = { en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('furnace'), ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('かまど') }
+    const snapshot = { ...base, kind: 'hopper' as const, powered: false, detail }
+    expect(chestStorageMachineViewModel({ ...snapshot, showRules: true }).showRules).toBe(true)
+    expect(chestStorageMachineViewModel(snapshot).showRules).toBeUndefined()
+  })
+
   it('returns a failure for invalid storage data', () => {
     const factory = fakeDocument()
     const view = createChestStorageMachineView(factory, factory.createElement('main'))

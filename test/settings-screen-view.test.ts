@@ -490,6 +490,19 @@ describe('settings screen view: rows the host implements', () => {
     expect(find('[role="tabpanel"]').getAttribute('aria-labelledby')).toBe('S12-tab-audio')
   })
 
+  it('falls back to a tab of the title screen when opened from the title', () => {
+    const { view } = mount()
+    view.render(titled('video', { rows: ['volMaster'] }))
+    expect(find('[role="tabpanel"]').getAttribute('aria-labelledby')).toBe('S12-tab-audio')
+  })
+
+  it.each([paused('video', { rows: [] }), titled('video', { rows: [] })])('keeps the requested tab when no tab has content (%#)', (model) => {
+    const { view } = mount()
+    view.render(model)
+    expect(visibleTabs()).toEqual([])
+    expect(find('[role="tabpanel"]').getAttribute('aria-labelledby')).toBe('S12-tab-video')
+  })
+
   it('does not find a row that is not offered', () => {
     const { view } = mount()
     view.render(paused('video', { query: text(en('settings.renderDistance')), rows: ['showFps'] }))

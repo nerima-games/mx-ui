@@ -1423,3 +1423,21 @@ describe('death screen parts the host opts into', () => {
     expect(button('respawn')?.textContent).toBe('Respawn')
   })
 })
+
+describe('death screen actions around the values the host lacks', () => {
+  it('offers no copy without a position and stops listening once disposed', () => {
+    const calls: Array<string> = []
+    const factory = fakeDocument()
+    const view = createHudView(factory, factory.createElement('body'), 'full', {
+      onCopyCoordinates: () => calls.push('copy'),
+      onSaveQuit: () => calls.push('quit'),
+    })
+    const root = fakeElement(view.root)
+    view.render(hudViewModel(damaged(0)))
+    expect(root.find('data-mx-ui', 'death-copy-coordinates')?.attributes.has('hidden')).toBe(true)
+    view.dispose()
+    root.find('data-mx-ui', 'death-copy-coordinates')?.dispatch('click')
+    root.find('data-mx-ui', 'death-save-quit')?.dispatch('click')
+    expect(calls).toStrictEqual([])
+  })
+})

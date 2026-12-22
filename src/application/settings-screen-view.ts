@@ -520,20 +520,18 @@ const focusTab = (parts: Parts, tab: SettingsTab): void => {
 }
 
 // Which tabs have content at all, whatever is being searched for.
-const tabOffered = (tab: SettingsTab, model: SettingsScreenModel): boolean => {
-  if (model.from === 'title' && tab === 'game') { return false }
-  return (tab === 'controls' && (offered('keys', model) || offered('gamepad', model))) ||
-    SETTINGS_ITEMS.some((item) => item.tab === tab && offered(item.id, model))
-}
+const tabOffered = (tab: SettingsTab, model: SettingsScreenModel): boolean =>
+  (tab === 'controls' && (offered('keys', model) || offered('gamepad', model))) ||
+  SETTINGS_ITEMS.some((item) => item.tab === tab && offered(item.id, model))
+
+const isTitleTab = (tab: SettingsTab): tab is Exclude<SettingsTab, 'game'> => tab !== 'game'
 
 // A host may open a tab whose rows it does not offer. The first tab with content is shown in its place.
 const offeredTab = (model: SettingsScreenModel): SettingsScreenModel => {
   if (tabOffered(model.tab, model)) { return model }
-  const fallback = SETTINGS_TABS.find(({ tab }) => tabOffered(tab, model))?.tab
-  if (typeof fallback === 'undefined') { return model }
-  if (model.from === 'pause') { return { ...model, tab: fallback } }
-  if (fallback === 'game') { return model }
-  return { ...model, tab: fallback }
+  const tabs = SETTINGS_TABS.map((entry) => entry.tab)
+  if (model.from === 'pause') { return { ...model, tab: tabs.find((tab) => tabOffered(tab, model)) ?? model.tab } }
+  return { ...model, tab: tabs.filter(isTitleTab).find((tab) => tabOffered(tab, model)) ?? model.tab }
 }
 
 // Writing the same value again would move the caret of a player who is typing.
