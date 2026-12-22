@@ -66,14 +66,18 @@ const showWarning = (root: DomElement, readings: AnvilReadings, key: 'anvil.tooE
   writeStationLine(readings.disabledOutput, key)
 }
 
+const renderCondition = (element: DomElement, condition: AnvilScreenModel['condition']): void => {
+  if (typeof condition === 'undefined') {
+    element.setAttribute('hidden', '')
+    return
+  }
+  element.removeAttribute('hidden')
+  writeStationCondition(element, condition)
+}
+
 const renderReadings = (root: DomElement, readings: AnvilReadings, model: AnvilScreenModel & Readonly<{ anvil: AnvilViewModel }>): void => {
   writeStationLine(readings.cost, 'anvil.cost', { cost: model.anvil.levelCost, level: model.playerLevel })
-  if (typeof model.condition === 'undefined') {
-    readings.condition.setAttribute('hidden', '')
-  } else {
-    readings.condition.removeAttribute('hidden')
-    writeStationCondition(readings.condition, model.condition)
-  }
+  renderCondition(readings.condition, model.condition)
   if (model.anvil.levelCost >= TOO_EXPENSIVE) {
     showWarning(root, readings, 'anvil.tooExpensive')
   } else if (model.invalidCombination) {

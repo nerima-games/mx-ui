@@ -185,10 +185,10 @@ const hudPresentationFields: HudPresentationFieldMap = {
   deathDrops: Schema.optional(deathDropsSchema),
   deathExpiry: Schema.optional(deathExpirySchema),
   deathMarker: Schema.optional(Schema.Boolean),
-  respawnDelaySecs: Schema.optional(secondsSchema),
   healthCondition: Schema.optional(healthConditionSchema),
   oxygen: Schema.optional(meterSchema),
   position: Schema.optional(positionSchema),
+  respawnDelaySecs: Schema.optional(secondsSchema),
   statusEffects: Schema.optional(statusEffectsSchema),
   time: Schema.optional(timeSchema),
 }

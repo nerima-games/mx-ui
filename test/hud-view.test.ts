@@ -1408,7 +1408,7 @@ describe('death screen parts the host opts into', () => {
   })
 
   it('keeps the buttons disabled and counts down until the delay ends', () => {
-    const { factory, root, view } = deathMount({ onRespawn: () => {}, onSaveQuit: () => {} })
+    const { factory, root, view } = deathMount({ onRespawn: () => undefined, onSaveQuit: () => undefined })
     const button = (name: string) => root.find('data-mx-ui', name)
     view.render(dead({ respawnDelaySecs: 1.4 }))
     expect(button('respawn')?.attributes.has('disabled')).toBe(true)

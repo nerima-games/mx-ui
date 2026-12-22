@@ -1,5 +1,6 @@
 import { BREWING_BOTTLE_SLOTS, BREWING_TIME_SECS, VANILLA_BREWING_RECIPES, getDisplayName } from '@nerima-games/mc-kernel'
 import { type Brand, Result, Schema } from 'effect'
+import { type BrewingBottleIndex, brewingViewModel } from '../domain/brewing-view-model.js'
 import { type BrewingViewActions, createBrewingView } from './brewing-view.js'
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import type { InventoryView, InventoryViewActions } from './inventory-view.js'
@@ -10,7 +11,6 @@ import type { InventoryViewModel } from '../domain/inventory-view-model.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 import type { ScreenIndex } from '../screens/values.js'
 import { addWorkClose } from './inventory-screen-style.js'
-import { brewingViewModel } from '../domain/brewing-view-model.js'
 import { textCell } from './dom-write.js'
 
 type BrewingModel = ReturnType<typeof brewingViewModel>
@@ -136,7 +136,7 @@ const createSlotGroup = (factory: DomElementFactory, root: DomElement, role: Slo
   return group
 }
 
-const createSlot = (factory: DomElementFactory, root: DomElement, options: Readonly<{ actions: BrewingViewActions; role: SlotRole; bottle?: 0 | 1 | 2 }>): DomElement => {
+const createSlot = (factory: DomElementFactory, root: DomElement, options: Readonly<{ actions: BrewingViewActions; role: SlotRole; bottle?: BrewingBottleIndex }>): DomElement => {
   const group = createSlotGroup(factory, root, options.role)
   const button = factory.createElement('button')
   button.setAttribute('type', 'button')
