@@ -540,12 +540,15 @@ const mountChest = (
   return { root, setTime: noTime, dispose: () => { root.textContent = '' }, viewModel: () => model }
 }
 
+// The harness stands for a host that handles every storage operation, so each scenario shows all the buttons.
+const STORAGE_HOST_ACTIONS = { onDepositMatching: () => undefined, onSort: () => undefined, onTakeAll: () => undefined } as const
+
 const CHEST_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
   definition('chest-storage', 'large-chest', 'Large chest', 'Chest storage', false, (context) => {
     const snapshot = chestSnapshot([chestStack('minecraft:stone', 64)])
     const storage = chestStorageViewModel({ ...snapshot, chestSlotCount: LARGE_CHEST_STORAGE_SLOT_COUNT }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
     const model = { kind: 'chest' as const, storage }
-    const view = createChestStorageContainerView(context.factory, context.host)
+    const view = createChestStorageContainerView(context.factory, context.host, STORAGE_HOST_ACTIONS)
     view.render(model, { focusedSlot: { region: 'chest', slot: 53 }, status: 'Large chest' })
     return { root: view.root, setTime: noTime, dispose: () => { view.root.textContent = '' }, viewModel: () => model }
   }),
@@ -603,7 +606,7 @@ const CHEST_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [
 ]
 
 const mountStorageContainer = (context: ScenarioContext, kind: ChestStorageContainerKind): ScenarioMount => {
-  const view = createChestStorageContainerView(context.factory, context.host)
+  const view = createChestStorageContainerView(context.factory, context.host, STORAGE_HOST_ACTIONS)
   const storage = chestStorageViewModel(chestSnapshot([chestStack('minecraft:stone', 32)]), HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
   const model = { kind, storage }
   view.render(model, { focusedSlot: { region: 'chest', slot: 0 }, status: '' })
@@ -625,7 +628,7 @@ const mountStorageMachine = (context: ScenarioContext, kind: ChestStorageMachine
       ? { ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('下のかまど'), en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('the furnace below') }
       : { ja: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('矢'), en: Schema.decodeUnknownSync(ChestStorageMachineDetailSchema)('Arrow') },
   }, HARNESS_ITEM_DISPLAY_NAME_OPTIONS)
-  view.render(model)
+  view.render({ ...model, showRules: true })
   const { root } = view
   return { root, setTime: noTime, dispose: () => { root.textContent = '' }, viewModel: () => model }
 }

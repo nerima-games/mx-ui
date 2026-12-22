@@ -1,7 +1,7 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { type ScreenQuantity, blankText, screenText } from './screen-text.js'
-import { attributeCell, textCell, writeAttribute, writeHidden, writeText } from './dom-write.js'
+import { attributeCell, styleCell, textCell, writeAttribute, writeHidden, writeStyle, writeText } from './dom-write.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import type { HelpTab } from '../domain/ui-overlay.js'
 import { Schema } from 'effect'
@@ -28,8 +28,8 @@ export type HowToPlayRules = {
 
 export type HowToPlayModel = {
   readonly tab: HelpTab
-  /** The current binding of every key card, generated from the player's settings. */
-  readonly keys: Readonly<Record<HelpKeyAction, UiMessageText>>
+  /** The current binding of every key card, generated from the player's settings. An action without one has no card. */
+  readonly keys: Readonly<Partial<Record<HelpKeyAction, UiMessageText>>>
   readonly rules: HowToPlayRules
 }
 
@@ -146,7 +146,7 @@ const createCards = (factory: DomElementFactory, root: DomElement, deck: DomElem
   for (const element of [label, keys]) { inheritUiLanguage(root, element); card.appendChild(element) }
   styleCard({ card, keys, label })
   deck.appendChild(card)
-  return { action, keys: textCell(keys), label: textCell(label) }
+  return { action, display: styleCell(card, 'display'), hidden: attributeCell(card, 'hidden'), keys: textCell(keys), label: textCell(label) }
 })
 
 const createLines = (factory: DomElementFactory, root: DomElement, list: DomElement) => Array.from({ length: LINE_COUNT }, () => {
@@ -230,8 +230,12 @@ const renderTabs = (parts: HelpParts, model: HowToPlayModel): void => {
 const renderCards = (parts: HelpParts, model: HowToPlayModel): void => {
   writeHidden(parts.gridHidden, model.tab !== 'basics')
   for (const card of parts.panel.cards) {
+    const binding = model.keys[card.action]
+    writeHidden(card.hidden, typeof binding === 'undefined')
+    // The card's inline `display: flex` would override the `hidden` attribute.
+    writeStyle(card.display, typeof binding === 'undefined' ? 'none' : CARD_STYLES.display)
     writeLocalizedTextUsing(card.label, (language) => screenText(KEY_LABELS[card.action], language))
-    writeText(card.keys, model.keys[card.action])
+    writeText(card.keys, binding ?? blankText)
   }
 }
 

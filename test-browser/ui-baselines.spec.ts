@@ -300,7 +300,7 @@ const mountDebugFixture = async (page: Page, populated: boolean): Promise<void> 
         throw new Error(`Expected the ${baselineName} baseline fixture`)
       }
 
-      const view = createDebugOverlayView(document, host)
+      const view = createDebugOverlayView(document, host, { chunkBorders: true, hitboxes: true })
       view.update(
         populatedFixture
           ? {

@@ -22,6 +22,8 @@ export type MultiplayerFailure =
 
 export type MultiplayerJoinModel = {
   readonly attempt: ScreenIndex
+  /** The protocol number the host speaks, quoted in the failure detail. Absent leaves it out. */
+  readonly protocol?: ScreenIndex
   readonly recent: ReadonlyArray<{ readonly name: UiMessageText; readonly address: UiMessageText; readonly players: ScreenIndex; readonly capacity: ScreenIndex; readonly pingMs: ScreenNumber | null; readonly serverVersion?: UiMessageText; readonly clientVersion?: UiMessageText }>
 } & (
   | { readonly phase: 'idle' }
@@ -41,6 +43,15 @@ const localized = (key: ScreenStringKey, language: UiLanguage, values: Readonly<
   let result: string = SCREEN_STRINGS[key][language]
   for (const [name, value] of Object.entries(values)) { result = result.replaceAll(`{${name}}`, value) }
   return text(result)
+}
+
+const technicalDetail = (model: Extract<MultiplayerJoinModel, { readonly phase: 'failed' }>, language: UiLanguage) => {
+  const values = { 'n': String(model.attempt), tag: model.failure.tag }
+  if (typeof model.protocol === 'undefined') {
+    const template = SCREEN_STRINGS['mp.fail.detail'][language].replace(' · protocol {protocol}', '')
+    return text(template.replace('{tag}', values.tag).replace('{n}', values.n))
+  }
+  return localized('mp.fail.detail', language, { ...values, protocol: String(model.protocol) })
 }
 
 const failureMessage = (failure: MultiplayerFailure, language: UiLanguage) => {
@@ -148,7 +159,6 @@ const createJoinSteps = (parts: JoinParts, steps: DomElement) => {
   })
 }
 const MAX_RECENT_SERVERS = 5
-const PROTOCOL_VERSION = 11
 const createRecentButtons = (parts: JoinParts, recent: DomElement) => Array.from({ length: MAX_RECENT_SERVERS }, () => {
   const button = parts.factory.createElement('button')
   button.setAttribute('type', 'button')
@@ -187,7 +197,7 @@ const createJoinStructure = (parts: JoinParts, initial: JoinOptions['initial']) 
   return { ...fields, auxiliary, buttons, recentButtons, stepRows }
 }
 const createJoinCells = (root: DomElement, elements: ReturnType<typeof createJoinStructure>) => ({
-  alert: textCell(elements.auxiliary.message), elements, joinLabel: textCell(elements.buttons.join), root,
+  alert: textCell(elements.auxiliary.message), elements, joinLabel: textCell(elements.buttons.join), recentHeadingHidden: attributeCell(elements.auxiliary.recentHeading, 'hidden'), root,
   stepsHidden: attributeCell(elements.auxiliary.steps, 'hidden'), technical: textCell(elements.auxiliary.detail),
   validation: textCell(elements.auxiliary.validation),
 })
@@ -280,7 +290,7 @@ const updateJoinMessages = (cells: JoinCells, model: MultiplayerJoinModel): void
     return text('')
   })
   writeLocalizedTextUsing(cells.technical, (language) => {
-    if (model.phase === 'failed') { return localized('mp.fail.detail', language, { 'n': String(model.attempt), protocol: String(PROTOCOL_VERSION), tag: model.failure.tag }) }
+    if (model.phase === 'failed') { return technicalDetail(model, language) }
     return text('')
   })
   writeLocalizedTextUsing(cells.joinLabel, (language) => {
@@ -300,6 +310,7 @@ const renderJoin = (cells: JoinCells, state: JoinState, model: MultiplayerJoinMo
   updateJoinFailure(cells, model, state)
   updateJoinMessages(cells, model)
   updateJoinSteps(cells, model)
+  writeHidden(cells.recentHeadingHidden, model.recent.length === FIRST_STEP)
   cells.elements.recentButtons.forEach((row, index) => updateRecentServer(row, model.recent[index]))
   updateJoinAvailability(cells, state)
 }

@@ -47,3 +47,26 @@ describe('storage containers', () => {
   })
 
 })
+
+describe('storage containers without host actions', () => {
+  const storage = chestStorageViewModel({ chest: [], chestSlotCount: 27, playerInventory: [], cursor: undefined, selectedSlot: undefined })
+  const mountWith = (actions: Parameters<typeof createChestStorageContainerView>[2]) => {
+    const factory = fakeDocument()
+    const view = createChestStorageContainerView(factory, factory.createElement('main'), actions)
+    expect(view.render({ kind: 'chest', storage })).toBe(Result.void)
+    const root = fakeElement(view.root)
+    return { buttons: root.children.filter((child) => child.tagName === 'button' && child.attributes.get('data-mx-ui') === undefined), root }
+  }
+
+  it('has no button and no explanation for an operation the host does not handle', () => {
+    const { buttons, root } = mountWith({})
+    expect(buttons).toHaveLength(0)
+    expect(root.find('data-mx-ui', 'storage-description')?.attributes.has('hidden')).toBe(true)
+  })
+
+  it('keeps the explanation of the sort button with the button', () => {
+    const { buttons, root } = mountWith({ onSort: () => undefined })
+    expect(buttons).toHaveLength(1)
+    expect(root.find('data-mx-ui', 'storage-description')?.attributes.has('hidden')).toBe(false)
+  })
+})

@@ -120,6 +120,7 @@ const createOfferRow = (factory: DomElementFactory, content: DomElement, actions
 const renderOfferRow = (row: TradeOfferRow, model: TradeScreenModel, offer: TradeSnapshot['offers'][number]): void => {
   const level = unlockLevel(model, offer.id)
   row.id = offer.id
+  row.button.setAttribute('data-trade-offer-id', offer.id)
   row.root.setAttribute('aria-selected', String(model.selected?.id === offer.id))
   row.enabled = offer.available && typeof level === 'undefined'
   row.root.removeAttribute('hidden')
@@ -143,6 +144,7 @@ const renderOfferRows = (list: OfferList, model: TradeScreenModel): void => {
   }
   for (const row of list.rows.slice(model.trade.offers.length)) {
     row.root.setAttribute('hidden', '')
+    row.button.removeAttribute('data-trade-offer-id')
     row.id = null
     row.enabled = false
   }

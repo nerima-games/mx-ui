@@ -35,6 +35,7 @@ describe('trade work screen', () => {
     fakeElement(root.find('data-mx-ui', 'work-close')).dispatch('click')
     fakeElement(root.find('data-mx-ui', 'trade-screen-offer')).dispatch('click')
     expect(selected).toEqual([offer.id])
+    expect(root.find('data-mx-ui', 'trade-screen-offer')?.attributes.get('data-trade-offer-id')).toBe(offer.id)
     expect(root.find('data-mx-ui', 'trade-screen-offer-row')?.attributes.get('aria-selected')).toBe('true')
     expect(emitted).toContainEqual({ _tag: 'CloseTradeUi' })
     expect(root.find('data-mx-ui', 'trade-screen-status')?.textContent).toContain('10')

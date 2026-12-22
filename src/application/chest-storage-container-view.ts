@@ -2,7 +2,7 @@ import { type ChestStorageInteractionView, type ChestStorageView, type ChestStor
 import { type ChestStorageViewModel, LARGE_CHEST_STORAGE_SLOT_COUNT } from '../domain/chest-storage-view-model.js'
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { Result, Schema } from 'effect'
-import { type TextCell, textCell } from './dom-write.js'
+import { type AttributeCell, type TextCell, attributeCell, textCell, writeHidden } from './dom-write.js'
 import { type UiLanguage, UiMessageTextSchema } from '../domain/ui-language.js'
 import { addWorkGuides, addWorkScreenStyle } from './inventory-screen-style.js'
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
@@ -20,7 +20,7 @@ export type ChestStorageContainerView = Readonly<{
   render: (model: ChestStorageContainerModel | null, interaction?: ChestStorageInteractionView) => ReturnType<ChestStorageView['render']>
 }>
 
-type ContainerElements = Readonly<{ description: TextCell; heading: TextCell; root: DomElement; used: TextCell }>
+type ContainerElements = Readonly<{ description: TextCell; descriptionHidden: AttributeCell; sortable: boolean; heading: TextCell; root: DomElement; used: TextCell }>
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
 let headingNumber = 0
 const HEADING_INCREMENT = 1
@@ -70,7 +70,7 @@ const createHeading = (factory: DomElementFactory, root: DomElement): DomElement
   return heading
 }
 
-const createElements = (factory: DomElementFactory, root: DomElement): ContainerElements => {
+const createElements = (factory: DomElementFactory, root: DomElement, sortable: boolean): ContainerElements => {
   const heading = createHeading(factory, root)
   const used = factory.createElement('p')
   const description = factory.createElement('p')
@@ -80,10 +80,10 @@ const createElements = (factory: DomElementFactory, root: DomElement): Container
     inheritUiLanguage(root, element)
     root.appendChild(element)
   }
-  return { description: textCell(description), heading: textCell(heading), root, used: textCell(used) }
+  return { description: textCell(description), descriptionHidden: attributeCell(description, 'hidden'), heading: textCell(heading), root, sortable, used: textCell(used) }
 }
 
-const createButton = (factory: DomElementFactory, root: DomElement, input: Readonly<{ key: 'chest.sort' | 'chest.deposit' | 'chest.takeAll'; action: (() => void) | undefined }>): void => {
+const createButton = (factory: DomElementFactory, root: DomElement, input: Readonly<{ key: 'chest.sort' | 'chest.deposit' | 'chest.takeAll'; action: () => void }>): void => {
   const button = factory.createElement('button')
   button.setAttribute('type', 'button')
   button.style.setProperty('min-height', 'var(--ui-hit-min, 44px)')
@@ -91,9 +91,7 @@ const createButton = (factory: DomElementFactory, root: DomElement, input: Reado
   inheritUiLanguage(root, button)
   root.appendChild(button)
   writeLocalizedTextUsing(textCell(button), (language) => text(SCREEN_STRINGS[input.key][language]))
-  if (typeof input.action === 'function') {
-    button.addEventListener('click', input.action)
-  }
+  button.addEventListener('click', input.action)
 }
 
 const createButtons = (factory: DomElementFactory, root: DomElement, actions: ChestStorageContainerActions | undefined): void => {
@@ -103,7 +101,12 @@ const createButtons = (factory: DomElementFactory, root: DomElement, actions: Ch
     ['chest.takeAll', actions?.onTakeAll],
   ] as const
   for (const [key, action] of buttons) {
-    createButton(factory, root, { action, key })
+    if (typeof action !== 'undefined') {
+      createButton(factory, root, { action, key })
+    }
+  }
+  if (typeof actions?.onDepositMatching === 'undefined') {
+    return
   }
   const description = factory.createElement('p')
   inheritUiLanguage(root, description)
@@ -117,6 +120,8 @@ const updateReadings = (elements: ContainerElements, model: ChestStorageContaine
   writeLocalizedTextUsing(elements.heading, (language) => text(titleText(model, language)))
   writeLocalizedTextUsing(elements.used, (language) => text(SCREEN_STRINGS['chest.used'][language].replace('{used}', String(count)).replace('{total}', String(model.storage.chest.length))))
   writeLocalizedTextUsing(elements.description, (language) => text(descriptionText(model, language)))
+  // The chest's description explains the sort button, so it leaves with the button.
+  writeHidden(elements.descriptionHidden, model.kind === 'chest' && !elements.sortable)
 }
 
 const renderContainer = (
@@ -146,7 +151,7 @@ export const createChestStorageContainerView = (
   actions?: ChestStorageContainerActions,
 ): ChestStorageContainerView => {
   const root = createRoot(factory, parent)
-  const elements = createElements(factory, root)
+  const elements = createElements(factory, root, typeof actions?.onSort !== 'undefined')
   createButtons(factory, root, actions)
   const storage = createChestStorageView(factory, root, actions)
   addWorkGuides(factory, root)

@@ -27,6 +27,9 @@ export type DebugTelemetry = Readonly<{
   stages: ReadonlyArray<Readonly<{ name: UiMessageText; milliseconds: ScreenNumber; overBudget: boolean }>>
 }>
 
+/** The F3 key combinations the host implements. The key line names only these, plus F2. */
+export type DebugHostKeys = Readonly<{ chunkBorders?: boolean; hitboxes?: boolean }>
+
 export type DebugOverlayView = Readonly<{
   root: DomElement
   render: (model: DebugOverlayModel) => void
@@ -254,7 +257,15 @@ const telemetryRight = (language: UiLanguage, telemetry: DebugTelemetry): string
   f3(language, 'f3.renderer', { renderer: telemetry.renderer }),
   f3Label(language, 'f3.screen', telemetry.display),
 ]
-export const createDebugOverlayView = (factory: DomElementFactory, parent: DomElement): DebugOverlayView => {
+const KEY_SEPARATOR = ' · '
+const shortcutText = (language: UiLanguage, hostKeys: DebugHostKeys): string => {
+  const hidden = [!hostKeys.chunkBorders && 'F3+G ', !hostKeys.hitboxes && 'F3+B ']
+  return f3(language, 'f3.keys').split(KEY_SEPARATOR)
+    .filter((entry) => !hidden.some((prefix) => typeof prefix === 'string' && entry.startsWith(prefix)))
+    .join(KEY_SEPARATOR)
+}
+
+export const createDebugOverlayView = (factory: DomElementFactory, parent: DomElement, hostKeys: DebugHostKeys = {}): DebugOverlayView => {
   const root = createRoot(factory)
   const { cell, rightCell, shortcutsCell, stageRows } = createPanels(factory, root)
   parent.appendChild(root)
@@ -279,7 +290,7 @@ export const createDebugOverlayView = (factory: DomElementFactory, parent: DomEl
       if (telemetry) { lines.push(f3Label(language, 'f3.save', telemetry.save)) }
       return decodeUiMessageText(lines.join('\n'))
     })
-    writeLocalizedTextUsing(shortcutsCell, (language) => decodeUiMessageText(f3(language, 'f3.keys')))
+    writeLocalizedTextUsing(shortcutsCell, (language) => decodeUiMessageText(shortcutText(language, hostKeys)))
   }
   const render = (model: DebugOverlayModel): void => { current = model; draw() }
 

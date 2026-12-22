@@ -456,3 +456,36 @@ describe('settings screen view', () => {
     expect(small).toEqual([])
   })
 })
+
+describe('settings screen view: rows the host implements', () => {
+  it('hides the rows that are not offered and the tabs left without any', () => {
+    const { view } = mount()
+    view.render(paused('audio', { rows: ['volMaster', 'volSfx', 'keys', 'language'] }))
+    expect(rowOf('volMaster').hidden).toBe(false)
+    expect(rowOf('volMusic').hidden).toBe(true)
+    expect(visibleTabs()).toEqual(['S12-tab-audio', 'S12-tab-controls', 'S12-tab-lang'])
+  })
+
+  it('counts an offered key list as content of the controls tab', () => {
+    const { view } = mount()
+    view.render(paused('controls', { rows: ['keys'] }))
+    expect(visibleTabs()).toEqual(['S12-tab-controls'])
+    expect(keyButton(0).closest('[hidden]')).toBeNull()
+    expect(find('[role="tabpanel"]').textContent).toContain(en('settings.keys'))
+    const emptyNote = [...document.querySelectorAll<HTMLElement>('p')].find((element) => element.textContent === en('common.noResults'))
+    expect(emptyNote?.hidden).toBe(true)
+  })
+
+  it('leaves out a key list that is not offered', () => {
+    const { view } = mount()
+    view.render(paused('controls', { rows: ['sensitivity'] }))
+    expect(keyButton(0).closest('[hidden]')).not.toBeNull()
+  })
+
+  it('does not find a row that is not offered', () => {
+    const { view } = mount()
+    view.render(paused('video', { query: text(en('settings.renderDistance')), rows: ['showFps'] }))
+    expect(rowOf('renderDistance').hidden).toBe(true)
+    expect(visibleTabs()).toEqual([])
+  })
+})

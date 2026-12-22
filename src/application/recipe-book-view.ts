@@ -20,10 +20,10 @@ import {
 } from '../domain/recipe-book-view-model.js'
 import { Result, Schema } from 'effect'
 import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
-import { inheritUiLanguage, setLocalizedAttribute, uiLanguageForElement, writeLocalizedText, writeLocalizedTextUsing } from './ui-localization.js'
+import { inheritUiLanguage, setLocalizedAttribute, uiLanguageForElement, writeLocalizedAttributeUsing, writeLocalizedText, writeLocalizedTextUsing } from './ui-localization.js'
 import type { CraftingTableRecipeDetail } from './crafting-table-view.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
-import { UiMessageTextSchema } from '../domain/ui-language.js'
+import { type UiLanguage, UiMessageTextSchema, translateUiMessage } from '../domain/ui-language.js'
 import { applyUiScale } from './ui-scale.js'
 import { itemDisplayNameText } from './item-display-name.js'
 import { slotView } from '../domain/hud-view-model.js'
@@ -96,7 +96,7 @@ type GridButtonInput = Readonly<{
   readonly card: DomElement
   readonly recipe: Recipe
   readonly gridWidth: RecipeGridWidth
-  readonly itemName: string
+  readonly itemName: (language: UiLanguage) => string
   readonly section: RecipeSection
   readonly focusIndex: number
   readonly actions: RecipeBookViewActions | undefined
@@ -224,10 +224,10 @@ const writeGridButtonPresentation = (button: DomInteractiveElement, input: GridB
   button.style.setProperty('min-height', '24px')
   button.style.setProperty('color', PALETTE_VAR.ink)
   button.style.setProperty('background-color', PALETTE_VAR.slotFill)
-  setLocalizedAttribute(button, 'aria-label', 'recipe-book.place', {
-    item: input.itemName,
+  writeLocalizedAttributeUsing(attributeCell(button, 'aria-label'), (language) => translateUiMessage(language, 'recipe-book.place', {
+    item: input.itemName(language),
     size: GRID_SIZE_NAME[input.gridWidth],
-  })
+  }))
   writeText(textCell(button), GRID_WIDTH_LABEL[input.gridWidth])
 }
 
@@ -279,17 +279,16 @@ type OutputElementInput = Readonly<{
   readonly options: RecipeBookViewOptions | undefined
 }>
 
-const createRecipeOutput = (input: OutputElementInput): Readonly<{ element: DomElement; itemName: string }> => {
+const createRecipeOutput = (input: OutputElementInput): Readonly<{ element: DomElement; itemName: (language: UiLanguage) => string }> => {
   const output = input.factory.createElement('h4')
   output.setAttribute('data-mx-ui', 'recipe-book-output')
   inheritUiLanguage(input.root, output)
-  const language = uiLanguageForElement(input.root)
-  const itemName = outputNameOf({
+  const itemName = (language: UiLanguage): string => outputNameOf({
     index: input.index,
     options: displayNameOptionsFor(language, input.options),
     recipe: input.entry.recipe,
   })
-  writeText(textCell(output), `${itemName} × ${String(input.entry.recipe.output.count)}`)
+  writeLocalizedTextUsing(textCell(output), (language) => Schema.decodeUnknownSync(UiMessageTextSchema)(`${itemName(language)} × ${String(input.entry.recipe.output.count)}`))
   return { element: output, itemName }
 }
 
@@ -335,7 +334,7 @@ const createGridSizeNotes = ({ factory, root, card, entry }: GridSizeNotesInput)
 const appendGridButtons = (
   input: RecipeCardInput,
   card: DomElement,
-  itemName: string,
+  itemName: (language: UiLanguage) => string,
 ): ReadonlyMap<RecipeGridWidth, DomInteractiveElement> => {
   const buttons = new Map<RecipeGridWidth, DomInteractiveElement>()
   for (const [buttonIndex, gridWidth] of input.entry.gridWidths.entries()) {

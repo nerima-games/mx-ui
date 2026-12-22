@@ -38,6 +38,9 @@ describe('machine storage screens', () => {
     expect(root.attributes.get('data-screen-state')).toBe(state)
     expect(root.find('data-region', 'chest')?.findAll('data-mx-ui', 'slot').filter((slot) => !slot.attributes.has('hidden'))).toHaveLength(count)
     expect(root.find('data-mx-ui', 'machine-status')?.textContent).not.toBe('')
+    expect(root.find('data-mx-ui', 'machine-rules')?.attributes.has('hidden')).toBe(true)
+    expect(view.render({ ...model, showRules: true })).toBe(Result.void)
+    expect(root.find('data-mx-ui', 'machine-rules')?.attributes.has('hidden')).toBe(false)
     expect(root.find('data-mx-ui', 'machine-rules')?.textContent).not.toBe('')
   })
 

@@ -25,7 +25,8 @@ export type BrewingOperation =
 
 export type BrewingIntent =
   | Readonly<{ readonly _tag: 'InsertSelectedItem' }>
-  | Readonly<{ readonly _tag: 'CollectBottle' }>
+  /** `bottle` is the index of the pressed bottle slot. The control that names no slot leaves it out. */
+  | Readonly<{ readonly _tag: 'CollectBottle'; readonly bottle?: 0 | 1 | 2 }>
   | Readonly<{ readonly _tag: 'DrinkPotion' }>
   | Readonly<{ readonly _tag: 'Close' }>
 

@@ -20,6 +20,11 @@ describe('anvil work screen', () => {
     expect(root.find('data-mx-ui', 'anvil-screen-cost')?.textContent).toContain('40')
     expect(root.find('data-mx-ui', 'anvil-screen-warning')?.textContent).toBe('Too expensive')
     expect(root.attributes.has('data-invalid-output')).toBe(true)
+    const { condition: _condition, ...unknownCondition } = model
+    expect(view.render(unknownCondition)).toBe(Result.void)
+    expect(root.find('data-mx-ui', 'anvil-screen-condition')?.attributes.has('hidden')).toBe(true)
+    expect(view.render(model)).toBe(Result.void)
+    expect(root.find('data-mx-ui', 'anvil-screen-condition')?.attributes.has('hidden')).toBe(false)
     expect(view.render({ ...model, condition: index(0) })).toEqual(Result.fail({ _tag: 'InvalidAnvilCondition' }))
     expect(view.render({ ...model, condition: index(4) })).toEqual(Result.fail({ _tag: 'InvalidAnvilCondition' }))
     const affordable = { ...model, anvil: { ...model.anvil, levelCost: 2 }, condition: index(2), invalidCombination: true }

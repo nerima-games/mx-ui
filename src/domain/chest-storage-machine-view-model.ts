@@ -11,11 +11,14 @@ export type ChestStorageMachineSnapshot = Omit<ChestStorageSnapshot, 'chestSlotC
   kind: ChestStorageMachineKind
   powered: boolean
   detail: Readonly<Record<UiLanguage, ChestStorageMachineDetail>>
+  /** Show the fixed rule sentences. Only a host whose machine behaves as they say sets it. */
+  showRules?: boolean
 }>
 export type ChestStorageMachineViewModel = Readonly<{
   kind: ChestStorageMachineKind
   powered: boolean
   detail: Readonly<Record<UiLanguage, ChestStorageMachineDetail>>
+  showRules?: boolean
   storage: ChestStorageViewModel
 }>
 
@@ -36,5 +39,6 @@ export const chestStorageMachineViewModel = (
   detail: snapshot.detail,
   kind: snapshot.kind,
   powered: snapshot.powered,
+  ...typeof snapshot.showRules === 'undefined' ? {} : { showRules: snapshot.showRules },
   storage: chestStorageViewModel({ ...snapshot, chestSlotCount: machineCapacity(snapshot.kind) }, names),
 })

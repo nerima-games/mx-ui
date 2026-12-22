@@ -38,7 +38,7 @@ const extraStyle = (screen: WorkScreenId): string => {
     return '[data-screen="S08"][data-mx-work-screen] [data-mx-ui="crafting-output"] { width: 60px; height: 60px; }'
   }
   if (screen === 'S09') {
-    return '[data-screen="S09"][data-mx-work-screen] [data-mx-ui="recipe-book-title"] { display: none; } [data-screen="S09"][data-mx-work-screen] [data-region="crafting-grid"] [data-mx-ui="slot"] { width: 64px; height: 64px; } [data-screen="S09"][data-mx-work-screen] [data-mx-ui="crafting-output"] { width: 84px; height: 84px; } @media (max-width: 600px) { [data-screen="S09"][data-mx-work-screen] { grid-template-columns: minmax(0, 1fr) !important; } }'
+    return '[data-screen="S09"][data-mx-work-screen] [data-mx-ui="recipe-book-title"] { display: none; } [data-screen="S09"][data-mx-work-screen] [data-region="crafting-grid"] [data-mx-ui="slot"] { width: 64px; height: 64px; } [data-screen="S09"][data-mx-work-screen] [data-mx-ui="crafting-output"] { width: 84px; height: 84px; } [data-screen="S09"][data-mx-work-screen] [data-mx-ui="crafting-outcome"] { min-width: 84px; min-height: 84px; width: max-content; } [data-screen="S09"][data-mx-work-screen] [data-region="crafting-grid"] [data-mx-ui="region-grid"] { width: max-content; gap: 4px; } @media (max-width: 600px) { [data-screen="S09"][data-mx-work-screen] { grid-template-columns: minmax(0, 1fr) !important; } }'
   }
   if (screen === 'S31') {
     return '[data-screen="S31"][data-mx-work-screen][data-screen-state^="hopper"] [data-region="chest"] [data-mx-ui="slot"] { width: 56px; height: 56px; }'

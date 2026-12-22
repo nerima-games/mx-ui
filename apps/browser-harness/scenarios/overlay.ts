@@ -463,7 +463,7 @@ const mountDebugOverlay = (
   model: DebugOverlayModel,
   context: Parameters<ScenarioDefinition['mount']>[0],
 ): ScenarioMount => {
-  const view = createDebugOverlayView(context.factory, context.host)
+  const view = createDebugOverlayView(context.factory, context.host, { chunkBorders: true, hitboxes: true })
   view.root.removeAttribute('hidden')
   view.render(model)
   return { root: view.root, setTime: noTimeUpdate, dispose: noDispose, viewModel: () => model }
@@ -562,7 +562,7 @@ const mountD1 = (context: Parameters<ScenarioDefinition['mount']>[0], screen: st
     ] }, language)
   }
   if (state === 'baby' || state === 'shear') {
-    const debug = createDebugOverlayView(context.factory, root)
+    const debug = createDebugOverlayView(context.factory, root, { chunkBorders: true, hitboxes: true })
     debug.root.style.setProperty('--mx-ui-safe-area-bottom', '150px')
     debug.update({ cameraPose: undefined, dimension: undefined, worldTime: undefined, frame: undefined, gpuTimingSupported: undefined, latestGpuTimeMs: undefined, qualityPreset: undefined, chunk: undefined, biome: undefined, loadedChunkCount: undefined, faultCount: undefined })
     debug.renderTarget({

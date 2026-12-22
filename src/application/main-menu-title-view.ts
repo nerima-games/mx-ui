@@ -81,6 +81,23 @@ const makeTitleButton = (parts: TitleParts, listeners: Array<() => void>): Title
   parts.panel.appendChild(element)
   return element
 }
+const ARROW_STEPS: ReadonlyMap<string, number> = new Map([['ArrowDown', 1], ['ArrowUp', -1]])
+
+/** Move focus between the usable title buttons, in their reading order, wrapping at both ends. */
+const bindArrowKeys = (buttons: ReadonlyArray<DomInteractiveElement>, usable: () => ReadonlyArray<DomInteractiveElement>, listeners: Array<() => void>): void => {
+  for (const button of buttons) {
+    const listener = (event: Event): void => {
+      const step = ARROW_STEPS.get(String(Reflect.get(event, 'key')))
+      if (typeof step === 'undefined') { return }
+      event.preventDefault()
+      const targets = usable()
+      targets[(targets.indexOf(button) + step + targets.length) % targets.length]?.focus({ preventScroll: true })
+    }
+    button.addEventListener('keydown', listener)
+    listeners.push(() => button.removeEventListener?.('keydown', listener))
+  }
+}
+
 const addTitlePrimary = (actions: TitleActions, current: { latest: SavedWorld | null }) => {
   const primary = actions.button('title.newWorld', () => {
     if (current.latest === null || current.latest.access === 'locked') { actions.callbacks.create() } else { actions.callbacks.load(current.latest) }
@@ -91,24 +108,29 @@ const addTitlePrimary = (actions: TitleActions, current: { latest: SavedWorld | 
   inheritUiLanguage(actions.root, description)
   actions.panel.appendChild(description)
   const newWorld = actions.button('title.newWorld', actions.callbacks.create)
-  return { description, newWorldHidden: attributeCell(newWorld, 'hidden'), primary }
+  return { description, newWorld, newWorldHidden: attributeCell(newWorld, 'hidden'), primary }
 }
 const addTitleFooter = (actions: TitleActions): void => {
   addTitleText(actions, 'title.keys', 'p')
-  actions.button('title.howToPlay', actions.callbacks.help)
+  const howToPlay = actions.button('title.howToPlay', actions.callbacks.help)
   const languageButton = actions.button('title.language', () => actions.callbacks.language?.(otherLanguage(uiLanguageForElement(actions.root))))
   if (typeof actions.callbacks.language === 'undefined') { languageButton.setAttribute('disabled', '') }
   addTitleText(actions, 'title.audioHint', 'p')
   addTitleText(actions, 'title.storageNote', 'p')
+  if (typeof actions.callbacks.language === 'undefined') { return [howToPlay] }
+  return [howToPlay, languageButton]
 }
-const addTitleNavigation = (actions: TitleActions): void => {
+const addTitleNavigation = (actions: TitleActions): ReadonlyArray<DomInteractiveElement> => {
   const navigation = actions.factory.createElement('div')
   setStyles(navigation, { display: 'grid', gap: '8px', 'grid-template-columns': 'repeat(3, minmax(0, 1fr))', 'max-width': '440px' })
   actions.panel.appendChild(navigation)
-  navigation.appendChild(actions.button('title.worlds', actions.callbacks.worlds))
-  navigation.appendChild(actions.button('title.multiplayer', actions.callbacks.multiplayer))
-  navigation.appendChild(actions.button('title.settings', actions.callbacks.settings))
-  addTitleFooter(actions)
+  const row = [
+    actions.button('title.worlds', actions.callbacks.worlds),
+    actions.button('title.multiplayer', actions.callbacks.multiplayer),
+    actions.button('title.settings', actions.callbacks.settings),
+  ]
+  for (const button of row) { navigation.appendChild(button) }
+  return [...row, ...addTitleFooter(actions)]
 }
 
 export const createMainMenuTitleView = (
@@ -122,8 +144,18 @@ export const createMainMenuTitleView = (
   const current: { latest: SavedWorld | null } = { latest: null }
   const actions = { ...parts, button: makeTitleButton(parts, listeners), callbacks }
   addTitleHeading(parts)
-  const { description, newWorldHidden, primary } = addTitlePrimary(actions, current)
-  addTitleNavigation(actions)
+  const { description, newWorld, newWorldHidden, primary } = addTitlePrimary(actions, current)
+  const navigation = addTitleNavigation(actions)
+  const usable = (): ReadonlyArray<DomInteractiveElement> => {
+    const state = titleState(current.latest)
+    return [
+      ...current.latest?.access === 'too-new' ? [] : [primary],
+      ...state === 'firstRun' || state === 'lockedElsewhere' ? [] : [newWorld],
+      ...navigation,
+    ]
+  }
+  bindArrowKeys([primary, newWorld, ...navigation], usable, listeners)
+  let focused = false
   return {
     destroy: () => { for (const remove of listeners) { remove() }; root.setAttribute('hidden', '') },
     render: (worlds) => {
@@ -147,6 +179,8 @@ export const createMainMenuTitleView = (
         return decode(latest.name)
       })
       writeHidden(newWorldHidden, state === 'firstRun' || state === 'lockedElsewhere')
+      if (!focused) { usable()[0]?.focus({ preventScroll: true }) }
+      focused = true
     },
     root,
   }

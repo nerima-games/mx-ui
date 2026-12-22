@@ -139,6 +139,10 @@ export type UiMountOptions = {
   readonly onInventoryActivate?: (target: InventoryInteractionTarget) => void
   readonly onInventoryAction?: (action: InventoryAction) => void
   readonly onRespawn?: () => void
+  /** Adds the save-and-quit button to the death screen. */
+  readonly onSaveQuit?: () => void
+  /** Adds the copy button to the death screen. */
+  readonly onCopyCoordinates?: (coordinates: string) => void
 }
 
 /** The browser-session shape consumed by mc-compose, without a package cycle. */
@@ -919,7 +923,9 @@ const createBaseViews = (context: BaseViewsContext): Result.Result<Readonly<{
 }>, SettingsPreferenceFailure> => {
   const initialMotion = defaultWhenUndefined(context.options.motion, 'full')
   const hud = createHudView(context.document, context.ownedRoot, initialMotion, {
+    onCopyCoordinates: context.options.onCopyCoordinates,
     onRespawn: context.options.onRespawn,
+    onSaveQuit: context.options.onSaveQuit,
   })
   context.partial.hud = hud
   const crosshair = createCrosshairView(context.document, context.ownedRoot, initialMotion)

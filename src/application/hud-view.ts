@@ -59,6 +59,7 @@
  * moves and synchronize the ring after them; native Tab and host-managed moves
  * still need their input owner to call `setKeyboardFocus`.
  */
+import { type HudDeathActions, type HudDeathOptions, createHudDeathOptions } from './hud-death-options.js'
 import {
   type AttributeCell,
   type PercentCell,
@@ -227,6 +228,7 @@ type HudCells = {
   readonly deathCauseHidden: AttributeCell
   readonly deathCoordinates: TextCell
   readonly deathCoordinatesHidden: AttributeCell
+  readonly deathActions: HudDeathOptions
 }
 
 type HudHotbarFeedback = Readonly<{ hidden: AttributeCell; text: TextCell; height: StyleCell }>
@@ -967,16 +969,25 @@ const configureHudRespawnButton = (
 const createHudRespawnButton = (
   factory: DomElementFactory,
   death: DomElement,
-  onRespawn?: (() => void) | undefined,
-): (() => void) | undefined => {
+  actions: HudDeathActions,
+): HudDeathOptions => {
+  const options = createHudDeathOptions(factory, death, actions)
+  const { onRespawn } = actions
   const respawn = factory.createElement('button')
   configureHudRespawnButton(respawn, typeof onRespawn !== 'undefined')
   death.appendChild(respawn)
+  const extras = options.finish(respawn)
   if (typeof onRespawn === 'undefined') {
-    return
+    return extras
   }
   respawn.addEventListener('click', onRespawn)
-  return () => respawn.removeEventListener?.('click', onRespawn)
+  return {
+    dispose: () => {
+      respawn.removeEventListener?.('click', onRespawn)
+      extras.dispose()
+    },
+    render: extras.render,
+  }
 }
 
 type HudDeathElements = {
@@ -987,7 +998,7 @@ type HudDeathElements = {
   readonly causeHidden: AttributeCell
   readonly coordinates: TextCell
   readonly coordinatesHidden: AttributeCell
-  readonly disposeRespawn?: () => void
+  readonly actions: HudDeathOptions
 }
 
 type HudDeathDetailElements = Readonly<{ cause: DomElement; coordinates: DomElement }>
@@ -1040,18 +1051,19 @@ const createHudDeathDetails = (
 const createHudDeathOverlay = (
   factory: DomElementFactory,
   root: DomElement,
-  onRespawn?: (() => void) | undefined,
+  actions: HudDeathActions,
 ): HudDeathElements => {
   const death = createHudDeathRoot(factory)
   const { cause, coordinates } = createHudDeathDetails(factory, death)
 
-  const disposeRespawn = createHudRespawnButton(factory, death, onRespawn)
+  const deathActions = createHudRespawnButton(factory, death, actions)
   death.setAttribute('hidden', '')
   root.appendChild(death)
 
   const deathHidden = initialHiddenCell(death)
 
-  const elements: HudDeathElements = {
+  return {
+    actions: deathActions,
     cause: textCell(cause),
     causeHidden: initialHiddenCell(cause),
     coordinates: textCell(coordinates),
@@ -1060,16 +1072,11 @@ const createHudDeathOverlay = (
     deathDisplay: styleCell(death, 'display'),
     deathHidden,
   }
-  if (typeof disposeRespawn === 'undefined') {
-    return elements
-  }
-  return { ...elements, disposeRespawn }
 }
 
 type HudElements = {
   readonly root: DomElement
   readonly cells: HudCells
-  readonly disposeRespawn?: () => void
 }
 
 type HudSupplementalElements = Pick<
@@ -1123,25 +1130,26 @@ type HudElementParts = Readonly<{
 const createHudElementParts = (
   factory: DomElementFactory,
   root: DomElement,
-  onRespawn?: (() => void) | undefined,
+  actions: HudDeathActions,
 ): HudElementParts => {
   const vitals = createHudVitals(factory, root)
   const supplemental = createHudSupplementalElements(factory, root)
   const experience = createHudExperience(factory, root)
   const hotbar = createHudHotbarElements(factory, root)
-  const death = createHudDeathOverlay(factory, root, onRespawn)
+  const death = createHudDeathOverlay(factory, root, actions)
   return { death, experience, hotbar, supplemental, vitals }
 }
 
 const buildHudElements = (
   factory: DomElementFactory,
-  onRespawn?: (() => void) | undefined,
+  actions: HudDeathActions,
 ): HudElements => {
   const root = createHudRoot(factory)
-  const { death, experience, hotbar, supplemental, vitals } = createHudElementParts(factory, root, onRespawn)
+  const { death, experience, hotbar, supplemental, vitals } = createHudElementParts(factory, root, actions)
 
   const cells: HudCells = {
     ...supplemental,
+    deathActions: death.actions,
     deadFlag: death.deadFlag,
     deathCause: death.cause,
     deathCauseHidden: death.causeHidden,
@@ -1158,11 +1166,7 @@ const buildHudElements = (
     shanks: vitals.shanks,
   }
 
-  const elements: HudElements = { cells, root }
-  if (typeof death.disposeRespawn === 'undefined') {
-    return elements
-  }
-  return { ...elements, disposeRespawn: death.disposeRespawn }
+  return { cells, root }
 }
 
 const restoreIconRowLabel = (row: IconRowElement): void => {
@@ -1247,6 +1251,7 @@ const renderHudDeathState = (cells: HudCells, model: HudViewModel): void => {
   }
   writeHidden(cells.deathHidden, !model.dead)
   renderDeathDetails(cells, model)
+  cells.deathActions.render(model)
 }
 
 const SHIELD_COOLDOWN_SECS = 5
@@ -1402,12 +1407,12 @@ type CreateHudViewArguments = readonly [
   factory: DomElementFactory,
   parent: DomElement,
   motion: MotionPreference,
-  options?: Readonly<{ readonly onRespawn?: (() => void) | undefined }>,
+  options?: HudDeathActions,
 ]
 
 export const createHudView = (...arguments_: CreateHudViewArguments): HudView => {
   const [factory, parent, motion, options] = arguments_
-  const { cells, disposeRespawn, root } = buildHudElements(factory, options?.onRespawn)
+  const { cells, root } = buildHudElements(factory, options ?? {})
 
   const applyMotion = (preference: MotionPreference): void => {
     const durationMs = animationDurationMs(EXPERIENCE_TRANSITION_MS, preference)
@@ -1449,14 +1454,8 @@ export const createHudView = (...arguments_: CreateHudViewArguments): HudView =>
   applyKeyboardFocus()
   parent.appendChild(root)
 
-  const dispose = (): void => {
-    if (typeof disposeRespawn !== 'undefined') {
-      disposeRespawn()
-    }
-  }
-
   return {
-    dispose,
+    dispose: cells.deathActions.dispose,
     render: (model: HudViewModel): Result.Result<
       void,
       Readonly<{ _tag: 'InvalidHudViewInput'; field: InvalidHudViewField }>

@@ -176,6 +176,25 @@ describe('recipe book view', () => {
     ])
   })
 
+  it('writes the output name in the interface language', () => {
+    const boneMeal = kernelEntries().find(({ recipe }) => recipe.id === 'minecraft:bone-meal')
+    if (typeof boneMeal === 'undefined') {
+      return expect.fail('the kernel recipe table must contain the bone meal recipe')
+    }
+    const factory = fakeDocument()
+    const parent = fakeElement(factory.createElement('main'))
+    const view = createRecipeBookView(factory, parent)
+    view.render({ craftable: [boneMeal], uncraftable: [] })
+    const output = fakeElement(view.root).find('data-mx-ui', 'recipe-book-output')
+    expect(output?.textContent).toContain(ITEM_DISPLAY_NAMES[boneMeal.recipe.output.item].en)
+    const localizationRoot: UiLocalizationRoot = Object.assign(parent, {
+      querySelectorAll: (selector: string) =>
+        selector === '*' ? Array.from(parent.walk()) : parent.findAll('data-mx-ui-localized', ''),
+    })
+    expect(Result.isSuccess(applyUiLanguage(localizationRoot, 'ja'))).toBe(true)
+    expect(output?.textContent).toContain('骨粉')
+  })
+
   it('reuses its cards across renders and returns focus to the placement button that had it', () => {
     const [first, second] = kernelEntries().filter(({ gridWidths }) => gridWidths.length === 2)
     if (typeof first === 'undefined' || typeof second === 'undefined') {

@@ -374,3 +374,22 @@ describe('multiplayer overlay view: states', () => {
     expect(part('btn-S19-reconnect')?.textContent).toBe('今すぐ再接続')
   })
 })
+
+describe('multiplayer overlay view: player list values the host may not have', () => {
+  const title = (): string | null | undefined => document.getElementById('S19-players-title')?.textContent
+  const marks = (): ReadonlyArray<boolean> => [...document.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].map((glyph) => glyph.parentElement?.hidden === false)
+
+  it('drops the capacity from the title without one', () => {
+    const { view } = mount()
+    view.render({ latency: count(40), participants: PARTICIPANTS, server: text('Friends'), state: 'playerList' })
+    expect(title()).toBe('Friends · 3 players')
+    applyUiLanguage(document.body, 'ja')
+    expect(title()).toBe('Friends · 3 人')
+  })
+
+  it('marks only the rows that have a response time', () => {
+    const { view } = mount()
+    view.render(list(40, [{ ...PARTICIPANTS[0], latency: count(500) }, PARTICIPANTS[1], PARTICIPANTS[2]]))
+    expect(marks()).toEqual([true, true, false])
+  })
+})

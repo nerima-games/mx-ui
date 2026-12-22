@@ -60,7 +60,7 @@ const mountQuit = (context: ScenarioContext, model: QuitViewModel): ScenarioMoun
 const joinStates: ReadonlyArray<{ readonly id: string; readonly title: string; readonly model: MultiplayerJoinModel }> = [
   { id: 'idle', title: 'Join server', model: { phase: 'idle', attempt: screenIndex(0), recent: [{ name: message('Recent server'), address: message('example.invalid:25565'), players: screenIndex(1), capacity: screenIndex(4), pingMs: number(42) }] } },
   { id: 'connecting', title: 'Connecting', model: { phase: 'connecting', step: 1, attempt: screenIndex(1), recent: [] } },
-  { id: 'failed', title: 'Connection failed', model: { phase: 'failed', failure: { tag: 'Timeout' }, attempt: screenIndex(1), recent: [] } },
+  { id: 'failed', title: 'Connection failed', model: { phase: 'failed', failure: { tag: 'Timeout' }, attempt: screenIndex(1), protocol: screenIndex(11), recent: [] } },
 ]
 
 const mountJoin = (context: ScenarioContext, model: MultiplayerJoinModel): ScenarioMount => {

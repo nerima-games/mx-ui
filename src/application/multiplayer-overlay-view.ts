@@ -5,8 +5,8 @@ import { type TextCell, attributeCell, styleCell, textCell, writeAttribute, writ
 import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js'
 import { Schema } from 'effect'
 import { ScreenIdentifierSchema } from '../screens/values.js'
-import type { ScreenStringKey } from '../screens/strings.js'
-import type { UiMessageText } from '../domain/ui-language.js'
+import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
+import type { UiLanguage, UiMessageText } from '../domain/ui-language.js'
 import type { UiQaOverlayTag } from '../domain/ui-qa.js'
 import { setScreenIdentity } from '../screens/screen-root.js'
 
@@ -30,15 +30,17 @@ export type Participant = {
   readonly you: boolean
   readonly host: boolean
   readonly respawning: boolean
+  /** Response time in milliseconds. The row of this client falls back to the model's `latency`. */
+  readonly latency?: ScreenQuantity
 }
 
 /**
  * The four S19 states. `latency` is the response time of this client's own connection in milliseconds.
- * The list shows the quality of that one connection and nothing per participant.
+ * The list shows a quality mark only on rows that have a response time. Without `max` the title has no capacity.
  */
 export type MultiplayerOverlayModel =
   | { readonly state: 'typing'; readonly lines: ReadonlyArray<ChatLine>; readonly rateLimited: boolean }
-  | { readonly state: 'playerList'; readonly server: UiMessageText; readonly max: ScreenQuantity; readonly participants: ReadonlyArray<Participant>; readonly latency: ScreenQuantity }
+  | { readonly state: 'playerList'; readonly server: UiMessageText; readonly max?: ScreenQuantity; readonly participants: ReadonlyArray<Participant>; readonly latency: ScreenQuantity }
   | { readonly state: 'unstable'; readonly latency: ScreenQuantity }
   | { readonly state: 'disconnected'; readonly attempt: ScreenQuantity; readonly gaveUp: boolean }
 
@@ -315,15 +317,17 @@ const createPlayerRow = (factory: DomElementFactory, root: DomElement, list: Dom
   return { ...createFlags(factory, root, row), ...createQuality(factory, root, row), hidden: attributeCell(item, 'hidden'), name: textCell(name) }
 }
 
-type PlayerRowValues = { readonly participant: Participant; readonly latency: ScreenQuantity }
+type PlayerRowValues = { readonly participant: Participant; readonly latency: ScreenQuantity | undefined }
 const valuesFor = (participant: Participant | undefined, latency: ScreenQuantity): PlayerRowValues | null => {
   if (typeof participant === 'undefined') { return null }
-  return { latency, participant }
+  if (participant.you) { return { latency: participant.latency ?? latency, participant } }
+  return { latency: participant.latency, participant }
 }
 
-const writeQuality = (row: PlayerRow, participant: Participant, latency: ScreenQuantity): void => {
+const writeQuality = (row: PlayerRow, latency: ScreenQuantity | undefined): void => {
+  writeHidden(row.qualityHidden, typeof latency === 'undefined')
+  if (typeof latency === 'undefined') { return }
   const band = bandFor(latency)
-  writeHidden(row.qualityHidden, !participant.you)
   writeHidden(row.lag, !band.lagging)
   writeText(row.quality, band.glyph)
   writeStyle(row.qualityColor, band.color)
@@ -337,7 +341,7 @@ const writePlayerRow = (row: PlayerRow, values: PlayerRowValues | null): void =>
   writeHidden(row.you, !participant.you)
   writeHidden(row.host, !participant.host)
   writeHidden(row.respawning, !participant.respawning)
-  writeQuality(row, participant, latency)
+  writeQuality(row, latency)
 }
 
 const createPlayers = (factory: DomElementFactory, root: DomElement, top: DomElement) => {
@@ -398,6 +402,13 @@ const renderChat = (parts: Parts, model: Model<'typing'>): void => {
   showCount(parts.chat.options)
 }
 
+type TitleValues = { readonly count: ScreenQuantity; readonly language: UiLanguage; readonly max: ScreenQuantity | undefined; readonly server: UiMessageText }
+const playersTitle = ({ count, language, max, server }: TitleValues): UiMessageText => {
+  if (typeof max !== 'undefined') { return screenText('players.title', language, { max, 'n': count, server }) }
+  const template = SCREEN_STRINGS['players.title'][language].replace(' / {max}', '')
+  return messageText(template.replace('{n}', () => String(count)).replace('{server}', () => server))
+}
+
 const renderPlayers = (parts: Parts, model: Model<'playerList'>): void => {
   const { max, participants, server } = model
   const rows = ensureRows(parts.players.rows, participants.length)
@@ -405,7 +416,7 @@ const renderPlayers = (parts: Parts, model: Model<'playerList'>): void => {
     const participant = participants[index]
     writePlayerRow(row, valuesFor(participant, model.latency))
   }
-  writeLocalizedTextUsing(parts.players.title, (language) => screenText('players.title', language, { max, 'n': quantity(participants.length), server }))
+  writeLocalizedTextUsing(parts.players.title, (language) => playersTitle({ count: quantity(participants.length), language, max, server }))
 }
 
 const renderUnstable = (parts: Parts, model: Model<'unstable'>): void => {
