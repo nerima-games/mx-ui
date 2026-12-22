@@ -105,6 +105,7 @@ describe('public API surface', () => {
       const contract = [
         'HeldToolScreenInputSchema',
         'createHeldToolScreenView',
+        'createTouchControlsView',
         'heldToolHidesHud',
         'uiStages',
         'makeUiStages',

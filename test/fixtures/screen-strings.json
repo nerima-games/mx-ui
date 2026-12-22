@@ -1282,6 +1282,10 @@
    "ja": "時計: {phase}",
    "en": "Clock: {phase}"
   },
+  "held.clockSpinning": {
+    "en": "The clock is spinning",
+    "ja": "時計が回り続けています"
+  },
   "held.compassLabel": {
    "ja": "初期地点は{dir}",
    "en": "World spawn is to the {dir}"
@@ -2629,6 +2633,10 @@
   "touch.stick": {
    "ja": "移動スティック",
    "en": "Movement stick"
+  },
+  "touch.use": {
+    "en": "Use",
+    "ja": "使う"
   },
   "trade.bulkConfirm": {
    "ja": "{give} を渡して {get} を受け取ります",

@@ -2,3 +2,5 @@ export { HeldToolScreenInputSchema, heldToolHidesHud } from '../domain/held-tool
 export type { HeldToolScreenInput, HeldToolScreenInputEncoded } from '../domain/held-tool-screen.js'
 export { createHeldToolScreenView } from '../application/held-tool-screen-view.js'
 export type { HeldToolScreenView } from '../application/held-tool-screen-view.js'
+export { createTouchControlsView } from '../application/touch-controls-view.js'
+export type { TouchControlsElements, TouchControlsModel, TouchControlsView } from '../application/touch-controls-view.js'

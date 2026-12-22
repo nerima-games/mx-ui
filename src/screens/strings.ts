@@ -1279,6 +1279,10 @@ export const SCREEN_STRINGS = {
     "en": "Clock: {phase}",
     "ja": "時計: {phase}"
   },
+  "held.clockSpinning": {
+    "en": "The clock is spinning",
+    "ja": "時計が回り続けています"
+  },
   "held.compassLabel": {
     "en": "World spawn is to the {dir}",
     "ja": "初期地点は{dir}"
@@ -2632,6 +2636,10 @@ export const SCREEN_STRINGS = {
   "touch.stick": {
     "en": "Movement stick",
     "ja": "移動スティック"
+  },
+  "touch.use": {
+    "en": "Use",
+    "ja": "使う"
   },
   "trade.bulkConfirm": {
     "en": "Give {give} and receive {get}",

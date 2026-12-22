@@ -415,6 +415,8 @@ The host remains responsible for mapping authoritative game state into this inpu
 
 For S32, create a view once with `createHeldToolScreenView`. Project each current gameplay observation into `HeldToolScreenInput` and call `view.render(input, language)` for each rendered frame. Pass a compass target's `bearingRadians` unchanged: positive is left, and gameplay wraps it to `(-π, π]`. Pass the clock's unshifted `dayFraction` in `[0, 1)`, where 0 is midnight. Map missing map data to `mapUnavailable`, and do not reuse a previous observation when a frame fails. The view exposes `data-screen="S32"` and `data-screen-state` for `map`, `compass`, `clock`, and active `spyglass`; missing map data exposes `data-held-tool-status="unavailable"`. When `heldToolHidesHud(input)` returns true, the host hides the HUD, crosshair, crosshair feedback, and goal tracker, while retaining captions, save indication, notifications, chat, and touch controls. The view supplies visually hidden accessible names and screen markers; mc-render and the host own the map pixels, instrument animation, spyglass vignette, field of view, and sensitivity.
 
+For S29, create a view once with `createTouchControlsView` and call `view.render({ visible, sneak, use }, language)`. Register `view.elements` as touch targets; the view reads no input events. Register `elements.use` for the `use` action and pass press and release to the same path as the secondary mouse button. Set `use` to `released` or `pressed` only while the player holds a spyglass, taking `pressed` from the spyglass state rather than the finger. A visible view exposes `data-screen="S29"` and `data-screen-state="default"`. Position the parent element so that the view can fill it.
+
 ### `application/**` (DOM layer; includes both **provisional contract** and **internal (visible)** APIs)
 
 `application/` turns `domain/` projections into DOM elements. It imports `domain/`, with no reverse dependency; `test/dom-surface.test.ts` pins this boundary.
@@ -426,6 +428,7 @@ For S32, create a view once with `createHeldToolScreenView`. Project each curren
 | `application/goal-tracker-view.ts` | `createGoalTrackerView` / `GoalTrackerView` | function + type | **Provisional contract** |
 | `application/crosshair-feedback-view.ts` | `createCrosshairFeedbackView` / `CrosshairFeedbackView` | function + type | **Provisional contract** |
 | `application/held-tool-screen-view.ts` | `createHeldToolScreenView` / `HeldToolScreenView` / `HeldToolScreenInput` / `HeldToolScreenInputSchema` / `heldToolHidesHud` | functions + types + schema | **Provisional contract** |
+| `application/touch-controls-view.ts` | `createTouchControlsView` / `TouchControlsView` / `TouchControlsModel` / `TouchControlsElements` | function + types | **Provisional contract** |
 | `domain/crosshair-feedback.ts` | `advanceTimedCrosshair` / `initialTimedCrosshairState` / `CrosshairFeedback` / `TimedCrosshairEvent` / `TimedCrosshairState` | functions + types | **Provisional contract** |
 | `application/ui-localization.ts` | `writeLocalizedAttributeUsing` | function | **Provisional contract** |
 | `application/caption-view.ts` | `createCaptionView` / `CaptionView` | 関数 + type | **契約(暫定)** |
