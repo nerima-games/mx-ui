@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.15.0
+
+### Minor Changes
+
+- Add the S29 touch controls view with a hold-to-use button, and name a spinning clock.
+
 ## 0.14.0
 
 ### Minor Changes
