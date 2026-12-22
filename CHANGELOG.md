@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.14.0
+
+### Minor Changes
+
+- Allow save indicators to omit the export action and last successful save time.
+
 ## 0.13.0
 
 ### Minor Changes
