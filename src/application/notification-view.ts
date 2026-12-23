@@ -87,9 +87,8 @@ const fillSlot = (queue: Queue, slot: Slot, notification: Notification): void =>
   slot.open = null
   if (notification.kind === 'screenshot') { slot.open = notification.open; slot.button.removeAttribute('hidden') } else { slot.button.setAttribute('hidden', '') }
   Object.entries({ 'box-shadow': `inset 0 0 0 2px ${colors[notification.kind]}`, color: PALETTE_VAR.ink, order: String(-queue.sequence) }).forEach(([key, value]) => slot.root.style.setProperty(key, value))
-  slot.root.setAttribute('role', roles[notification.kind])
   labelSlot(slot, notification.text)
-  slot.root.setAttribute('data-testid', `toast-${notification.kind}`)
+  Object.entries({ 'data-testid': `toast-${notification.kind}`, role: roles[notification.kind] }).forEach(([key, value]) => slot.root.setAttribute(key, value))
   slot.root.removeAttribute('hidden')
 }
 const push = (queue: Queue, notification: Notification): void => {

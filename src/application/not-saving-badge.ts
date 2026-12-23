@@ -1,6 +1,6 @@
-import { type DomElement, type DomElementFactory } from './dom-surface.js'
-import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
+import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
+import { attributeCell, textCell, writeHidden, writeText } from './dom-write.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
 import type { UiLanguage } from '../domain/ui-language.js'
 

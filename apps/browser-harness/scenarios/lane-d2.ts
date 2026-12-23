@@ -69,12 +69,19 @@ const notifications: ReadonlyArray<ScenarioDefinition> = ['default', 'system'].m
       view.push({ kind: 'inventoryFull', item: id('stone'), text: text('持ち物がいっぱいです') })
       view.push({ kind: 'bedMissing', text: text('ベッドが見つからないか、ふさがれていました') })
       view.push({ kind: 'travelFailed', text: text('移動できませんでした') })
-      createNotSavingBadge(context.factory, root).render(true, context.environment.lang ?? 'ja')
     }
     const setTime = (seconds: number): void => { now = seconds; view.update() }
     return { root, setTime, dispose: view.dispose, viewModel: () => ({ now, variant }) }
   },
 }))
+const notSaving: ScenarioDefinition = {
+  screen: 'd2', id: 'not-saving', title: 'Not saving', surface: 'S28', isDefault: false,
+  mount: (context) => {
+    const view = createNotSavingBadge(context.factory, context.host)
+    view.render(true, context.environment.lang ?? 'ja')
+    return { root: view.root, setTime: () => null, dispose: view.dispose, viewModel: () => ({ notSaving: true }) }
+  },
+}
 const targets = [
   ['log', '原木', 'oak_log', 'axis: y'],
   ['stone', '石', 'stone', '落ちる: いいえ（木のツルハシ以上が必要）'],
@@ -94,4 +101,4 @@ const debugScenarios: ReadonlyArray<ScenarioDefinition> = targets.map(([key, nam
     return { root: view.root, setTime: () => null, dispose: () => null, viewModel: () => ({ detail, identifier, name }) }
   },
 }))
-export const LANE_D2_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [...saveScenarios, saveWithoutHistory, ...notifications, ...debugScenarios]
+export const LANE_D2_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [...saveScenarios, saveWithoutHistory, ...notifications, notSaving, ...debugScenarios]

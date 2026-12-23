@@ -27,11 +27,11 @@ test('shows the Japanese save failure alert within ten seconds', async ({ page }
   await expect(alert.getByRole('button', { name: 'もう一度保存' })).toBeVisible()
 })
 
-test('gallery mounts all twelve states', async ({ page }) => {
-  expect(LANE_D2_SCENARIOS).toHaveLength(12)
+test('gallery mounts all thirteen states', async ({ page }) => {
+  expect(LANE_D2_SCENARIOS).toHaveLength(13)
   await page.goto(buildHarnessUrl({ screen: 'd2', layout: 'gallery', lang: 'ja' }))
-  await expect(page.locator('html')).toHaveAttribute('data-harness-ready', '12')
-  await expect(page.locator('[data-harness-host="d2"]')).toHaveCount(12)
+  await expect(page.locator('html')).toHaveAttribute('data-harness-ready', '13')
+  await expect(page.locator('[data-harness-host="d2"]')).toHaveCount(13)
 })
 
 test('omits export and last save history when unavailable', async ({ page }) => {
