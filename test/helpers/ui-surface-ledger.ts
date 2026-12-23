@@ -540,6 +540,7 @@ const surfaceEntries: ReadonlyArray<UiSurfaceLedgerEntry> = [
   { surfaceId: 'createTradeScreen', classification: 'composite', scenarioIds: ['S24/default'], hasTimeInput: false },
   { surfaceId: 'createNotificationView', classification: 'visual', scenarioIds: ['d2/notifications-default', 'd2/notifications-system'], hasTimeInput: true },
   { surfaceId: 'createDeathMarkerView', classification: 'visual', scenarioIds: ['d2/notifications-default'], hasTimeInput: false },
+  { surfaceId: 'createNotSavingBadge', classification: 'visual', scenarioIds: ['d2/notifications-system'], hasTimeInput: false },
   {
     surfaceId: 'createAchievementToastView',
     classification: 'visual',

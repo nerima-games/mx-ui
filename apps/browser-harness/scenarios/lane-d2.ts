@@ -3,6 +3,7 @@ import { AngleRadians } from '@nerima-games/mc-kernel'
 import { createDeathMarkerView } from '../../../src/application/notification-death-marker'
 import type { DomElement, DomHoverElement } from '../../../src/application/dom-surface'
 import { createDebugOverlayView } from '../../../src/application/debug-overlay-view'
+import { createNotSavingBadge } from '../../../src/application/not-saving-badge'
 import { createNotificationView } from '../../../src/application/notification-view'
 import { createSaveIndicator } from '../../../src/application/save-indicator'
 import { UiMessageTextSchema } from '../../../src/domain/ui-language'
@@ -67,6 +68,8 @@ const notifications: ReadonlyArray<ScenarioDefinition> = ['default', 'system'].m
     } else {
       view.push({ kind: 'inventoryFull', item: id('stone'), text: text('持ち物がいっぱいです') })
       view.push({ kind: 'bedMissing', text: text('ベッドが見つからないか、ふさがれていました') })
+      view.push({ kind: 'travelFailed', text: text('移動できませんでした') })
+      createNotSavingBadge(context.factory, root).render(true, context.environment.lang ?? 'ja')
     }
     const setTime = (seconds: number): void => { now = seconds; view.update() }
     return { root, setTime, dispose: view.dispose, viewModel: () => ({ now, variant }) }

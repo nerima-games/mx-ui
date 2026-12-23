@@ -492,6 +492,7 @@ describe('public API surface', () => {
         // component the palette survey's headline finding is about: `STATUS_OK`
         // and `STATUS_BUSY` reached no element until it existed, so dropping it
         // would put the survey's fix back to being about numbers (DN-UI-13g/h).
+        'createNotSavingBadge',
         'createSaveIndicator',
         'SAVE_STATUS_GLYPH',
         'SAVE_STATUS_LABEL',

@@ -417,6 +417,10 @@ For S32, create a view once with `createHeldToolScreenView`. Project each curren
 
 For S29, create a view once with `createTouchControlsView` and call `view.render({ visible, sneak, use }, language)`. Register `view.elements` as touch targets; the view reads no input events. Register `elements.use` for the `use` action and pass press and release to the same path as the secondary mouse button. Set `use` to `released` or `pressed` only while the player holds a spyglass, taking `pressed` from the spyglass state rather than the finger. A visible view exposes `data-screen="S29"` and `data-screen-state="default"`. Position the parent element so that the view can fill it.
 
+For the "Not saving" indicator, create a view once with `createNotSavingBadge(document, parent)` and call `view.render(notSaving, language)`. Pass `true` while progress cannot be saved, for example after the player chose to play without saving on the S30 `storage` screen; the badge stays until the host passes `false` or calls `dispose`. It positions itself at the top right, left of the notification column.
+
+`NotificationView.push` also accepts `spawnSet`, `reconnected` and `travelFailed`, each with the host's localized `text` (`toast.spawnSet`, `toast.reconnected`, `toast.travelFailed` in `SCREEN_STRINGS`). `travelFailed` is announced with `role="alert"`.
+
 ### `application/**` (DOM layer; includes both **provisional contract** and **internal (visible)** APIs)
 
 `application/` turns `domain/` projections into DOM elements. It imports `domain/`, with no reverse dependency; `test/dom-surface.test.ts` pins this boundary.
@@ -435,6 +439,7 @@ For S29, create a view once with `createTouchControlsView` and call `view.render
 | `application/inventory-view.ts` | `createInventoryView` / `InventoryView` | 関数 + type | **契約(暫定)** |
 | `application/save-indicator.ts` | `createSaveIndicator` / `SaveIndicator` / `SAVE_MESSAGES` / `SAVE_STATUS_GLYPH` / `SAVE_STATUS_LABEL` | 関数 + type + 定数 | **契約(暫定)** |
 | `application/notification-view.ts` | `createNotificationView` / `NotificationView` / `NotificationOptions` / `Notification` | 関数 + type | **契約(暫定)** |
+| `application/not-saving-badge.ts` | `createNotSavingBadge` / `NotSavingBadge` | function + type | **Provisional contract** |
 | `application/notification-death-marker.ts` | `createDeathMarkerView` / `DeathMarkerView` / `DeathMarker` | 関数 + type | **契約(暫定)** |
 | `application/accessibility-dom.ts` | `COLOR_VISION_ATTRIBUTE` / `ColorVisionCell` / `colorVisionCell` / `applyColorVision` / `createMotionPreferenceController` | constants + type + functions | **Provisional contract** |
 | `application/color-vision-filters.ts` | `ColorVisionFilterFailure` / `ColorVisionFilterController` / `createColorVisionFilterController` | type + functions | **Provisional contract** (creates SVG filters inside the root and applies them only to the specified canvas) |

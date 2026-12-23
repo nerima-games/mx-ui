@@ -92,6 +92,19 @@ describe('notification view', () => {
     button?.dispatch('click')
     expect(opened).toBe(1)
   })
+  it('announces a failed travel as an alert and restores the status role when the slot is reused', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    view.push({ kind: 'travelFailed', text: message("Couldn't travel") })
+    const [first] = fakeElement(view.root).children
+    expect(first?.attributes.get('role')).toBe('alert')
+    expect(first?.attributes.get('data-testid')).toBe('toast-travelFailed')
+    view.push({ kind: 'spawnSet', text: message('Respawn point set') })
+    view.push({ kind: 'reconnected', text: message('Reconnected') })
+    view.push({ kind: 'saved', text: message('Saved') })
+    expect(first?.attributes.get('data-testid')).toBe('toast-saved')
+    expect(first?.attributes.get('role')).toBe('status')
+  })
   it('draws a border for every notification kind', () => {
     const factory = fakeDocument()
     const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
@@ -102,6 +115,9 @@ describe('notification view', () => {
       [{ kind: 'saved', text: message('s') }, PALETTE_VAR.statusOk],
       [{ kind: 'inventoryFull', text: message('i'), item: identifier('stone') }, PALETTE_VAR.statusAlert],
       [{ kind: 'bedMissing', text: message('b') }, PALETTE_VAR.statusAlert],
+      [{ kind: 'spawnSet', text: message('p') }, PALETTE_VAR.statusOk],
+      [{ kind: 'reconnected', text: message('r') }, PALETTE_VAR.statusOk],
+      [{ kind: 'travelFailed', text: message('t') }, PALETTE_VAR.statusAlert],
     ] as const
     for (const [notification, color] of cases) {
       view.push(notification)

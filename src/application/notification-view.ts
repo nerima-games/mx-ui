@@ -8,7 +8,7 @@ import { Schema } from 'effect'
 import type { ScreenIdentifier } from '../screens/values.js'
 import type { UiQaMilliseconds } from '../domain/ui-qa.js'
 
-export type NotificationKind = 'advancement' | 'levelUp' | 'screenshot' | 'saved' | 'inventoryFull' | 'bedMissing'
+export type NotificationKind = 'advancement' | 'levelUp' | 'screenshot' | 'saved' | 'inventoryFull' | 'bedMissing' | 'spawnSet' | 'reconnected' | 'travelFailed'
 export type Notification =
   | Readonly<{ kind: Exclude<NotificationKind, 'inventoryFull' | 'screenshot'>; text: UiMessageText }>
   | Readonly<{ kind: 'inventoryFull'; item: ScreenIdentifier; text: UiMessageText }>
@@ -62,7 +62,7 @@ const prepareButton = (button: DomInteractiveElement, language: UiLanguage): voi
 const createSlot = (factory: DomElementFactory, queue: Queue): Slot => {
   const root = queue.options.createHoverElement(), text = factory.createElement('span'), button = factory.createElement('button')
   const slot: Slot = { active: false, button, hovered: false, last: queue.options.clock(), open: null, remaining: ZERO, root, sequence: ZERO, text }
-  Object.entries({ hidden: '', role: 'status' }).forEach(([key, value]) => root.setAttribute(key, value))
+  root.setAttribute('hidden', '')
   Object.entries({ background: PALETTE_VAR.scrim, 'box-sizing': 'border-box', padding: '10px 12px' }).forEach(([key, value]) => root.style.setProperty(key, value))
   Object.entries({ hidden: '', type: 'button' }).forEach(([key, value]) => button.setAttribute(key, value))
   prepareButton(button, queue.options.language)
@@ -78,7 +78,8 @@ const cooldownAllows = (queue: Queue, notification: Notification, now: UiQaMilli
   queue.inventoryShown.set(notification.item, now)
   return true
 }
-const colors: Readonly<Record<NotificationKind, string>> = { advancement: PALETTE_VAR.statusAlert, bedMissing: PALETTE_VAR.statusAlert, inventoryFull: PALETTE_VAR.statusAlert, levelUp: PALETTE_VAR.statusOk, saved: PALETTE_VAR.statusOk, screenshot: PALETTE_VAR.statusInfo }
+const colors: Readonly<Record<NotificationKind, string>> = { advancement: PALETTE_VAR.statusAlert, bedMissing: PALETTE_VAR.statusAlert, inventoryFull: PALETTE_VAR.statusAlert, levelUp: PALETTE_VAR.statusOk, reconnected: PALETTE_VAR.statusOk, saved: PALETTE_VAR.statusOk, screenshot: PALETTE_VAR.statusInfo, spawnSet: PALETTE_VAR.statusOk, travelFailed: PALETTE_VAR.statusAlert }
+const roles: Readonly<Record<NotificationKind, 'alert' | 'status'>> = { advancement: 'status', bedMissing: 'status', inventoryFull: 'status', levelUp: 'status', reconnected: 'status', saved: 'status', screenshot: 'status', spawnSet: 'status', travelFailed: 'alert' }
 const showRoot = (root: DomElement): void => { root.removeAttribute('hidden'); root.style.setProperty('display', 'flex') }
 const labelSlot = (slot: Slot, text: UiMessageText): void => { slot.text.textContent = text; slot.root.setAttribute('aria-label', text) }
 const fillSlot = (queue: Queue, slot: Slot, notification: Notification): void => {
@@ -86,6 +87,7 @@ const fillSlot = (queue: Queue, slot: Slot, notification: Notification): void =>
   slot.open = null
   if (notification.kind === 'screenshot') { slot.open = notification.open; slot.button.removeAttribute('hidden') } else { slot.button.setAttribute('hidden', '') }
   Object.entries({ 'box-shadow': `inset 0 0 0 2px ${colors[notification.kind]}`, color: PALETTE_VAR.ink, order: String(-queue.sequence) }).forEach(([key, value]) => slot.root.style.setProperty(key, value))
+  slot.root.setAttribute('role', roles[notification.kind])
   labelSlot(slot, notification.text)
   slot.root.setAttribute('data-testid', `toast-${notification.kind}`)
   slot.root.removeAttribute('hidden')
