@@ -5,9 +5,13 @@ import type { DomElement, DomHoverElement } from '../../../src/application/dom-s
 import { createDebugOverlayView } from '../../../src/application/debug-overlay-view'
 import { createNotSavingBadge } from '../../../src/application/not-saving-badge'
 import { createNotificationView } from '../../../src/application/notification-view'
+import { createGoalTrackerView } from '../../../src/application/goal-tracker-view'
+import { createHudView } from '../../../src/application/hud-view'
+import { SCREEN_STRINGS } from '../../../src/screens/strings'
 import { createSaveIndicator } from '../../../src/application/save-indicator'
 import { UiMessageTextSchema } from '../../../src/domain/ui-language'
 import { ScreenIdentifierSchema, ScreenNumberSchema } from '../../../src/screens/values'
+import { crowdedHudModel } from './crowded-hud-fixture'
 import { saveActions, saveFixture, saveTime } from './save-status-fixture'
 import type { ScenarioContext, ScenarioDefinition } from '../scenario-types'
 
@@ -82,6 +86,40 @@ const notSaving: ScenarioDefinition = {
     return { root: view.root, setTime: () => null, dispose: view.dispose, viewModel: () => ({ notSaving: true }) }
   },
 }
+const goalText = (key: 'goal.1' | 'goal.1.1' | 'goal.1.2' | 'goal.1.3' | 'goal.1.4' | 'goal.1.5' | 'goal.1.hint.1', language: 'ja' | 'en') => text(SCREEN_STRINGS[key][language].replace('{n}', '1'))
+const notSavingCrowded: ScenarioDefinition = {
+  screen: 'd2', id: 'not-saving-crowded', title: 'Not saving with the persistent HUD', surface: 'S28-crowded', isDefault: false,
+  mount: (context) => {
+    const language = context.environment.lang ?? 'ja'
+    const root = context.factory.createElement('div')
+    root.setAttribute('data-mx-ui', 'd2-crowded')
+    root.setAttribute('data-screen', 'S28-crowded')
+    root.style.setProperty('position', 'fixed')
+    root.style.setProperty('inset', '0')
+    context.host.appendChild(root)
+    const hud = createHudView(context.factory, root, context.environment.motion)
+    hud.root.style.setProperty('position', 'fixed')
+    hud.root.style.setProperty('bottom', '0')
+    hud.root.style.setProperty('width', '100%')
+    hud.render(crowdedHudModel())
+    const goals = createGoalTrackerView(context.factory, root)
+    goals.render({ title: goalText('goal.1', language), stages: [
+      { text: goalText('goal.1.1', language), status: 'current', hint: goalText('goal.1.hint.1', language) },
+      { text: goalText('goal.1.2', language), status: 'pending' },
+      { text: goalText('goal.1.3', language), status: 'pending' },
+      { text: goalText('goal.1.4', language), status: 'pending' },
+      { text: goalText('goal.1.5', language), status: 'pending' },
+    ] }, language)
+    createDeathMarkerView(context.factory, root).render({ distance: numberValue(84), bearing: AngleRadians(0.5), belowBoss: true }, language)
+    const notificationsView = createNotificationView(context.factory, root, { clock: () => saveTime(context.time), createHoverElement: () => createHover(context), language })
+    notificationsView.push({ kind: 'screenshot', text: text('スクリーンショットを保存しました'), open: () => null })
+    notificationsView.push({ kind: 'bedMissing', text: text('ベッドが見つからないか、ふさがれていました') })
+    notificationsView.push({ kind: 'travelFailed', text: text('移動できませんでした') })
+    const badge = createNotSavingBadge(context.factory, root)
+    badge.render(true, language)
+    return { root, setTime: () => null, dispose: () => { goals.destroy(); notificationsView.dispose(); badge.dispose() }, viewModel: () => ({ notSaving: true }) }
+  },
+}
 const targets = [
   ['log', '原木', 'oak_log', 'axis: y'],
   ['stone', '石', 'stone', '落ちる: いいえ（木のツルハシ以上が必要）'],
@@ -101,4 +139,4 @@ const debugScenarios: ReadonlyArray<ScenarioDefinition> = targets.map(([key, nam
     return { root: view.root, setTime: () => null, dispose: () => null, viewModel: () => ({ detail, identifier, name }) }
   },
 }))
-export const LANE_D2_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [...saveScenarios, saveWithoutHistory, ...notifications, notSaving, ...debugScenarios]
+export const LANE_D2_SCENARIOS: ReadonlyArray<ScenarioDefinition> = [...saveScenarios, saveWithoutHistory, ...notifications, notSaving, notSavingCrowded, ...debugScenarios]

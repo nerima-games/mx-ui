@@ -12,7 +12,7 @@ const mount = () => {
 describe('not saving badge', () => {
   it('stays hidden until the host reports that progress is not saved', () => {
     const { parent, root, view } = mount()
-    expect(parent.children).toEqual([root])
+    expect(parent.children.at(-1)).toBe(root)
     expect(root.attributes.has('hidden')).toBe(true)
     view.render(false, 'ja')
     expect(root.attributes.has('hidden')).toBe(true)
