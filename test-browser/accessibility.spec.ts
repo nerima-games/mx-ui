@@ -676,6 +676,7 @@ const SURFACE_ACCESSIBILITY_CONTRACTS: Readonly<Record<string, SurfaceAccessibil
     marker: 'recipe-book',
     anchors: [{ role: 'region', name: 'Recipe book', root: true, implicitRole: true }],
   },
+  createNotSavingBadge: { marker: 'not-saving-badge', anchors: [{ role: 'status', root: true }] },
   createSaveIndicator: { marker: 'save-indicator', anchors: [] },
   createSessionOverlays: { marker: 'session-overlays', anchors: [] },
   createSettingsView: {
