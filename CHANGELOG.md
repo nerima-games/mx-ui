@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.17.0
+
+### Minor Changes
+
+- Add `createNotSavingBadge` for the persistent "Not saving" indicator, and the notification kinds `spawnSet`, `reconnected` and `travelFailed`.
+
 ## 0.16.0
 
 ### Minor Changes
