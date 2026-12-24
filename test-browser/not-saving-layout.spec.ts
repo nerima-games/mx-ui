@@ -25,6 +25,8 @@ for (const [width, height] of [[1280, 720], [932, 430], [844, 390], [667, 375]] 
         throw new Error('the badge and the death marker must both be drawn')
       }
       const drawn = await Promise.all(OTHER_HUD.map(async (name) => ({ name, others: await boxes(page, `[data-mx-ui="${name}"]`) })))
+      // The vitals container spans the screen, so only what it draws counts.
+      drawn.push({ name: 'vitals', others: await boxes(page, '[data-mx-ui="vitals"] *:not(:has(*))') })
       for (const { name, others } of drawn) {
         expect(others.length, name).toBeGreaterThan(0)
         for (const other of others) {
