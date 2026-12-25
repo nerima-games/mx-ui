@@ -1,5 +1,23 @@
 # @nerima-games/mx-ui
 
+## 0.18.0
+
+### Minor Changes
+
+- List the `milk_bucket` item under the creative inventory's food category and move to the mc-kernel release that defines it.
+
+- Say what killed the player in a full sentence on the death screen.
+  
+  - `HudPresentationSnapshot` gains optional `deathMob` (entity type ID) and `deathFallBlocks`.
+  - Drowning, starvation, lava, fire, explosion and void deaths use their sentence without any host change.
+  - A mob or fall death without its detail keeps the short label.
+
+- Keep each world row to its play button and one "…" button.
+  
+  - The "…" button opens rename, duplicate, export and delete, in that order. Escape closes them.
+  - A row now holds two direct buttons and a `role="group"` element with the other four. A host that styles or presses row buttons by position must follow.
+  - The storage line shows sizes as KB, MB, GB or TB instead of plain byte counts.
+
 ## 0.17.0
 
 ### Minor Changes
