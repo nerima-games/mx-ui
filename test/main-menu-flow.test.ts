@@ -36,9 +36,9 @@ describe('main menu flow', () => {
     const list = required(document.querySelector('[data-screen="S03"]'))
     expect(list.hasAttribute('hidden')).toBe(false)
     const row = required(list.querySelector('article'))
-    required(row.querySelectorAll<HTMLButtonElement>('button')[1]).click()
+    required([...row.querySelectorAll('button')].find((button) => button.textContent === 'Export to File')).click()
     expect(callbacks.onExportWorld).toHaveBeenCalledWith(world)
-    required(row.querySelectorAll<HTMLButtonElement>('button')[2]).click()
+    required([...row.querySelectorAll('button')].find((button) => button.textContent === 'Delete…')).click()
     const confirmName = required(list.querySelector<HTMLInputElement>('[data-testid="input-S03-confirm-name"]'))
     confirmName.value = 'World'
     confirmName.dispatchEvent(new (required(document.defaultView).Event)('input'))

@@ -156,7 +156,7 @@ const mountWorldList = (context: ScenarioContext, worlds: ReadonlyArray<WorldLis
   view.render(worlds)
   if (typeof HTMLElement !== 'undefined' && context.host instanceof HTMLElement) {
     applyUiLanguage(context.host, context.environment.lang ?? 'en')
-    if (showDelete) { context.host.querySelectorAll<HTMLButtonElement>('article button')[2]?.click() }
+    if (showDelete) { context.host.querySelector<HTMLButtonElement>('article [role="group"] > button:last-child')?.click() }
   }
   return { root: view.root, setTime: () => undefined, dispose: view.destroy, viewModel: () => worlds }
 }
