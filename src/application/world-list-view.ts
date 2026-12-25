@@ -1,3 +1,4 @@
+import { ByteCountSchema, byteSizeText } from '../domain/byte-size.js'
 import { type DomElement, type DomElementFactory, type DomInputElement, type DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
@@ -27,7 +28,8 @@ type WorldListCallbacks = {
   readonly back: () => void
 }
 type Listener = { readonly element: DomInteractiveElement; readonly type: string; readonly listener: EventListener }
-type ListParts = { readonly factory: DomElementFactory; readonly root: DomElement; readonly panel: DomElement; readonly listeners: Array<Listener> }
+type RowMenu = { readonly more: DomInteractiveElement; readonly root: DomElement; readonly setOpen: (open: boolean) => void }
+type ListParts = { readonly menu: { open: RowMenu | null }; readonly factory: DomElementFactory; readonly root: DomElement; readonly panel: DomElement; readonly listeners: Array<Listener> }
 type RowActions = { readonly play: (world: WorldListItem) => void; readonly exportWorld: (world: WorldListItem) => void; readonly remove: (world: WorldListItem) => void; readonly rename: (world: WorldListItem) => void; readonly duplicate: (world: WorldListItem) => void; readonly canRename: boolean; readonly canDuplicate: boolean }
 const ZERO = 0
 const ONE = 1
@@ -35,6 +37,7 @@ const PERCENT = 100
 const STORAGE_WARNING = 0.9
 const KANA_OFFSET = 0x60
 const decode = Schema.decodeUnknownSync(UiMessageTextSchema)
+const byteCount = Schema.decodeUnknownSync(ByteCountSchema)
 const localized = (key: ScreenStringKey, language: UiLanguage) => decode(SCREEN_STRINGS[key][language])
 const searchable = (value: string): string => value.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, (character) => String.fromCharCode(character.charCodeAt(ZERO) + KANA_OFFSET))
 const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>): void => {
@@ -43,6 +46,20 @@ const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>
 const bind = (parts: ListParts, entry: Listener): void => {
   entry.element.addEventListener(entry.type, entry.listener)
   parts.listeners.push(entry)
+}
+const closeMenu = (parts: ListParts): void => {
+  parts.menu.open?.setOpen(false)
+  parts.menu.open = null
+}
+/** Escape closes an open menu from any control. The host leaves the screen on an Escape nobody prevented. */
+const bindMenuEscape = (parts: ListParts, element: DomInteractiveElement): void => {
+  bind(parts, { element, listener: (event) => {
+    const { open } = parts.menu
+    if (open === null || Reflect.get(event, 'key') !== 'Escape') { return }
+    event.preventDefault()
+    closeMenu(parts)
+    open.more.focus()
+  }, type: 'keydown' })
 }
 const createRoot = (factory: DomElementFactory, parent: DomElement): DomElement => {
   const root = factory.createElement('section')
@@ -60,13 +77,15 @@ const createPanel = (factory: DomElementFactory, root: DomElement): DomElement =
   root.appendChild(panel)
   return panel
 }
+const BUTTON_STYLES = { 'background-color': '#2A2F3A', border: '2px solid #0A0B0E', color: '#F2EFE6', 'min-height': '44px', padding: '0 12px' }
 const createButton = (parts: ListParts, options: { readonly container: DomElement; readonly key: ScreenStringKey; readonly action: () => void }): DomInteractiveElement => {
   const element = parts.factory.createElement('button')
   inheritUiLanguage(parts.root, element)
   element.setAttribute('type', 'button')
-  setStyles(element, { 'background-color': '#2A2F3A', border: '2px solid #0A0B0E', color: '#F2EFE6', 'min-height': '44px', padding: '0 12px' })
+  setStyles(element, BUTTON_STYLES)
   writeLocalizedTextUsing(textCell(element), (language) => localized(options.key, language))
   bind(parts, { element, listener: options.action, type: 'click' })
+  bindMenuEscape(parts, element)
   options.container.appendChild(element)
   return element
 }
@@ -84,6 +103,7 @@ const createSearch = (parts: ListParts): DomInputElement => {
   search.setAttribute('type', 'search')
   search.setAttribute('data-testid', 'input-S03-search')
   setStyles(search, { 'min-height': 'var(--ui-hit-min, 44px)' })
+  bindMenuEscape(parts, search)
   attachLabeledInput(parts, { container: parts.panel, input: search, label: (language) => localized('worlds.search', language) })
   return search
 }
@@ -214,16 +234,65 @@ const available = (world: WorldListItem): boolean => world.access !== 'locked' &
 const createRowPrimary = (parts: ListParts, row: ReturnType<typeof createRowElement>, options: { readonly state: RowState; readonly actions: RowActions }) => {
   const { actions, state } = options
   const play = createButton(parts, { action: () => { if (available(state.world)) { actions.play(state.world) } }, container: row.root, key: 'worlds.play' })
-  createButton(parts, { action: () => actions.exportWorld(state.world), container: row.root, key: 'worlds.export' })
-  createButton(parts, { action: () => actions.remove(state.world), container: row.root, key: 'worlds.deleteConfirm' })
   return play
 }
-const createRowOther = (parts: ListParts, row: ReturnType<typeof createRowElement>, options: { readonly state: RowState; readonly actions: RowActions }): void => {
+const createMenuGroup = (parts: ListParts): DomElement => {
+  const root = parts.factory.createElement('div')
+  root.setAttribute('role', 'group')
+  root.setAttribute('hidden', '')
+  return root
+}
+const createMenuButton = (parts: ListParts): DomInteractiveElement => {
+  const more = parts.factory.createElement('button')
+  more.setAttribute('type', 'button')
+  more.setAttribute('aria-expanded', 'false')
+  more.textContent = '…'
+  setStyles(more, { ...BUTTON_STYLES, 'min-width': '44px' })
+  return more
+}
+const createRowMenu = (parts: ListParts, row: ReturnType<typeof createRowElement>): RowMenu => {
+  const root = createMenuGroup(parts)
+  const more = createMenuButton(parts)
+  for (const element of [more, root]) {
+    localizedAria(parts, { element, key: 'worlds.more', parent: root })
+    row.root.appendChild(element)
+  }
+  const setOpen = (open: boolean): void => {
+    more.setAttribute('aria-expanded', String(open))
+    if (open) { root.removeAttribute('hidden') } else { root.setAttribute('hidden', '') }
+  }
+  return { more, root, setOpen }
+}
+const addMenuItems = (parts: ListParts, menu: RowMenu, options: { readonly state: RowState; readonly actions: RowActions }): void => {
   const { actions, state } = options
-  const rename = createButton(parts, { action: () => actions.rename(state.world), container: row.root, key: 'worlds.rename' })
+  const addItem = (key: ScreenStringKey, action: (world: WorldListItem) => void): DomInteractiveElement => createButton(parts, { action: () => {
+    closeMenu(parts)
+    menu.more.focus()
+    action(state.world)
+  }, container: menu.root, key })
+  const rename = addItem('worlds.rename', actions.rename)
   if (!actions.canRename) { rename.setAttribute('disabled', '') }
-  const duplicate = createButton(parts, { action: () => actions.duplicate(state.world), container: row.root, key: 'worlds.duplicate' })
+  const duplicate = addItem('worlds.duplicate', actions.duplicate)
   if (!actions.canDuplicate) { duplicate.setAttribute('disabled', '') }
+  addItem('worlds.export', actions.exportWorld)
+  addItem('worlds.delete', actions.remove)
+}
+const bindMenuToggle = (parts: ListParts, menu: RowMenu): void => {
+  bind(parts, { element: menu.more, listener: () => {
+    const opens = parts.menu.open !== menu
+    closeMenu(parts)
+    if (!opens) { return }
+    menu.setOpen(true)
+    parts.menu.open = menu
+    // Safari does not focus a button on click, and Escape needs the focus inside.
+    menu.more.focus()
+  }, type: 'click' })
+  bindMenuEscape(parts, menu.more)
+}
+const createRowOther = (parts: ListParts, row: ReturnType<typeof createRowElement>, options: { readonly state: RowState; readonly actions: RowActions }): void => {
+  const menu = createRowMenu(parts, row)
+  addMenuItems(parts, menu, options)
+  bindMenuToggle(parts, menu)
 }
 const createRow = (parts: ListParts, list: DomElement, options: { readonly world: WorldListItem; readonly actions: RowActions }) => {
   const row = createRowElement(parts, list)
@@ -264,8 +333,8 @@ const storageDescription = (storage: WorldListStorage | undefined, language: UiL
   if (typeof storage === 'undefined') { return decode('') }
   let percent = ZERO
   if (storage.total > ZERO) { percent = Math.round(storage.used / storage.total * PERCENT) }
-  const origin = SCREEN_STRINGS['worlds.storageOrigin'][language].replace('{used}', String(storage.used)).replace('{total}', String(storage.total)).replace('{pct}', String(percent))
-  const own = SCREEN_STRINGS['worlds.storageMine'][language].replace('{mine}', String(storage.worldBytes))
+  const origin = SCREEN_STRINGS['worlds.storageOrigin'][language].replace('{used}', byteSizeText(byteCount(storage.used))).replace('{total}', byteSizeText(byteCount(storage.total))).replace('{pct}', String(percent))
+  const own = SCREEN_STRINGS['worlds.storageMine'][language].replace('{mine}', byteSizeText(byteCount(storage.worldBytes)))
   return decode(`${origin} · ${own}`)
 }
 const storagePercent = (storage: WorldListStorage): number => {
@@ -301,19 +370,20 @@ class WorldListController implements WorldListView {
   private readonly callbacks: WorldListCallbacks
   private readonly rows = new Map<WorldListItem['sessionId'], WorldRow>()
   private worlds: ReadonlyArray<WorldListItem> = []
+  private order: ReadonlyArray<WorldListItem['sessionId']> = []
   private deleting: WorldListItem | null = null
   private renaming: WorldListItem | null = null
 
   constructor(factory: DomElementFactory, parent: DomElement, callbacks: WorldListCallbacks) {
     this.callbacks = callbacks
     this.root = createRoot(factory, parent)
-    this.parts = { factory, listeners: [], panel: createPanel(factory, this.root), root: this.root }
+    this.parts = { factory, listeners: [], menu: { open: null }, panel: createPanel(factory, this.root), root: this.root }
     this.elements = createListElements(this.parts)
     const actions = this.dialogActions()
     this.deleteDialog = createDeleteDialog(this.parts, actions)
     this.renameDialog = createRenameDialog(this.parts, actions)
     this.footer = createFooter(this.parts, callbacks)
-    bind(this.parts, { element: this.elements.search, listener: () => this.update(), type: 'input' })
+    bind(this.parts, { element: this.elements.search, listener: () => { closeMenu(this.parts); this.update() }, type: 'input' })
   }
   private dialogActions(): DialogActions {
     return {
@@ -376,19 +446,28 @@ class WorldListController implements WorldListView {
   private hideMissing(ids: ReadonlySet<WorldListItem['sessionId']>): void {
     for (const [id, row] of this.rows) { if (!ids.has(id)) { writeHidden(row.hidden, true) } }
   }
-  private updateWorld(world: WorldListItem): boolean {
+  private updateWorld(world: WorldListItem, isMoved: boolean): boolean {
     const row = this.getRow(world)
-    this.elements.list.appendChild(row.root)
+    if (isMoved) { this.elements.list.appendChild(row.root) }
     return updateRow(row, world, this.elements.search.value)
+  }
+  private updateWorlds(sorted: ReadonlyArray<WorldListItem>, ids: ReadonlySet<WorldListItem['sessionId']>): number {
+    // Moving a row drops the focus from it, so only the rows from the first change on move.
+    // Hidden rows of missing worlds stay before the listed ones.
+    let isMoved = this.order.some((id) => !ids.has(id))
+    let matches = ZERO
+    for (const [index, world] of sorted.entries()) {
+      isMoved ||= this.order[index] !== world.sessionId
+      if (this.updateWorld(world, isMoved)) { matches += ONE }
+    }
+    this.order = [...ids]
+    return matches
   }
   private update(): void {
     const sorted = [...this.worlds].sort((left, right) => (right.lastPlayed ?? ZERO) - (left.lastPlayed ?? ZERO))
     const ids = new Set(sorted.map((world) => world.sessionId))
     this.hideMissing(ids)
-    let matches = ZERO
-    for (const world of sorted) {
-      if (this.updateWorld(world)) { matches += ONE }
-    }
+    const matches = this.updateWorlds(sorted, ids)
     if (matches === ZERO) { this.elements.empty.removeAttribute('hidden') } else { this.elements.empty.setAttribute('hidden', '') }
   }
   readonly render = (worlds: ReadonlyArray<WorldListItem>, storage?: WorldListStorage): void => {

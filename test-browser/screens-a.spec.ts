@@ -82,6 +82,23 @@ test('startup errors expose recovery actions', async ({ page }) => {
   await expect(screen.getByTestId('btn-S30-playWithoutSaving')).toBeVisible()
 })
 
+test('the other actions of a world open and run from the keyboard', async ({ page }) => {
+  await page.goto('/S03/default?lang=ja')
+  const row = page.locator('[data-harness-host="S03"][data-harness-scenario="default"] article').first()
+  await expect(row.getByRole('button')).toHaveCount(2)
+  await row.getByRole('button', { name: 'その他', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(row.getByRole('button', { name: 'ファイルに書き出す', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(row.getByRole('button')).toHaveCount(2)
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(row.getByRole('button', { name: 'ファイルに書き出す', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-harness-host="S03"][data-harness-scenario="default"]').getByRole('alertdialog')).toBeVisible()
+})
+
 test('canonical screen paths open the requested state', async ({ page }) => {
   await page.goto('/S02/default?lang=ja')
   await expect(page.locator('[data-harness-host="S02"][data-harness-scenario="default"]').getByTestId('input-S02-name')).toHaveValue('新しいワールド')
