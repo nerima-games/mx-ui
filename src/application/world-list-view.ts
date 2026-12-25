@@ -1,3 +1,4 @@
+import { ByteCountSchema, byteSizeText } from '../domain/byte-size.js'
 import { type DomElement, type DomElementFactory, type DomInputElement, type DomInteractiveElement } from './dom-surface.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import { SCREEN_STRINGS, type ScreenStringKey } from '../screens/strings.js'
@@ -8,7 +9,6 @@ import { inheritUiLanguage, writeLocalizedTextUsing } from './ui-localization.js
 import { localizedAria, tooNewText } from './main-menu-localization.js'
 import type { SavedWorld } from '../domain/main-menu.js'
 import { Schema } from 'effect'
-import { byteSizeText } from '../domain/byte-size.js'
 
 export type WorldListItem = SavedWorld & { readonly lastPlayed?: ScreenNumber; readonly description?: UiMessageText; readonly playTime?: UiMessageText }
 export type WorldListStorage = { readonly used: ScreenIndex; readonly total: ScreenIndex; readonly worldBytes: ScreenIndex; readonly persistenceGranted: boolean }
@@ -37,6 +37,7 @@ const PERCENT = 100
 const STORAGE_WARNING = 0.9
 const KANA_OFFSET = 0x60
 const decode = Schema.decodeUnknownSync(UiMessageTextSchema)
+const byteCount = Schema.decodeUnknownSync(ByteCountSchema)
 const localized = (key: ScreenStringKey, language: UiLanguage) => decode(SCREEN_STRINGS[key][language])
 const searchable = (value: string): string => value.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, (character) => String.fromCharCode(character.charCodeAt(ZERO) + KANA_OFFSET))
 const setStyles = (element: DomElement, styles: Readonly<Record<string, string>>): void => {
@@ -332,8 +333,8 @@ const storageDescription = (storage: WorldListStorage | undefined, language: UiL
   if (typeof storage === 'undefined') { return decode('') }
   let percent = ZERO
   if (storage.total > ZERO) { percent = Math.round(storage.used / storage.total * PERCENT) }
-  const origin = SCREEN_STRINGS['worlds.storageOrigin'][language].replace('{used}', byteSizeText(storage.used)).replace('{total}', byteSizeText(storage.total)).replace('{pct}', String(percent))
-  const own = SCREEN_STRINGS['worlds.storageMine'][language].replace('{mine}', byteSizeText(storage.worldBytes))
+  const origin = SCREEN_STRINGS['worlds.storageOrigin'][language].replace('{used}', byteSizeText(byteCount(storage.used))).replace('{total}', byteSizeText(byteCount(storage.total))).replace('{pct}', String(percent))
+  const own = SCREEN_STRINGS['worlds.storageMine'][language].replace('{mine}', byteSizeText(byteCount(storage.worldBytes)))
   return decode(`${origin} · ${own}`)
 }
 const storagePercent = (storage: WorldListStorage): number => {
