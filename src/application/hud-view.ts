@@ -105,7 +105,7 @@ import {
   setSlotTabStop,
   updateSlotElement,
 } from './slot-element.js'
-import { type UiLanguage, type UiMessageKey, UiMessageTextSchema, type UiMessageValues, translateUiMessage } from '../domain/ui-language.js'
+import { type UiLanguage, type UiMessageKey, UiMessageTextSchema, type UiMessageValues } from '../domain/ui-language.js'
 import {
   inheritUiLanguage,
   setLocalizedAttribute,
@@ -118,6 +118,7 @@ import {
 } from './ui-localization.js'
 import { isItemDisplayNameResult, itemDisplayNameText, itemDisplayNameValue } from './item-display-name.js'
 import { SCREEN_STRINGS } from '../screens/strings.js'
+import { deathCauseText } from './death-cause-text.js'
 
 /**
  * How long the XP bar takes to slide, at full motion.
@@ -753,18 +754,14 @@ const renderHudSunsetWarning = (
 }
 
 const renderDeathCause = (cells: HudCells, model: HudViewModel): void => {
-  const cause = model.presentation?.deathCause
-  if (!model.dead || typeof cause === 'undefined') {
+  const { presentation } = model
+  const cause = presentation?.deathCause
+  if (!model.dead || typeof presentation === 'undefined' || typeof cause === 'undefined') {
     writeHidden(cells.deathCauseHidden, true)
   } else {
     writeHidden(cells.deathCauseHidden, false)
-    writeLocalizedTextUsing(cells.deathCause, (language) =>
-      translateUiMessage(language, 'hud.death-cause', {
-        cause: translateUiMessage(language, cause),
-      }),
-    )
+    writeLocalizedTextUsing(cells.deathCause, (language) => deathCauseText({ cause, presentation }, language))
   }
-
 }
 
 const renderDeathCoordinates = (cells: HudCells, model: HudViewModel): void => {
