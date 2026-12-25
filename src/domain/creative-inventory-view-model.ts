@@ -252,6 +252,7 @@ const CREATIVE_ITEM_CATEGORY_BY_ID = {
   'magenta_dye': 'materials',
   'map': 'equipment',
   'melon_slice': 'food',
+  'milk_bucket': 'food',
   'minecart': 'transportation',
   'mushroom_stew': 'food',
   'mutton': 'food',

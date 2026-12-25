@@ -28,6 +28,7 @@ describe('creative inventory view model', () => {
     expect(itemIdsOf('', 'equipment')).toContain('map')
     expect(itemIdsOf('', 'building')).toContain('copper_block')
     expect(itemIdsOf('', 'materials')).toContain('slime_ball')
+    expect(itemIdsOf('', 'food')).toContain('milk_bucket')
   })
 
   it('exposes bilingual kernel display names for every catalog item', () => {
