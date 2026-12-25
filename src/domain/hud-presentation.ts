@@ -149,7 +149,7 @@ const statusEffectsSchema: Schema.Codec<
 const countSchema: Schema.Codec<number, number, never, never> = schemaInt.check(
   Schema.isBetween({ maximum: Number.MAX_SAFE_INTEGER, minimum: ZERO }),
 )
-const secondsSchema: Schema.Codec<number, number, never, never> = schemaFinite.check(Schema.isGreaterThanOrEqualTo(ZERO))
+const nonNegativeSchema: Schema.Codec<number, number, never, never> = schemaFinite.check(Schema.isGreaterThanOrEqualTo(ZERO))
 
 type DeathDrops = Readonly<{ items: number; kinds: number }>
 const deathDropsSchema: Schema.Codec<DeathDrops, DeathDrops, never, never> = schemaStruct({
@@ -160,7 +160,7 @@ const deathDropsSchema: Schema.Codec<DeathDrops, DeathDrops, never, never> = sch
 type DeathExpiry = Readonly<{ remainingSecs: number; lostLevels: number }>
 const deathExpirySchema: Schema.Codec<DeathExpiry, DeathExpiry, never, never> = schemaStruct({
   lostLevels: countSchema,
-  remainingSecs: secondsSchema,
+  remainingSecs: nonNegativeSchema,
 })
 
 type HudPresentationFieldMap = Readonly<{
@@ -169,8 +169,10 @@ type HudPresentationFieldMap = Readonly<{
   readonly deathCause: Schema.optional<typeof DEATH_CAUSE>
   readonly deathDrops: Schema.optional<typeof deathDropsSchema>
   readonly deathExpiry: Schema.optional<typeof deathExpirySchema>
+  readonly deathFallBlocks: Schema.optional<typeof nonNegativeSchema>
   readonly deathMarker: Schema.optional<typeof Schema.Boolean>
-  readonly respawnDelaySecs: Schema.optional<typeof secondsSchema>
+  readonly deathMob: Schema.optional<typeof Schema.NonEmptyString>
+  readonly respawnDelaySecs: Schema.optional<typeof nonNegativeSchema>
   readonly healthCondition: Schema.optional<typeof healthConditionSchema>
   readonly oxygen: Schema.optional<typeof meterSchema>
   readonly position: Schema.optional<typeof positionSchema>
@@ -184,11 +186,13 @@ const hudPresentationFields: HudPresentationFieldMap = {
   deathCause: Schema.optional(DEATH_CAUSE),
   deathDrops: Schema.optional(deathDropsSchema),
   deathExpiry: Schema.optional(deathExpirySchema),
+  deathFallBlocks: Schema.optional(nonNegativeSchema),
   deathMarker: Schema.optional(Schema.Boolean),
+  deathMob: Schema.optional(Schema.NonEmptyString),
   healthCondition: Schema.optional(healthConditionSchema),
   oxygen: Schema.optional(meterSchema),
   position: Schema.optional(positionSchema),
-  respawnDelaySecs: Schema.optional(secondsSchema),
+  respawnDelaySecs: Schema.optional(nonNegativeSchema),
   statusEffects: Schema.optional(statusEffectsSchema),
   time: Schema.optional(timeSchema),
 }
@@ -239,7 +243,9 @@ type HudPresentationView = Readonly<{
   readonly deathCause?: UiMessageKey
   readonly deathDrops?: DeathDrops
   readonly deathExpiry?: DeathExpiry
+  readonly deathFallBlocks?: number
   readonly deathMarker?: boolean
+  readonly deathMob?: string
   readonly respawnDelaySecs?: number
   readonly effects?: ReadonlyArray<StatusEffectView>
   readonly healthCondition?: 'poison' | 'wither'
@@ -258,7 +264,9 @@ type MutableHudPresentationView = {
   deathCause?: UiMessageKey
   deathDrops?: DeathDrops
   deathExpiry?: DeathExpiry
+  deathFallBlocks?: number
   deathMarker?: boolean
+  deathMob?: string
   respawnDelaySecs?: number
   effects?: ReadonlyArray<StatusEffectView>
   healthCondition?: 'poison' | 'wither'
@@ -346,6 +354,15 @@ const addMeterViews = (view: MutableHudPresentationView, snapshot: HudPresentati
   }
 }
 
+const addDeathDetailViews = (view: MutableHudPresentationView, snapshot: HudPresentationSnapshot): void => {
+  if (typeof snapshot.deathFallBlocks !== 'undefined') {
+    view.deathFallBlocks = Math.round(snapshot.deathFallBlocks)
+  }
+  if (typeof snapshot.deathMob !== 'undefined') {
+    view.deathMob = snapshot.deathMob
+  }
+}
+
 const addDeathAndEffectViews = (view: MutableHudPresentationView, snapshot: HudPresentationSnapshot): void => {
   if (typeof snapshot.deathCause !== 'undefined') {
     view.deathCause = deathCauseKey(snapshot.deathCause)
@@ -389,6 +406,7 @@ export const hudPresentationView = (snapshot: HudPresentationSnapshot): HudPrese
   const view: MutableHudPresentationView = {}
   addMeterViews(view, snapshot)
   addDeathAndEffectViews(view, snapshot)
+  addDeathDetailViews(view, snapshot)
   addDeathScreenViews(view, snapshot)
   if (typeof snapshot.position !== 'undefined') {
     addCoordinates(view, snapshot.position)

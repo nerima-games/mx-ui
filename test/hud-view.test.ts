@@ -37,6 +37,7 @@ import {
 import { HEART, ICON_EMPTY, SCRIM, SCRIM_ALPHA, cssColor } from '../src/domain/palette'
 import { createHudView, EXPERIENCE_TRANSITION_MS } from '../src/application/hud-view'
 import { itemDisplayNameValue } from '../src/application/item-display-name.js'
+import { applyUiLanguage } from '../src/application/ui-localization.js'
 import { writeAttribute } from '../src/application/dom-write'
 import { createIconElement, updateIconElement } from '../src/application/icon-element'
 import {
@@ -1399,6 +1400,32 @@ describe('death screen parts the host opts into', () => {
     expect(copied).toHaveLength(1)
     expect(root.find('data-mx-ui', 'death-coordinates')?.textContent).toContain(copied[0])
     expect(calls).toStrictEqual(['quit'])
+  })
+
+  it.each([
+    [{ deathCause: 'mob', deathMob: 'zombie' }, 'Killed by Zombie', 'ゾンビに倒されました'],
+    [{ deathCause: 'projectile', deathMob: 'skeleton' }, 'Killed by Skeleton', 'スケルトンに倒されました'],
+    [{ deathCause: 'mob', deathMob: 'zombified_piglin' }, 'Killed by Zombified Piglin', 'ゾンビピグリンに倒されました'],
+    [{ deathCause: 'fall', deathFallBlocks: 22.6 }, 'Fell from a high place (23 blocks)', '高いところから落ちました（23ブロック）'],
+    [{ deathCause: 'drowning' }, 'Drowned', 'おぼれました'],
+    [{ deathCause: 'starvation' }, 'Starved', '空腹で力尽きました'],
+    [{ deathCause: 'lava' }, 'Fell into lava (items may have burned)', '溶岩に落ちました（持ち物は燃えて消えた可能性があります）'],
+    [{ deathCause: 'in_fire' }, 'Burned', '焼けてしまいました'],
+    [{ deathCause: 'on_fire' }, 'Burned', '焼けてしまいました'],
+    [{ deathCause: 'explosion', deathMob: 'creeper' }, 'Caught in an explosion', '爆発に巻き込まれました'],
+    [{ deathCause: 'void', deathFallBlocks: 90 }, "Fell out of the world (items can't be recovered)", '世界の外へ落ちました（持ち物は回収できません）'],
+    [{ deathCause: 'mob' }, 'Cause: creature', '原因: モブ'],
+    [{ deathCause: 'mob', deathMob: 'not_a_mob' }, 'Cause: creature', '原因: モブ'],
+    [{ deathCause: 'mob', deathMob: 'constructor' }, 'Cause: creature', '原因: モブ'],
+    [{ deathCause: 'fall', deathMob: 'zombie' }, 'Cause: falling', '原因: 落下'],
+    [{ deathCause: 'cactus', deathFallBlocks: 4, deathMob: 'zombie' }, 'Cause: cactus', '原因: サボテン'],
+  ])('says what killed the player in both languages: %j', (presentation, english, japanese) => {
+    const { root, view } = deathMount()
+    view.render(dead(presentation))
+    const cause = root.find('data-mx-ui', 'death-cause')
+    expect(cause?.textContent).toBe(english)
+    applyUiLanguage({ querySelectorAll: () => [...root.walk()] }, 'ja')
+    expect(cause?.textContent).toBe(japanese)
   })
 
   it('says nothing about items that fell into the void', () => {

@@ -162,6 +162,17 @@ describe('HUD presentation snapshot schema', () => {
     }))).toBe(true)
   })
 
+  it('passes the attacker through and rounds the fall to whole blocks', () => {
+    const view = hudPresentationView(Schema.decodeUnknownSync(HudPresentationSnapshotSchema)({ deathFallBlocks: 22.6, deathMob: 'zombie' }))
+    expect(view).toStrictEqual({ deathFallBlocks: 23, deathMob: 'zombie' })
+  })
+
+  it('rejects an empty attacker and an impossible fall distance', () => {
+    for (const input of [{ deathMob: '' }, { deathMob: 1 }, { deathFallBlocks: -1 }, { deathFallBlocks: Number.NaN }, { deathFallBlocks: Number.POSITIVE_INFINITY }]) {
+      expect(Result.isFailure(decode(input)), JSON.stringify(input)).toBe(true)
+    }
+  })
+
   it('does not synthesize absent status, cause, position, or time values', () => {
     const result = decode({})
     expect(Result.isSuccess(result)).toBe(true)
