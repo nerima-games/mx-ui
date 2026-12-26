@@ -92,6 +92,40 @@ describe('notification view', () => {
     button?.dispatch('click')
     expect(opened).toBe(1)
   })
+  it('shows graphics notifications as information and opens settings', () => {
+    const factory = fakeDocument()
+    let opened = 0
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'ja' })
+    const cases = [
+      { kind: 'qualityDown', text: message('down') },
+      { kind: 'qualityUp', text: message('up') },
+      { kind: 'softwareRenderer', text: message('software') },
+      { kind: 'lowerDistance', text: message('distance'), open: () => { opened += 1 } },
+    ] as const
+    for (const notification of cases) {
+      view.push(notification)
+      const slot = fakeElement(view.root).children.find((item) => item.attributes.get('aria-label') === notification.text)
+      expect(slot?.attributes.get('role')).toBe('status')
+      expect(slot?.style.properties.get('box-shadow')).toBe(`inset 0 0 0 2px ${PALETTE_VAR.statusInfo}`)
+      const button = slot?.children[1]
+      expect(button?.attributes.has('hidden')).toBe(notification.kind !== 'lowerDistance')
+      if (notification.kind === 'lowerDistance') {
+        expect(button?.textContent).toBe('設定を開く')
+        button?.dispatch('click')
+        expect(opened).toBe(1)
+      }
+    }
+  })
+  it('restores the screenshot label when a settings slot is reused', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'ja' })
+    view.push({ kind: 'lowerDistance', text: message('distance'), open: () => undefined })
+    view.push({ kind: 'saved', text: message('saved') })
+    view.push({ kind: 'saved', text: message('saved again') })
+    view.push({ kind: 'screenshot', text: message('screenshot'), open: () => undefined })
+    const screenshot = fakeElement(view.root).children.find((item) => item.attributes.get('aria-label') === 'screenshot')
+    expect(screenshot?.children[1]?.textContent).toBe('開く')
+  })
   it('announces a failed travel as an alert and restores the status role when the slot is reused', () => {
     const factory = fakeDocument()
     const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
