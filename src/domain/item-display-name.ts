@@ -1,5 +1,5 @@
 import { type Brand, Result, Schema } from 'effect'
-import { type ItemType, getDisplayName, isItemType } from '@nerima-games/mc-kernel'
+import { type ItemType, type RecipeItemTag, getDisplayName, isItemType } from '@nerima-games/mc-kernel'
 import type { ItemIconResolver } from './item-icon.js'
 import type { UiLanguage } from './ui-language.js'
 
@@ -9,6 +9,11 @@ const SUCCESS_RESULT_PROTOTYPE = Object.getPrototypeOf(Result.succeed(null))
 const FAILURE_RESULT_PROTOTYPE = Object.getPrototypeOf(Result.fail(null))
 const ONE_KEY = 1
 const FIRST_ARRAY_INDEX = 0
+
+export const recipeItemTagDisplayName = (tag: RecipeItemTag, language: UiLanguage): string => {
+  if (tag === '#minecraft:logs') return language === 'ja' ? '原木' : 'Logs'
+  return tag.replace(/^#(?:[^:]+:)?/, '').replace(/[_/]/g, ' ')
+}
 
 export type ItemDisplayName = string & Brand.Brand<'ItemDisplayName'>
 export const ItemDisplayNameSchema: Schema.Codec<ItemDisplayName, string> = Schema.NonEmptyString.pipe(
