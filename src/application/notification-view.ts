@@ -8,11 +8,12 @@ import { Schema } from 'effect'
 import type { ScreenIdentifier } from '../screens/values.js'
 import type { UiQaMilliseconds } from '../domain/ui-qa.js'
 
-export type NotificationKind = 'advancement' | 'levelUp' | 'screenshot' | 'saved' | 'inventoryFull' | 'bedMissing' | 'spawnSet' | 'reconnected' | 'travelFailed'
+export type NotificationKind = 'advancement' | 'levelUp' | 'screenshot' | 'saved' | 'inventoryFull' | 'bedMissing' | 'spawnSet' | 'reconnected' | 'travelFailed' | 'qualityDown' | 'qualityUp' | 'lowerDistance' | 'softwareRenderer'
 export type Notification =
-  | Readonly<{ kind: Exclude<NotificationKind, 'inventoryFull' | 'screenshot'>; text: UiMessageText }>
+  | Readonly<{ kind: Exclude<NotificationKind, 'inventoryFull' | 'screenshot' | 'lowerDistance'>; text: UiMessageText }>
   | Readonly<{ kind: 'inventoryFull'; item: ScreenIdentifier; text: UiMessageText }>
   | Readonly<{ kind: 'screenshot'; text: UiMessageText; open: () => void }>
+  | Readonly<{ kind: 'lowerDistance'; text: UiMessageText; open: () => void }>
 export type NotificationView = Readonly<{ root: DomElement; push: (notification: Notification) => void; event: (event: DomainEvent) => void; update: () => void; dispose: () => void }>
 export type NotificationOptions = Readonly<{ createHoverElement: () => DomHoverElement; clock: () => UiQaMilliseconds; language: UiLanguage }>
 type Slot = { root: DomHoverElement; text: DomElement; button: DomInteractiveElement; open: (() => void) | null; remaining: number; last: UiQaMilliseconds; hovered: boolean; active: boolean; sequence: number }
@@ -78,14 +79,25 @@ const cooldownAllows = (queue: Queue, notification: Notification, now: UiQaMilli
   queue.inventoryShown.set(notification.item, now)
   return true
 }
-const colors: Readonly<Record<NotificationKind, string>> = { advancement: PALETTE_VAR.statusAlert, bedMissing: PALETTE_VAR.statusAlert, inventoryFull: PALETTE_VAR.statusAlert, levelUp: PALETTE_VAR.statusOk, reconnected: PALETTE_VAR.statusOk, saved: PALETTE_VAR.statusOk, screenshot: PALETTE_VAR.statusInfo, spawnSet: PALETTE_VAR.statusOk, travelFailed: PALETTE_VAR.statusAlert }
-const roles: Readonly<Record<NotificationKind, 'alert' | 'status'>> = { advancement: 'status', bedMissing: 'status', inventoryFull: 'status', levelUp: 'status', reconnected: 'status', saved: 'status', screenshot: 'status', spawnSet: 'status', travelFailed: 'alert' }
+const colors: Readonly<Record<NotificationKind, string>> = { advancement: PALETTE_VAR.statusAlert, bedMissing: PALETTE_VAR.statusAlert, inventoryFull: PALETTE_VAR.statusAlert, levelUp: PALETTE_VAR.statusOk, lowerDistance: PALETTE_VAR.statusInfo, qualityDown: PALETTE_VAR.statusInfo, qualityUp: PALETTE_VAR.statusInfo, reconnected: PALETTE_VAR.statusOk, saved: PALETTE_VAR.statusOk, screenshot: PALETTE_VAR.statusInfo, softwareRenderer: PALETTE_VAR.statusInfo, spawnSet: PALETTE_VAR.statusOk, travelFailed: PALETTE_VAR.statusAlert }
+const roles: Readonly<Record<NotificationKind, 'alert' | 'status'>> = { advancement: 'status', bedMissing: 'status', inventoryFull: 'status', levelUp: 'status', lowerDistance: 'status', qualityDown: 'status', qualityUp: 'status', reconnected: 'status', saved: 'status', screenshot: 'status', softwareRenderer: 'status', spawnSet: 'status', travelFailed: 'alert' }
 const showRoot = (root: DomElement): void => { root.removeAttribute('hidden'); root.style.setProperty('display', 'flex') }
 const labelSlot = (slot: Slot, text: UiMessageText): void => { slot.text.textContent = text; slot.root.setAttribute('aria-label', text) }
+const actionLabel = (kind: 'screenshot' | 'lowerDistance', language: UiLanguage): string => {
+  if (kind === 'lowerDistance') { return SCREEN_STRINGS['toast.lowerDistanceOpen'][language] }
+  return SCREEN_STRINGS['toast.screenshotOpen'][language]
+}
+const configureButton = (queue: Queue, slot: Slot, notification: Notification): void => {
+  slot.open = null
+  if (notification.kind === 'screenshot' || notification.kind === 'lowerDistance') {
+    slot.open = notification.open
+    slot.button.textContent = actionLabel(notification.kind, queue.options.language)
+    slot.button.removeAttribute('hidden')
+  } else { slot.button.setAttribute('hidden', '') }
+}
 const fillSlot = (queue: Queue, slot: Slot, notification: Notification): void => {
   Object.assign(slot, { active: true, last: queue.options.clock(), remaining: LIFETIME_MS, sequence: queue.sequence })
-  slot.open = null
-  if (notification.kind === 'screenshot') { slot.open = notification.open; slot.button.removeAttribute('hidden') } else { slot.button.setAttribute('hidden', '') }
+  configureButton(queue, slot, notification)
   Object.entries({ 'box-shadow': `inset 0 0 0 2px ${colors[notification.kind]}`, color: PALETTE_VAR.ink, order: String(-queue.sequence) }).forEach(([key, value]) => slot.root.style.setProperty(key, value))
   labelSlot(slot, notification.text)
   Object.entries({ 'data-testid': `toast-${notification.kind}`, role: roles[notification.kind] }).forEach(([key, value]) => slot.root.setAttribute(key, value))
