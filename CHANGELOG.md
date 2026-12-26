@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.19.0
+
+### Minor Changes
+
+- Show "withering" as the cause on the death screen when the Wither effect kills the player. `deathCause` accepts `'wither'`, the damage cause that mx-gameplay 0.26.0 adds.
+
 ## 0.18.1
 
 ### Patch Changes
