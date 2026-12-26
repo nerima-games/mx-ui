@@ -58,6 +58,7 @@ const DEATH_CAUSES = [
   'void',
   'ender_pearl',
   'poison',
+  'wither',
   'generic',
   'lightning',
 ] as const
@@ -107,6 +108,7 @@ const DEATH_CAUSE_LABEL: Readonly<Record<DeathCause, UiMessageKey>> = {
   starvation: 'hud.death-cause.starvation',
   suffocation: 'hud.death-cause.suffocation',
   void: 'hud.death-cause.void',
+  wither: 'hud.death-cause.wither',
 }
 
 const meterSchema: Schema.Codec<MeterInput, MeterInput, never, never> = schemaStruct({
