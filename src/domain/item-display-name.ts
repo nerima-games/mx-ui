@@ -23,7 +23,7 @@ export const recipeItemTagDisplayName = (tag: RecipeItemTag, language: UiLanguag
     return Schema.decodeUnknownSync(ItemDisplayNameSchema)('Logs')
   }
   const name = tag.replace(/^#(?:[^:]+:)?/, '').replace(/[_/]/g, ' ')
-  if (name.length === 0) {
+  if (name === '') {
     return Schema.decodeUnknownSync(ItemDisplayNameSchema)(tag)
   }
   return Schema.decodeUnknownSync(ItemDisplayNameSchema)(name)
