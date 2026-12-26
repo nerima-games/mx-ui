@@ -9,6 +9,7 @@ import {
   type ItemDisplayNameOptions,
   type ItemDisplayNameResolver,
   defaultItemDisplayNameResolver,
+  recipeItemTagDisplayName,
 } from '../domain/item-display-name.js'
 import { PALETTE_VAR, declarePalette } from './palette-css.js'
 import {
@@ -369,7 +370,7 @@ const createRecipeCardShell = (input: RecipeCardInput): RecipeCardShell => {
 
 const ingredientName = (ingredient: Ingredient, options: ItemDisplayNameOptions): string => {
   if (ingredient['_tag'] === 'ItemTag') {
-    return ingredient.tag
+    return recipeItemTagDisplayName(ingredient.tag, options.language)
   }
   return itemDisplayNameText(slotView({ count: ingredient.count, itemId: ingredient.item }, FIRST_INDEX, { itemDisplayNameOptions: options, selectedIndex: NO_SELECTION }), options.language)
 }

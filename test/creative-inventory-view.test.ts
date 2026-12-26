@@ -266,7 +266,7 @@ describe('creative inventory view', () => {
     const stoneGrid = projectCreativeItems(root)
     creativeItemInDocument(stoneGrid, 'stone').focus()
     expect(moveFocused(stoneGrid, 'down')).toBe(true)
-    expect(focusedItemId()).toBe('glowstone_dust')
+    expect(focusedItemId()).toBe('stone_axe')
 
     const redstone = root.findAll('data-mx-ui', 'creative-category').find((button) =>
       button.attributes.get('data-category') === 'redstone',
