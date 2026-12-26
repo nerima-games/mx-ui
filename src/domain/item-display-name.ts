@@ -10,15 +10,24 @@ const FAILURE_RESULT_PROTOTYPE = Object.getPrototypeOf(Result.fail(null))
 const ONE_KEY = 1
 const FIRST_ARRAY_INDEX = 0
 
-export const recipeItemTagDisplayName = (tag: RecipeItemTag, language: UiLanguage): string => {
-  if (tag === '#minecraft:logs') return language === 'ja' ? '原木' : 'Logs'
-  return tag.replace(/^#(?:[^:]+:)?/, '').replace(/[_/]/g, ' ')
-}
-
 export type ItemDisplayName = string & Brand.Brand<'ItemDisplayName'>
 export const ItemDisplayNameSchema: Schema.Codec<ItemDisplayName, string> = Schema.NonEmptyString.pipe(
   Schema.brand('ItemDisplayName'),
 )
+
+export const recipeItemTagDisplayName = (tag: RecipeItemTag, language: UiLanguage): ItemDisplayName => {
+  if (tag === '#minecraft:logs') {
+    if (language === 'ja') {
+      return Schema.decodeUnknownSync(ItemDisplayNameSchema)('原木')
+    }
+    return Schema.decodeUnknownSync(ItemDisplayNameSchema)('Logs')
+  }
+  const name = tag.replace(/^#(?:[^:]+:)?/, '').replace(/[_/]/g, ' ')
+  if (name.length === 0) {
+    return Schema.decodeUnknownSync(ItemDisplayNameSchema)(tag)
+  }
+  return Schema.decodeUnknownSync(ItemDisplayNameSchema)(name)
+}
 
 export type ItemDisplayNameResolverFailure = Readonly<{
   readonly _tag: 'ItemDisplayNameUnavailable'
