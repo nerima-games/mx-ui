@@ -302,6 +302,7 @@ const createIconImage = (factory: DomElementFactory, wrapper: DomElement): DomEl
   const image = factory.createElement('img')
   image.setAttribute('alt', '')
   image.setAttribute('aria-hidden', 'true')
+  image.setAttribute('draggable', 'false')
   image.style.setProperty('position', 'absolute')
   wrapper.appendChild(image)
   return image

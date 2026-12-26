@@ -158,3 +158,26 @@ test.describe('slot icon wrapper visibility across re-renders', () => {
     await expectIconShown(icon)
   })
 })
+
+test('a drag that begins on the icon drags the slot, not the image', async ({ page }) => {
+  const icon = await mountSlot(page)
+  await renderSlot(page, 'resolved')
+  await expectIconShown(icon)
+
+  const probe = page.locator('[data-slot-icon-probe]')
+  await probe.evaluate((host) => {
+    host.setAttribute('style', 'position: fixed; left: 0; top: 0; width: 320px; height: 120px; z-index: 2147483647')
+  })
+  const slot = probe.locator('[data-mx-ui="slot"]')
+  await slot.evaluate((root) => {
+    root.setAttribute('draggable', 'true')
+    root.addEventListener('dragstart', (event) => {
+      root.setAttribute('data-drag-origin', event.target === root ? 'slot' : 'descendant')
+    })
+  })
+
+  const image = icon.locator('img')
+  await expect(image).not.toHaveJSProperty('naturalWidth', 0)
+  await image.dragTo(probe, { targetPosition: { x: 240, y: 80 } })
+  await expect(slot).toHaveAttribute('data-drag-origin', 'slot')
+})

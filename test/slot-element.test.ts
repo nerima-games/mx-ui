@@ -240,6 +240,17 @@ describe('slot names and icons supplied across a host boundary', () => {
     expect(fakeElement(slot.root).find('data-mx-ui', 'slot-item')?.textContent).toBe('Unknown item')
   })
 
+  it('keeps the icon image out of native image dragging so a drag starts from the slot', () => {
+    const factory = fakeDocument()
+    const slot = createSlotElement(factory, 0)
+    const view = stoneWithIcon({ kind: 'url', url: 'https://assets.example/stone.png' })
+
+    expect(updateSlotElement(slot, view)).toStrictEqual(Result.void)
+    const image = fakeElement(fakeElement(slot.root).find('aria-hidden', 'true'))
+    expect(image.attributes.get('src')).toBe('https://assets.example/stone.png')
+    expect(image.attributes.get('draggable')).toBe('false')
+  })
+
   it('crops and scales an atlas icon to the 16px slot icon box', () => {
     const factory = fakeDocument()
     const slot = createSlotElement(factory, 0)
