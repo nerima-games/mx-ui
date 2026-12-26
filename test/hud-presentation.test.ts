@@ -27,7 +27,7 @@ const EFFECT_LABEL = {
 } as const
 const DEATH_CAUSES = [
   'fall', 'lava', 'cactus', 'in_fire', 'on_fire', 'drowning', 'suffocation', 'starvation',
-  'mob', 'projectile', 'explosion', 'void', 'ender_pearl', 'poison', 'generic', 'lightning',
+  'mob', 'projectile', 'explosion', 'void', 'ender_pearl', 'poison', 'wither', 'generic', 'lightning',
 ] as const
 const DEATH_CAUSE_LABEL = {
   cactus: 'hud.death-cause.cactus',
@@ -46,6 +46,7 @@ const DEATH_CAUSE_LABEL = {
   suffocation: 'hud.death-cause.suffocation',
   starvation: 'hud.death-cause.starvation',
   void: 'hud.death-cause.void',
+  wither: 'hud.death-cause.wither',
 } as const
 
 const decode = (input: unknown): Result.Result<HudPresentationSnapshot, Schema.SchemaError> =>

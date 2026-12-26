@@ -1419,6 +1419,7 @@ describe('death screen parts the host opts into', () => {
     [{ deathCause: 'mob', deathMob: 'constructor' }, 'Cause: creature', '原因: モブ'],
     [{ deathCause: 'fall', deathMob: 'zombie' }, 'Cause: falling', '原因: 落下'],
     [{ deathCause: 'cactus', deathFallBlocks: 4, deathMob: 'zombie' }, 'Cause: cactus', '原因: サボテン'],
+    [{ deathCause: 'wither' }, 'Cause: withering', '原因: 衰弱'],
   ])('says what killed the player in both languages: %j', (presentation, english, japanese) => {
     const { root, view } = deathMount()
     view.render(dead(presentation))
