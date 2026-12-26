@@ -504,6 +504,7 @@ const nonSurfaceExportNames: ReadonlyArray<string> = [
   'inputActionMessageKey',
   'itemDisplayNameView',
   'moveFocusTarget',
+  'recipeItemTagDisplayName',
   'resolveItemDisplayName',
   'translateAchievementTitle',
   'translateUiMessage',
