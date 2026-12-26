@@ -194,10 +194,11 @@ describe('crafting table', () => {
     expect(cards[0]?.find('data-mx-ui', 'table-recipe-badge')?.textContent).toBe('Next goal')
   })
 
-  it('shows a kernel tag when an ingredient is specified by tag', () => {
+  it('shows localized names for tagged ingredients', () => {
     const available = recipeBookViewModel(emptyInventory())
-    const tag = craftingIngredient('#planks')
-    if (Result.isFailure(available) || Result.isFailure(tag)) {
+    const tag = craftingIngredient('#minecraft:logs')
+    const otherTag = craftingIngredient('#planks')
+    if (Result.isFailure(available) || Result.isFailure(tag) || Result.isFailure(otherTag)) {
       return expect.fail('kernel recipe and tag must load')
     }
     const first = available.success.uncraftable.find((entry) => entry.recipe['_tag'] === 'Shapeless')
@@ -208,9 +209,12 @@ describe('crafting table', () => {
     const view = createCraftingTableView(factory, factory.createElement('main'))
     view.render({
       inventory: inventoryViewModel(emptyInventorySnapshot),
-      recipes: { craftable: [{ ...first, gridWidths: [3], recipe: { ...first.recipe, ingredients: [tag.success] } }], uncraftable: [] },
+      recipes: { craftable: [{ ...first, gridWidths: [3], recipe: { ...first.recipe, ingredients: [tag.success, otherTag.success] } }], uncraftable: [] },
     })
-    expect(fakeElement(view.root).find('data-mx-ui', 'table-recipe-ingredients')?.textContent).toBe('#planks 1')
+    const root = fakeElement(view.root)
+    expect(root.find('data-mx-ui', 'table-recipe-ingredients')?.textContent).toBe('Logs 1 · planks 1')
+    applyUiLanguage({ querySelectorAll: () => [...root.walk()] }, 'ja')
+    expect(root.find('data-mx-ui', 'table-recipe-ingredients')?.textContent).toBe('原木 1 · planks 1')
   })
 
   it('filters building and tool recipes by their item categories', () => {

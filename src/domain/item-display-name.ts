@@ -1,5 +1,5 @@
 import { type Brand, Result, Schema } from 'effect'
-import { type ItemType, getDisplayName, isItemType } from '@nerima-games/mc-kernel'
+import { type ItemType, type RecipeItemTag, getDisplayName, isItemType } from '@nerima-games/mc-kernel'
 import type { ItemIconResolver } from './item-icon.js'
 import type { UiLanguage } from './ui-language.js'
 
@@ -14,6 +14,20 @@ export type ItemDisplayName = string & Brand.Brand<'ItemDisplayName'>
 export const ItemDisplayNameSchema: Schema.Codec<ItemDisplayName, string> = Schema.NonEmptyString.pipe(
   Schema.brand('ItemDisplayName'),
 )
+
+export const recipeItemTagDisplayName = (tag: RecipeItemTag, language: UiLanguage): ItemDisplayName => {
+  if (tag === '#minecraft:logs') {
+    if (language === 'ja') {
+      return Schema.decodeUnknownSync(ItemDisplayNameSchema)('原木')
+    }
+    return Schema.decodeUnknownSync(ItemDisplayNameSchema)('Logs')
+  }
+  const name = tag.replace(/^#(?:[^:]+:)?/, '').replace(/[_/]/g, ' ')
+  if (name.length === 0) {
+    return Schema.decodeUnknownSync(ItemDisplayNameSchema)(tag)
+  }
+  return Schema.decodeUnknownSync(ItemDisplayNameSchema)(name)
+}
 
 export type ItemDisplayNameResolverFailure = Readonly<{
   readonly _tag: 'ItemDisplayNameUnavailable'
