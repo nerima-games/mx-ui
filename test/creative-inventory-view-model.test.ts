@@ -27,6 +27,9 @@ describe('creative inventory view model', () => {
   it('places new kernel items in their creative categories', () => {
     expect(itemIdsOf('', 'equipment')).toContain('map')
     expect(itemIdsOf('', 'building')).toContain('copper_block')
+    expect(itemIdsOf('', 'building')).toContain('blast_furnace')
+    expect(itemIdsOf('', 'building')).toContain('smoker')
+    expect(itemIdsOf('', 'building')).toContain('smooth_stone')
     expect(itemIdsOf('', 'materials')).toContain('slime_ball')
     expect(itemIdsOf('', 'food')).toContain('milk_bucket')
   })
