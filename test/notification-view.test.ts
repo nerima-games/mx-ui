@@ -115,6 +115,11 @@ describe('notification view', () => {
         expect(opened).toBe(1)
       }
     }
+  })
+  it('restores the screenshot label when a settings slot is reused', () => {
+    const factory = fakeDocument()
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(0), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'ja' })
+    view.push({ kind: 'lowerDistance', text: message('distance'), open: () => undefined })
     view.push({ kind: 'saved', text: message('saved') })
     view.push({ kind: 'saved', text: message('saved again') })
     view.push({ kind: 'screenshot', text: message('screenshot'), open: () => undefined })
