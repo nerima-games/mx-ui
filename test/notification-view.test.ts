@@ -14,6 +14,63 @@ const message = Schema.decodeUnknownSync(UiMessageTextSchema)
 const identifier = Schema.decodeUnknownSync(ScreenIdentifierSchema)
 
 describe('notification view', () => {
+  it('waits for a free slot before showing a fourth advancement', () => {
+    const factory = fakeDocument()
+    let now = 0
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(now), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    for (const text of ['one', 'two', 'three', 'four']) { view.push({ kind: 'advancement', text: message(text) }) }
+    const slots = fakeElement(view.root).children
+    expect(slots.map((slot) => slot.children[0]?.textContent)).toEqual(['one', 'two', 'three'])
+    now = 5000
+    view.update()
+    expect(slots.filter((slot) => !slot.attributes.has('hidden')).map((slot) => slot.children[0]?.textContent)).toEqual(['four'])
+    now = 9999
+    view.update()
+    expect(slots[0]?.attributes.has('hidden')).toBe(false)
+    now = 10000
+    view.update()
+    expect(slots[0]?.attributes.has('hidden')).toBe(true)
+  })
+
+  it('returns displaced and never displayed achievement events in waiting order', () => {
+    const factory = fakeDocument()
+    let now = 0
+    const view = createNotificationView(factory, factory.createElement('main'), { clock: () => millis(now), createHoverElement: () => fakeElement(factory.createElement('div')), language: 'en' })
+    const first = achievementEvent('minecraft:story/mine_stone')
+    const fourth = achievementEvent('minecraft:story/upgrade_tools')
+    view.event(first)
+    view.push({ kind: 'saved', text: message('two') })
+    view.push({ kind: 'saved', text: message('three') })
+    view.event(fourth)
+    now = 1000
+    view.push({ kind: 'saved', text: message('displaces first') })
+    expect(view.pendingAchievements()).toEqual([fourth, first])
+    now = 5000
+    view.update()
+    expect(view.pendingAchievements()).toEqual([])
+    expect(fakeElement(view.root).children.filter((slot) => !slot.attributes.has('hidden')).map((slot) => slot.attributes.get('data-testid'))).toEqual(['toast-saved', 'toast-advancement', 'toast-advancement'])
+  })
+
+  it('keeps queued events through hover and can replay them in another language', () => {
+    const factory = fakeDocument()
+    let now = 0
+    const create = (language: 'en' | 'ja') => createNotificationView(factory, factory.createElement('main'), { clock: () => millis(now), createHoverElement: () => fakeElement(factory.createElement('div')), language })
+    const view = create('en')
+    const events = (['minecraft:story/root', 'minecraft:story/mine_stone', 'minecraft:story/upgrade_tools', 'minecraft:story/smelt_iron'] as const).map(achievementEvent)
+    events.forEach((event) => view.event(event))
+    const slots = fakeElement(view.root).children
+    slots.forEach((slot) => slot.dispatch('mouseenter'))
+    now = 7000
+    view.update()
+    expect(view.pendingAchievements()).toEqual([events[3]])
+    const waiting = view.pendingAchievements()
+    view.dispose()
+    expect(view.pendingAchievements()).toEqual([])
+    const translated = create('ja')
+    waiting.forEach((event) => translated.event(event))
+    expect(fakeElement(translated.root).children[0]?.children[0]?.textContent).toContain('進捗を達成:')
+  })
+
   it('pauses each notification on hover and expires it after five unhovered seconds', () => {
     const factory = fakeDocument()
     const parent = fakeElement(factory.createElement('main'))
