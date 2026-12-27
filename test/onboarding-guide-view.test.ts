@@ -64,6 +64,32 @@ describe('onboarding guide view', () => {
     expect(screenRoot(document)?.hidden).toBe(true)
   })
 
+  it('words the how-to lines around the buttons for gamepad input', () => {
+    document.body.replaceChildren()
+    const view = createOnboardingGuideView(document, document.body)
+    const keys = { inventory: text('Back'), look: text('Right stick'), mine: text('RT'), move: text('Left stick'), pause: text('Start') }
+    view.render({ ...base, input: 'gamepad', jumpKey: text('A'), keys })
+    const how = (action: string) => row(document, action)?.querySelectorAll('span')[1]?.textContent
+    expect(how('look')).toBe('Tilt Right stick')
+    expect(how('mine')).toBe('Hold RT')
+    expect(how('move')).toBe('Left stick to move, A to jump')
+    applyUiLanguage(document.body, 'ja')
+    expect(how('look')).toBe('Right stick を倒す')
+    expect(how('mine')).toBe('RT を押し続ける')
+  })
+
+  it('drops the How to Play sentence only when the host says it has no such screen', () => {
+    document.body.replaceChildren()
+    const view = createOnboardingGuideView(document, document.body)
+    const footer = () => document.querySelector('[data-mx-ui="S05"] > p:last-child')?.textContent
+    view.render(base)
+    expect(footer()).toBe(SCREEN_STRINGS['onboarding.footer'].en)
+    view.render({ ...base, howToPlayHint: false })
+    expect(footer()).toBe('Each control gets a check once you try it. F1 hides the HUD.')
+    view.render({ ...base, howToPlayHint: true })
+    expect(footer()).toBe(SCREEN_STRINGS['onboarding.footer'].en)
+  })
+
   it('writes every row name and how-to line for keyboard and touch input', () => {
     document.body.replaceChildren()
     const view = createOnboardingGuideView(document, document.body)

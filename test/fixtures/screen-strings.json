@@ -1866,6 +1866,18 @@
    "ja": "試した操作にはチェックが付きます。H で遊び方をいつでも開けます（F1 は HUD を隠す）。",
    "en": "Each control gets a check once you try it. Press H for How to Play anytime (F1 hides the HUD)."
   },
+  "onboarding.footerWithoutHowToPlay": {
+   "ja": "試した操作にはチェックが付きます。F1 は HUD を隠します。",
+   "en": "Each control gets a check once you try it. F1 hides the HUD."
+  },
+  "onboarding.gamepad.lookHow": {
+   "ja": "{keys} を倒す",
+   "en": "Tilt {keys}"
+  },
+  "onboarding.gamepad.mineHow": {
+   "ja": "{keys} を押し続ける",
+   "en": "Hold {keys}"
+  },
   "onboarding.inventory": {
    "ja": "持ち物とクラフト",
    "en": "Inventory & crafting"

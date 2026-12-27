@@ -1864,6 +1864,18 @@ export const SCREEN_STRINGS = {
     "en": "Each control gets a check once you try it. Press H for How to Play anytime (F1 hides the HUD).",
     "ja": "試した操作にはチェックが付きます。H で遊び方をいつでも開けます（F1 は HUD を隠す）。"
   },
+  "onboarding.footerWithoutHowToPlay": {
+    "en": "Each control gets a check once you try it. F1 hides the HUD.",
+    "ja": "試した操作にはチェックが付きます。F1 は HUD を隠します。"
+  },
+  "onboarding.gamepad.lookHow": {
+    "en": "Tilt {keys}",
+    "ja": "{keys} を倒す"
+  },
+  "onboarding.gamepad.mineHow": {
+    "en": "Hold {keys}",
+    "ja": "{keys} を押し続ける"
+  },
   "onboarding.inventory": {
     "en": "Inventory & crafting",
     "ja": "持ち物とクラフト"
