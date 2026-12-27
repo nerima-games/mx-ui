@@ -1,5 +1,14 @@
 # @nerima-games/mx-ui
 
+## 0.20.0
+
+### Minor Changes
+
+- Add cooking stations and smooth stone to the creative inventory.
+  Show readable ingredient tag names in recipes and expose the tag name resolver.
+
+- Add graphics quality and software renderer notifications.
+
 ## 0.19.0
 
 ### Minor Changes
