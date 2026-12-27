@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.21.0
+
+### Minor Changes
+
+- `createOnboardingGuideView` accepts `input: 'gamepad'` with button wording, and an optional `howToPlayHint: false` that drops the "Press H for How to Play" sentence.
+
 ## 0.20.0
 
 ### Minor Changes
