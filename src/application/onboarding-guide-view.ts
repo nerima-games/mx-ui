@@ -18,7 +18,7 @@ export const ONBOARDING_GUIDE_ACTIONS = ['look', 'move', 'mine', 'inventory', 'p
 export type OnboardingGuideAction = (typeof ONBOARDING_GUIDE_ACTIONS)[number]
 
 export type OnboardingGuideModel = {
-  readonly input: 'keyboard' | 'touch'
+  readonly input: 'keyboard' | 'touch' | 'gamepad'
   readonly done: Readonly<Record<OnboardingGuideAction, boolean>>
   /** The current binding of each action, as displayed on the right of its row. */
   readonly keys: Readonly<Record<OnboardingGuideAction, UiMessageText>>
@@ -26,6 +26,8 @@ export type OnboardingGuideModel = {
   /** True once the host has waited three minutes without all five checks. */
   readonly overdue: boolean
   readonly collapsed: boolean
+  /** False while the host has no How to Play screen behind H. Defaults to true. */
+  readonly howToPlayHint?: boolean
 }
 
 export type OnboardingGuideView = {
@@ -50,7 +52,13 @@ const TOUCH_ROWS: Readonly<Record<OnboardingGuideAction, RowKeys>> = {
   mine: { how: 'onboarding.touch.mineHow', name: 'onboarding.touch.mine' },
   move: { how: 'onboarding.touch.moveHow', name: 'onboarding.touch.move' },
 }
-const ROWS_BY_INPUT = { keyboard: KEYBOARD_ROWS, touch: TOUCH_ROWS } as const
+const GAMEPAD_ROWS: Readonly<Record<OnboardingGuideAction, RowKeys>> = {
+  ...KEYBOARD_ROWS,
+  look: { how: 'onboarding.gamepad.lookHow', name: 'onboarding.look' },
+  mine: { how: 'onboarding.gamepad.mineHow', name: 'onboarding.mine' },
+}
+const ROWS_BY_INPUT = { gamepad: GAMEPAD_ROWS, keyboard: KEYBOARD_ROWS, touch: TOUCH_ROWS } as const
+const FOOTERS = { false: 'onboarding.footerWithoutHowToPlay', true: 'onboarding.footer' } as const
 const EMPTY_OBSERVATION: UiQaOnboarding = { inventory: false, look: false, mine: false, move: false, pause: false }
 const MARKS = { false: '', true: '✓' } as const
 const OUTLINES = { false: 'none', true: `2px solid ${PALETTE_VAR.statusWarn}` } as const
@@ -151,7 +159,7 @@ const renderGuide = (parts: GuideParts, model: OnboardingGuideModel): void => {
   writeLocalizedTextUsing(parts.cells.title, (language) => screenText('onboarding.title', language))
   writeLocalizedTextUsing(parts.cells.count, (language) => screenText('onboarding.count', language, { 'n': quantity(total) }))
   writeLocalizedTextUsing(parts.cells.done, (language) => screenText('onboarding.done', language))
-  writeLocalizedTextUsing(parts.cells.footer, (language) => screenText('onboarding.footer', language))
+  writeLocalizedTextUsing(parts.cells.footer, (language) => screenText(FOOTERS[`${model.howToPlayHint ?? true}`], language))
   parts.completion.style.setProperty('display', COMPLETION_DISPLAY[`${complete}`])
   for (const row of parts.rows) { renderRow(row, model) }
 }
