@@ -21,6 +21,7 @@ describe('notification view', () => {
     for (const text of ['one', 'two', 'three', 'four']) { view.push({ kind: 'advancement', text: message(text) }) }
     const slots = fakeElement(view.root).children
     expect(slots.map((slot) => slot.children[0]?.textContent)).toEqual(['one', 'two', 'three'])
+    expect(view.pendingAchievements()).toEqual([])
     now = 5000
     view.update()
     expect(slots.filter((slot) => !slot.attributes.has('hidden')).map((slot) => slot.children[0]?.textContent)).toEqual(['four'])
