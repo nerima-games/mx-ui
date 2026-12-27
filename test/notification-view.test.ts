@@ -49,6 +49,12 @@ describe('notification view', () => {
     view.update()
     expect(view.pendingAchievements()).toEqual([])
     expect(fakeElement(view.root).children.filter((slot) => !slot.attributes.has('hidden')).map((slot) => slot.attributes.get('data-testid'))).toEqual(['toast-saved', 'toast-advancement', 'toast-advancement'])
+    now = 9999
+    view.update()
+    expect(fakeElement(view.root).children[2]?.attributes.has('hidden')).toBe(false)
+    now = 10000
+    view.update()
+    expect(fakeElement(view.root).children[2]?.attributes.has('hidden')).toBe(true)
   })
 
   it('keeps queued events through hover and can replay them in another language', () => {

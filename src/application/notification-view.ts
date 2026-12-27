@@ -14,10 +14,12 @@ export type Notification =
   | Readonly<{ kind: 'inventoryFull'; item: ScreenIdentifier; text: UiMessageText }>
   | Readonly<{ kind: 'screenshot'; text: UiMessageText; open: () => void }>
   | Readonly<{ kind: 'lowerDistance'; text: UiMessageText; open: () => void }>
-export type NotificationView = Readonly<{ root: DomElement; push: (notification: Notification) => void; event: (event: DomainEvent) => void; update: () => void; dispose: () => void }>
+type AchievementEvent = Extract<DomainEvent, { readonly _tag: 'AchievementUnlocked' }>
+export type NotificationView = Readonly<{ root: DomElement; push: (notification: Notification) => void; event: (event: DomainEvent) => void; pendingAchievements: () => ReadonlyArray<AchievementEvent>; update: () => void; dispose: () => void }>
 export type NotificationOptions = Readonly<{ createHoverElement: () => DomHoverElement; clock: () => UiQaMilliseconds; language: UiLanguage }>
-type Slot = { root: DomHoverElement; text: DomElement; button: DomInteractiveElement; open: (() => void) | null; remaining: number; last: UiQaMilliseconds; hovered: boolean; active: boolean; sequence: number }
-type Queue = { root: DomElement; slots: Slot[]; cleanups: Array<() => void>; sequence: number; inventoryShown: Map<ScreenIdentifier, UiQaMilliseconds>; options: NotificationOptions }
+type Waiting = { notification: Notification; event: AchievementEvent | null }
+type Slot = { root: DomHoverElement; text: DomElement; button: DomInteractiveElement; open: (() => void) | null; remaining: number; last: UiQaMilliseconds; hovered: boolean; active: boolean; sequence: number; current: Waiting | null }
+type Queue = { root: DomElement; slots: Slot[]; waiting: Waiting[]; cleanups: Array<() => void>; sequence: number; inventoryShown: Map<ScreenIdentifier, UiQaMilliseconds>; options: NotificationOptions }
 const CAPACITY = 3
 const LIFETIME_MS = 5000
 const LEVEL_INTERVAL = 5
@@ -42,7 +44,12 @@ const update = (queue: Queue): void => {
   queue.slots.forEach((slot) => {
     if (slot.active && !slot.hovered) { slot.remaining -= Math.max(ZERO, now - slot.last) }
     slot.last = now
-    if (slot.active && slot.remaining <= ZERO) { slot.active = false; slot.root.setAttribute('hidden', '') }
+    if (slot.active && slot.remaining <= ZERO) { slot.active = false; slot.current = null; slot.root.setAttribute('hidden', '') }
+  })
+  queue.slots.forEach((slot) => {
+    if (slot.active) { return }
+    const waiting = queue.waiting.shift()
+    if (waiting) { queue.sequence += ONE; fillSlot(queue, slot, waiting); showRoot(queue.root) }
   })
   if (!queue.slots.some((slot) => slot.active)) { queue.root.setAttribute('hidden', ''); queue.root.style.setProperty('display', 'none') }
 }
@@ -62,7 +69,7 @@ const prepareButton = (button: DomInteractiveElement, language: UiLanguage): voi
 }
 const createSlot = (factory: DomElementFactory, queue: Queue): Slot => {
   const root = queue.options.createHoverElement(), text = factory.createElement('span'), button = factory.createElement('button')
-  const slot: Slot = { active: false, button, hovered: false, last: queue.options.clock(), open: null, remaining: ZERO, root, sequence: ZERO, text }
+  const slot: Slot = { active: false, button, current: null, hovered: false, last: queue.options.clock(), open: null, remaining: ZERO, root, sequence: ZERO, text }
   root.setAttribute('hidden', '')
   Object.entries({ background: PALETTE_VAR.scrim, 'box-sizing': 'border-box', padding: '10px 12px' }).forEach(([key, value]) => root.style.setProperty(key, value))
   Object.entries({ hidden: '', type: 'button' }).forEach(([key, value]) => button.setAttribute(key, value))
@@ -95,42 +102,47 @@ const configureButton = (queue: Queue, slot: Slot, notification: Notification): 
     slot.button.removeAttribute('hidden')
   } else { slot.button.setAttribute('hidden', '') }
 }
-const fillSlot = (queue: Queue, slot: Slot, notification: Notification): void => {
-  Object.assign(slot, { active: true, last: queue.options.clock(), remaining: LIFETIME_MS, sequence: queue.sequence })
+const fillSlot = (queue: Queue, slot: Slot, waiting: Waiting): void => {
+  const { notification } = waiting
+  Object.assign(slot, { active: true, current: waiting, last: queue.options.clock(), remaining: LIFETIME_MS, sequence: queue.sequence })
   configureButton(queue, slot, notification)
   Object.entries({ 'box-shadow': `inset 0 0 0 2px ${colors[notification.kind]}`, color: PALETTE_VAR.ink, order: String(-queue.sequence) }).forEach(([key, value]) => slot.root.style.setProperty(key, value))
   labelSlot(slot, notification.text)
   Object.entries({ 'data-testid': `toast-${notification.kind}`, role: roles[notification.kind] }).forEach(([key, value]) => slot.root.setAttribute(key, value))
   slot.root.removeAttribute('hidden')
 }
-const push = (queue: Queue, notification: Notification): void => {
+const push = (queue: Queue, notification: Notification, event: AchievementEvent | null = null): void => {
   update(queue)
   const now = queue.options.clock()
   if (!cooldownAllows(queue, notification, now)) { return }
-  const slot = queue.slots.find((item) => !item.active) ?? queue.slots.reduce((oldest, item) => {
+  const free = queue.slots.find((item) => !item.active)
+  if (!free && notification.kind === 'advancement') { queue.waiting.push({ event, notification }); return }
+  const slot = free ?? queue.slots.reduce((oldest, item) => {
     if (item.sequence < oldest.sequence) { return item }
     return oldest
   })
+  if (slot.active && slot.current?.notification.kind === 'advancement') { queue.waiting.push(slot.current) }
   queue.sequence += ONE
-  fillSlot(queue, slot, notification)
+  fillSlot(queue, slot, { event, notification })
   showRoot(queue.root)
 }
 const pushEvent = (queue: Queue, event: DomainEvent): void => {
   const { language } = queue.options
   if (event['_tag'] === 'AchievementUnlocked') {
     const name = translateAchievementTitle(language, encodeAchievement(event.achievement))
-    push(queue, { kind: 'advancement', text: textValue(SCREEN_STRINGS['toast.advancement'][language].replace('{name}', name)) })
+    push(queue, { kind: 'advancement', text: textValue(SCREEN_STRINGS['toast.advancement'][language].replace('{name}', name)) }, event)
   }
   if (event['_tag'] === 'LevelUp' && event.level % LEVEL_INTERVAL === ZERO) {
     push(queue, { kind: 'levelUp', text: textValue(SCREEN_STRINGS['toast.levelUp'][language].replace('{level}', String(event.level))) })
   }
 }
 export const createNotificationView = (factory: DomElementFactory, parent: DomElement, options: NotificationOptions): NotificationView => {
-  const queue: Queue = { cleanups: [], inventoryShown: new Map(), options, root: createRoot(factory, parent), sequence: ZERO, slots: [] }
+  const queue: Queue = { cleanups: [], inventoryShown: new Map(), options, root: createRoot(factory, parent), sequence: ZERO, slots: [], waiting: [] }
   queue.slots = Array.from({ length: CAPACITY }, () => createSlot(factory, queue))
   return {
-    dispose: () => { queue.cleanups.forEach((cleanup) => cleanup()); queue.root.setAttribute('hidden', ''); queue.root.style.setProperty('display', 'none') },
+    dispose: () => { queue.cleanups.forEach((cleanup) => cleanup()); queue.waiting.length = ZERO; queue.root.setAttribute('hidden', ''); queue.root.style.setProperty('display', 'none') },
     event: (event) => pushEvent(queue, event),
+    pendingAchievements: () => queue.waiting.flatMap(({ event }) => event ? [event] : []),
     push: (notification) => push(queue, notification),
     root: queue.root,
     update: () => update(queue),
