@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.21.1
+
+### Patch Changes
+
+- Queue advancement notifications when all slots are occupied and expose waiting achievement events for language changes.
+
 ## 0.21.0
 
 ### Minor Changes
