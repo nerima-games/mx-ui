@@ -65,8 +65,8 @@ describe('anvil work screen', () => {
       playerLevel: index(8),
       invalidCombination: false,
     }
-    const slot = fakeElement(view.root).find('data-region', 'main')?.findAll('data-mx-ui', 'slot')[0]
     expect(view.render(model)).toBe(Result.void)
+    const slot = fakeElement(view.root).find('data-region', 'main')?.findAll('data-mx-ui', 'slot')[0]
     expect(slot?.attributes.has('disabled')).toBe(true)
 
     expect(view.render(model, undefined, { focused: { kind: 'slot', region: 'main', index: 0 }, status: 'Item selected' })).toBe(Result.void)
