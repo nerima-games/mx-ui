@@ -64,6 +64,8 @@ export type CreativeTakeItemOperation = Readonly<{
 export type CreativeTakeItemFailure = Readonly<{ readonly _tag: 'InvalidItemId' }>
 
 const CREATIVE_ITEM_CATEGORY_BY_ID = {
+  'acacia_leaves': 'nature',
+  'acacia_log': 'building',
   'amethyst_block': 'building',
   'amethyst_shard': 'materials',
   'andesite': 'building',
@@ -230,6 +232,8 @@ const CREATIVE_ITEM_CATEGORY_BY_ID = {
   'iron_pickaxe': 'equipment',
   'iron_shovel': 'equipment',
   'iron_sword': 'combat',
+  'jungle_leaves': 'nature',
+  'jungle_log': 'building',
   'kelp': 'nature',
   'ladder': 'building',
   'lapis_block': 'building',
@@ -345,6 +349,8 @@ const CREATIVE_ITEM_CATEGORY_BY_ID = {
   'soul_sand': 'building',
   'soul_soil': 'materials',
   'spider_eye': 'miscellaneous',
+  'spruce_leaves': 'nature',
+  'spruce_log': 'building',
   'spyglass': 'equipment',
   'stick': 'materials',
   'sticky_piston': 'redstone',

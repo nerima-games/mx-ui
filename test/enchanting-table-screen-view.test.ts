@@ -75,4 +75,23 @@ describe('enchanting work screen', () => {
     button.dispatch('click')
     expect(activated).toEqual(['offer-1'])
   })
+
+  it('enables player inventory slots when inventory interaction is supplied', () => {
+    const factory = fakeDocument()
+    const view = createEnchantingTableScreen(factory, factory.createElement('main'))
+    const index = Schema.decodeUnknownSync(ScreenIndexSchema)
+    const model = {
+      enchanting: enchantingTableViewModel({ item: undefined, lapis: undefined, offers: [undefined, undefined, undefined] }),
+      inventory: inventoryViewModel(emptyInventorySnapshot),
+      playerLevel: index(8),
+      offers: [],
+    }
+    expect(view.render(model)).toBe(Result.void)
+    const slot = fakeElement(view.root).find('data-region', 'main')?.findAll('data-mx-ui', 'slot')[0]
+    expect(slot?.attributes.has('disabled')).toBe(true)
+
+    expect(view.render(model, undefined, { focused: { kind: 'slot', region: 'main', index: 0 }, status: 'Item selected' })).toBe(Result.void)
+    expect(slot?.attributes.get('role')).toBe('button')
+    expect(slot?.attributes.has('disabled')).toBe(false)
+  })
 })

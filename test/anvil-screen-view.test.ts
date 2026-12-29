@@ -54,4 +54,23 @@ describe('anvil work screen', () => {
     input.dispatch('input')
     expect(received).toBe('short')
   })
+
+  it('enables player inventory slots when inventory interaction is supplied', () => {
+    const factory = fakeDocument()
+    const view = createAnvilScreen(factory, factory.createElement('main'))
+    const index = Schema.decodeUnknownSync(ScreenIndexSchema)
+    const model = {
+      anvil: anvilViewModel({ primaryInput: undefined, secondaryInput: undefined, output: undefined, name: '', levelCost: 1, rejectionReason: undefined }),
+      inventory: inventoryViewModel(emptyInventorySnapshot),
+      playerLevel: index(8),
+      invalidCombination: false,
+    }
+    expect(view.render(model)).toBe(Result.void)
+    const slot = fakeElement(view.root).find('data-region', 'main')?.findAll('data-mx-ui', 'slot')[0]
+    expect(slot?.attributes.has('disabled')).toBe(true)
+
+    expect(view.render(model, undefined, { focused: { kind: 'slot', region: 'main', index: 0 }, status: 'Item selected' })).toBe(Result.void)
+    expect(slot?.attributes.get('role')).toBe('button')
+    expect(slot?.attributes.has('disabled')).toBe(false)
+  })
 })
