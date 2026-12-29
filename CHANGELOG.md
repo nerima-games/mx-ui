@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.21.2
+
+### Patch Changes
+
+- Update kernel, simulation, and rendering dependency pins.
+
 ## 0.21.1
 
 ### Patch Changes
