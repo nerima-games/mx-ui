@@ -109,7 +109,7 @@ const anvilFactory = (factory: DomElementFactory): DomElementFactory => {
   return { createElement }
 }
 
-const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: AnvilViewModel }>, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; inventoryInteraction?: InventoryInteractionView }>): ReturnType<AnvilScreen['render']> => {
+const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: AnvilViewModel }>, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; inventoryInteraction: InventoryInteractionView | undefined }>): ReturnType<AnvilScreen['render']> => {
   const { shell, readings } = context
   const inventory = shell.renderInventory(model.inventory, context.inventoryInteraction)
   if (Result.isFailure(inventory)) {
@@ -119,7 +119,7 @@ const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: 
   return Result.void
 }
 
-const renderAnvilScreen = (model: AnvilScreenModel, anvil: AnvilView, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; interaction?: AnvilInteractionView | null | undefined; inventoryInteraction?: InventoryInteractionView }>): ReturnType<AnvilScreen['render']> => {
+const renderAnvilScreen = (model: AnvilScreenModel, anvil: AnvilView, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; interaction?: AnvilInteractionView | null | undefined; inventoryInteraction: InventoryInteractionView | undefined }>): ReturnType<AnvilScreen['render']> => {
   if (typeof model.condition !== 'undefined' && (model.condition < MIN_CONDITION || model.condition > MAX_CONDITION)) {
     return Result.fail({ _tag: 'InvalidAnvilCondition' as const })
   }
@@ -141,12 +141,7 @@ export const createAnvilScreen = (factory: DomElementFactory, parent: DomElement
   const readings = createReadings(factory, shell.content)
   addStyle(factory, shell.root)
   return {
-    render: (model, interaction, inventoryInteraction) => renderAnvilScreen(model, anvil, {
-      ...(typeof inventoryInteraction === 'undefined' ? {} : { inventoryInteraction }),
-      interaction,
-      readings,
-      shell,
-    }),
+    render: (model, interaction, inventoryInteraction) => renderAnvilScreen(model, anvil, { interaction, inventoryInteraction, readings, shell }),
     root: shell.root,
   }
 }
