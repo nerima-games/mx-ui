@@ -7,7 +7,8 @@ const { generateOffers, makeItemStack } = vi.hoisted(() => ({
   makeItemStack: vi.fn(),
 }))
 
-vi.mock('@nerima-games/mc-sim', () => ({
+vi.mock('@nerima-games/mc-sim', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@nerima-games/mc-sim')>()),
   generateEnchantmentTableOffers: generateOffers,
   itemStack: makeItemStack,
 }))
