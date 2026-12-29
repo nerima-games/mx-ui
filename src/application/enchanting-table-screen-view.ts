@@ -1,7 +1,7 @@
 import type { DomElement, DomElementFactory, DomInteractiveElement } from './dom-surface.js'
 import { ENCHANTING_OFFER_IDS, type EnchantingOfferId, type EnchantingTableViewModel } from '../domain/enchanting-table-view-model.js'
 import { type EnchantingInteractionView, type EnchantingTableView, type EnchantingTableViewActions, createEnchantingTableView } from './enchanting-table-view.js'
-import { type InventoryView, type InventoryViewActions } from './inventory-view.js'
+import { type InventoryInteractionView, type InventoryView, type InventoryViewActions } from './inventory-view.js'
 import { Result, Schema } from 'effect'
 import { type StationFailure, createStationLine, createStationScreen, writeStationEffect, writeStationLine } from './enchanting-table-screen-common.js'
 import { type UiLanguage, type UiMessageText, UiMessageTextSchema } from '../domain/ui-language.js'
@@ -28,7 +28,7 @@ export type EnchantingScreenModel = Readonly<{
 
 type EnchantingScreen = Readonly<{
   root: DomElement
-  render: (model: EnchantingScreenModel, interaction?: EnchantingInteractionView | null) => Result.Result<void, StationFailure<ReturnType<EnchantingTableView['render']>> | StationFailure<ReturnType<InventoryView['render']>>>
+  render: (model: EnchantingScreenModel, interaction?: EnchantingInteractionView | null, inventoryInteraction?: InventoryInteractionView) => Result.Result<void, StationFailure<ReturnType<EnchantingTableView['render']>> | StationFailure<ReturnType<InventoryView['render']>>>
 }>
 type OfferLines = { button: DomInteractiveElement; required: DomElement; effect: DomElement; cost: DomElement; reason: DomElement; activate: (() => void) | null }
 type Readings = Readonly<{ level: DomElement; shelves: DomElement; hint: DomElement; offers: ReadonlyArray<OfferLines> }>
@@ -154,12 +154,12 @@ export const createEnchantingTableScreen = (factory: DomElementFactory, parent: 
   addStyle(factory, shell.root)
   const readings = createReadings(factory, shell.content)
   return {
-    render: (model, interaction) => {
+    render: (model, interaction, inventoryInteraction) => {
       const result = enchanting.render(model.enchanting, interaction)
       if (Result.isFailure(result)) {
         return result
       }
-      const inventory = shell.renderInventory(model.inventory)
+      const inventory = shell.renderInventory(model.inventory, inventoryInteraction)
       if (Result.isFailure(inventory)) {
         return inventory
       }

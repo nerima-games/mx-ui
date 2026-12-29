@@ -5,6 +5,7 @@
 ### Patch Changes
 
 - Update kernel, simulation, and rendering dependency pins.
+- Enable inventory interaction in anvil and enchanting screens, and categorize the new tree logs and leaves.
 
 ## 0.21.1
 

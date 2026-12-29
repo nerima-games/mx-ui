@@ -1,6 +1,6 @@
 import { type AnvilInteractionView, type AnvilView, type AnvilViewActions, createAnvilView } from './anvil-view.js'
 import type { DomElement, DomElementFactory, DomInputElement, DomInteractiveElement } from './dom-surface.js'
-import { type InventoryView, type InventoryViewActions } from './inventory-view.js'
+import { type InventoryInteractionView, type InventoryView, type InventoryViewActions } from './inventory-view.js'
 import { type StationFailure, createStationLine, createStationScreen, writeStationCondition, writeStationLine } from './enchanting-table-screen-common.js'
 import type { AnvilViewModel } from '../domain/anvil-view-model.js'
 import type { InventoryViewModel } from '../domain/inventory-view-model.js'
@@ -19,7 +19,7 @@ export type AnvilScreenModel = Readonly<{
 
 type AnvilScreen = Readonly<{
   root: DomElement
-  render: (model: AnvilScreenModel, interaction?: AnvilInteractionView | null) => Result.Result<void, StationFailure<ReturnType<AnvilView['render']>> | StationFailure<ReturnType<InventoryView['render']>> | { readonly _tag: 'InvalidAnvilCondition' }>
+  render: (model: AnvilScreenModel, interaction?: AnvilInteractionView | null, inventoryInteraction?: InventoryInteractionView) => Result.Result<void, StationFailure<ReturnType<AnvilView['render']>> | StationFailure<ReturnType<InventoryView['render']>> | { readonly _tag: 'InvalidAnvilCondition' }>
 }>
 type AnvilReadings = Readonly<{ cost: DomElement; warning: DomElement; condition: DomElement; disabledOutput: DomElement }>
 const TOO_EXPENSIVE = 40
@@ -109,9 +109,9 @@ const anvilFactory = (factory: DomElementFactory): DomElementFactory => {
   return { createElement }
 }
 
-const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: AnvilViewModel }>, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings }>): ReturnType<AnvilScreen['render']> => {
+const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: AnvilViewModel }>, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; inventoryInteraction?: InventoryInteractionView }>): ReturnType<AnvilScreen['render']> => {
   const { shell, readings } = context
-  const inventory = shell.renderInventory(model.inventory)
+  const inventory = shell.renderInventory(model.inventory, context.inventoryInteraction)
   if (Result.isFailure(inventory)) {
     return inventory
   }
@@ -119,7 +119,7 @@ const renderInventoryAndReadings = (model: AnvilScreenModel & Readonly<{ anvil: 
   return Result.void
 }
 
-const renderAnvilScreen = (model: AnvilScreenModel, anvil: AnvilView, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; interaction?: AnvilInteractionView | null | undefined }>): ReturnType<AnvilScreen['render']> => {
+const renderAnvilScreen = (model: AnvilScreenModel, anvil: AnvilView, context: Readonly<{ shell: ReturnType<typeof createStationScreen>; readings: AnvilReadings; interaction?: AnvilInteractionView | null | undefined; inventoryInteraction?: InventoryInteractionView }>): ReturnType<AnvilScreen['render']> => {
   if (typeof model.condition !== 'undefined' && (model.condition < MIN_CONDITION || model.condition > MAX_CONDITION)) {
     return Result.fail({ _tag: 'InvalidAnvilCondition' as const })
   }
@@ -141,7 +141,7 @@ export const createAnvilScreen = (factory: DomElementFactory, parent: DomElement
   const readings = createReadings(factory, shell.content)
   addStyle(factory, shell.root)
   return {
-    render: (model, interaction) => renderAnvilScreen(model, anvil, { interaction, readings, shell }),
+    render: (model, interaction, inventoryInteraction) => renderAnvilScreen(model, anvil, { interaction, inventoryInteraction, readings, shell }),
     root: shell.root,
   }
 }
