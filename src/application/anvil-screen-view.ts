@@ -141,7 +141,12 @@ export const createAnvilScreen = (factory: DomElementFactory, parent: DomElement
   const readings = createReadings(factory, shell.content)
   addStyle(factory, shell.root)
   return {
-    render: (model, interaction, inventoryInteraction) => renderAnvilScreen(model, anvil, { interaction, inventoryInteraction, readings, shell }),
+    render: (model, interaction, inventoryInteraction) => renderAnvilScreen(model, anvil, {
+      ...(typeof inventoryInteraction === 'undefined' ? {} : { inventoryInteraction }),
+      interaction,
+      readings,
+      shell,
+    }),
     root: shell.root,
   }
 }
