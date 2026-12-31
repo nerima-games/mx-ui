@@ -1,5 +1,15 @@
 # @nerima-games/mx-ui
 
+## 0.22.0
+
+### Minor Changes
+
+- Allow furnace screens to render the player inventory with host interaction state.
+
+### Patch Changes
+
+- Pass host inventory interaction through anvil and enchanting screens, and categorize the new tree log and leaf items.
+
 ## 0.21.2
 
 ### Patch Changes
