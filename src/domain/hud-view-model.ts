@@ -177,14 +177,20 @@ const slotDurabilityPercent = (
 const isVisibleEnchantmentLevel = (level: unknown): level is EnchantmentLevel =>
   typeof level === 'number' && EnchantmentLevel.is(level) && level > ZERO
 
+const preferredEnchantmentLevel = (namespaced: unknown, fallback: unknown): unknown => {
+  if (isVisibleEnchantmentLevel(namespaced)) {
+    return namespaced
+  }
+  return fallback
+}
+
 const enchantmentEntries = (
   enchantments: EnchantmentLevels,
 ): ReadonlyArray<Readonly<{ id: SupportedVanillaEnchantmentId; level: EnchantmentLevel }>> | undefined => {
   const entries: Array<Readonly<{ id: SupportedVanillaEnchantmentId; level: EnchantmentLevel }>> = []
   for (const id of SUPPORTED_VANILLA_ENCHANTMENT_IDS) {
     const namespaced = enchantments[`minecraft:${id}`]
-    let level = enchantments[id]
-    if (isVisibleEnchantmentLevel(namespaced)) level = namespaced
+    const level = preferredEnchantmentLevel(namespaced, enchantments[id])
     if (isVisibleEnchantmentLevel(level)) {
       entries.push({ id, level })
     }
