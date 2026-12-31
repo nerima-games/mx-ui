@@ -183,7 +183,8 @@ const enchantmentEntries = (
   const entries: Array<Readonly<{ id: SupportedVanillaEnchantmentId; level: EnchantmentLevel }>> = []
   for (const id of SUPPORTED_VANILLA_ENCHANTMENT_IDS) {
     const namespaced = enchantments[`minecraft:${id}`]
-    const level = isVisibleEnchantmentLevel(namespaced) ? namespaced : enchantments[id]
+    let level = enchantments[id]
+    if (isVisibleEnchantmentLevel(namespaced)) level = namespaced
     if (isVisibleEnchantmentLevel(level)) {
       entries.push({ id, level })
     }
