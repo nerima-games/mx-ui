@@ -358,6 +358,17 @@ describe('active and stored enchantments', () => {
     expect(view.storedEnchantments).toStrictEqual([{ id: 'mending', level: 1 }])
   })
 
+  it('keeps valid short IDs when the namespaced levels are zero', () => {
+    const snapshot: HotbarSlotSnapshot = {
+      itemId: 'book', count: 1,
+      enchantments: { sharpness: EnchantmentLevel(5), 'minecraft:sharpness': EnchantmentLevel(0) },
+      storedEnchantments: { mending: EnchantmentLevel(1), 'minecraft:mending': EnchantmentLevel(0) },
+    }
+    const view = bookView(snapshot)
+    expect(view.enchantments).toStrictEqual([{ id: 'sharpness', level: 5 }])
+    expect(view.storedEnchantments).toStrictEqual([{ id: 'mending', level: 1 }])
+  })
+
   it.each([
     {
       name: '(a) empty enchantments with stored enchantments lists only the stored ones',
