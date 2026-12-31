@@ -16,7 +16,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
           const { createSlotElement, setSlotButtonView, setSlotKeyboardFocus, updateSlotElement } = await import(slotPath)
           const { slotView } = await import(viewPath)
           const inventory = document.querySelector('[data-harness-host="inventory"] [data-region="hotbar"] [data-mx-ui="slot"]')
-          if (inventory === null) throw new Error('Expected inventory hotbar')
+          if (inventory === null) {
+            throw new Error('Expected inventory hotbar')
+          }
           const slot = createSlotElement(document, 0)
           const snapshot = {
             itemId: 'iron_sword', count: 1,
@@ -38,7 +40,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         await page.screenshot({ path: testInfo.outputPath(`ui1-enchantment-${viewport.width}-${theme}-${state}.png`) })
         const bounds = await tooltip.boundingBox()
         expect(bounds).not.toBeNull()
-        if (bounds === null) throw new Error('Expected tooltip bounds')
+        if (bounds === null) {
+          throw new Error('Expected tooltip bounds')
+        }
         expect(bounds.x).toBeGreaterThanOrEqual(0)
         expect(bounds.y).toBeGreaterThanOrEqual(0)
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width)
