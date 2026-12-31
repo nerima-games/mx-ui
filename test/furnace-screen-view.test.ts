@@ -8,6 +8,22 @@ import { fakeDocument, fakeElement } from './fake-dom'
 import { applyUiLanguage } from '../src/application/ui-localization'
 
 describe('furnace screen', () => {
+  it('enables player inventory slots when inventory interaction is supplied', () => {
+    const factory = fakeDocument()
+    const view = createFurnaceScreen(factory, factory.createElement('main'))
+    const model = {
+      furnace: furnaceViewModel({ input: undefined, fuel: undefined, output: undefined, cookProgress: 0, burnProgress: 0 }),
+      inventory: inventoryViewModel(emptyInventorySnapshot),
+      fuelItemsRemaining: Schema.decodeUnknownSync(FurnaceFuelItemsSchema)(0),
+      cookingSecondsRemaining: Schema.decodeUnknownSync(FurnaceSecondsSchema)(0),
+    }
+    const inventoryInteraction = { focused: { kind: 'slot', region: 'main', index: 0 }, status: '' } as const
+    expect(view.render(model, undefined, inventoryInteraction)).toBe(Result.void)
+    const slot = fakeElement(view.root).find('data-region', 'main')?.find('data-slot-index', '0')
+    expect(slot?.attributes.get('role')).toBe('button')
+    expect(slot?.attributes.has('disabled')).toBe(false)
+    expect(slot?.attributes.get('tabindex')).toBe('0')
+  })
   it.each([false, true])('has one close button with callback=%s', (hasCallback) => {
     const factory = fakeDocument()
     let calls = 0

@@ -1,6 +1,6 @@
 import type { DomElement, DomElementFactory } from './dom-surface.js'
 import { type FurnaceInteractionView, type FurnaceView, type FurnaceViewActions, createFurnaceView } from './furnace-view.js'
-import type { InventoryView, InventoryViewActions } from './inventory-view.js'
+import type { InventoryInteractionView, InventoryView, InventoryViewActions } from './inventory-view.js'
 import { Result, Schema } from 'effect'
 import { type TextCell, attributeCell, textCell, writeHidden } from './dom-write.js'
 import { addWorkClose, addWorkGuides } from './inventory-screen-style.js'
@@ -14,7 +14,7 @@ type RenderFailure<Rendered> = Rendered extends Result.Result<void, infer Failur
 
 export type FurnaceScreen = Readonly<{
   root: DomElement
-  render: (model: FurnaceScreenModel, interaction?: FurnaceInteractionView) => Result.Result<void, RenderFailure<ReturnType<FurnaceView['render']>> | RenderFailure<ReturnType<InventoryView['render']>>>
+  render: (model: FurnaceScreenModel, interaction?: FurnaceInteractionView, inventoryInteraction?: InventoryInteractionView) => Result.Result<void, RenderFailure<ReturnType<FurnaceView['render']>> | RenderFailure<ReturnType<InventoryView['render']>>>
 }>
 
 const text = Schema.decodeUnknownSync(UiMessageTextSchema)
@@ -122,12 +122,12 @@ export const createFurnaceScreen = (
   const readings = createReadings(factory, shell.content)
   addWorkGuides(factory, shell.root)
   return {
-    render: (model, interaction) => {
+    render: (model, interaction, inventoryInteraction) => {
       const result = furnace.render(model.furnace, interaction)
       if (Result.isFailure(result)) {
         return result
       }
-      const inventoryResult = shell.renderInventory(model.inventory)
+      const inventoryResult = shell.renderInventory(model.inventory, inventoryInteraction)
       if (Result.isFailure(inventoryResult)) {
         return inventoryResult
       }
