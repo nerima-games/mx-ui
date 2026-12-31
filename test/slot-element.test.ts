@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Result } from 'effect'
 import { createSlotElement, setSlotButtonView, updateSlotElement } from '../src/application/slot-element'
-import { enchantmentsComponent, storedEnchantmentsComponent } from '@nerima-games/mc-kernel'
+import { EnchantmentLevel, enchantmentsComponent, storedEnchantmentsComponent } from '@nerima-games/mc-kernel'
 import { type InventoryCarriedSlot, itemStack } from '@nerima-games/mc-sim'
 import { type HotbarSlotSnapshot, slotView } from '../src/domain/hud-view-model'
 import { slotSnapshotOf } from '../src/domain/inventory-view-model'
@@ -331,6 +331,32 @@ describe('active and stored enchantments', () => {
       selectedIndex: 0,
       itemDisplayNameOptions: { language: 'en', resolver: () => Result.succeed('Book') },
     })
+
+  it('projects namespaced stack enchantments into the tooltip', () => {
+    const stack = bookWith({}, {})
+    expect(Reflect.set(stack.components, 'enchantments', { 'minecraft:sharpness': 5 })).toBe(true)
+    expect(Reflect.set(stack.components, 'storedEnchantments', { 'minecraft:mending': 1 })).toBe(true)
+    for (const view of [bookView(stack), bookView(slotSnapshotOf(stack))]) {
+      expect(view.enchantments).toStrictEqual([{ id: 'sharpness', level: 5 }])
+      expect(view.storedEnchantments).toStrictEqual([{ id: 'mending', level: 1 }])
+      const slot = createSlotElement(fakeDocument(), 0)
+      expect(updateSlotElement(slot, view)).toStrictEqual(Result.void)
+      expect(fakeElement(slot.root).find('data-mx-ui', 'slot-tooltip')?.textContent)
+        .toBe('Book\nCount: 1\nStored enchantments: mending 1\nEnchantments: sharpness 5')
+    }
+  })
+
+  it('accepts namespaced enchantments in typed snapshots', () => {
+    const snapshot: HotbarSlotSnapshot = {
+      itemId: 'book',
+      count: 1,
+      enchantments: { 'minecraft:sharpness': EnchantmentLevel(5) },
+      storedEnchantments: { 'minecraft:mending': EnchantmentLevel(1) },
+    }
+    const view = bookView(snapshot)
+    expect(view.enchantments).toStrictEqual([{ id: 'sharpness', level: 5 }])
+    expect(view.storedEnchantments).toStrictEqual([{ id: 'mending', level: 1 }])
+  })
 
   it.each([
     {

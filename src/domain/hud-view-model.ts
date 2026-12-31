@@ -42,12 +42,14 @@ const FULL_PERCENT = 100
 
 export type IconState = 'full' | 'half' | 'empty'
 
+type EnchantmentLevels = Readonly<Partial<Record<SupportedVanillaEnchantmentId | `minecraft:${SupportedVanillaEnchantmentId}`, EnchantmentLevel>>>
+
 export type HotbarSlotSnapshot = {
   readonly itemId: string | undefined
   readonly count: number
   readonly durability?: number | undefined
-  readonly enchantments?: Readonly<Partial<Record<SupportedVanillaEnchantmentId, EnchantmentLevel>>> | undefined
-  readonly storedEnchantments?: Readonly<Partial<Record<SupportedVanillaEnchantmentId, EnchantmentLevel>>> | undefined
+  readonly enchantments?: EnchantmentLevels | undefined
+  readonly storedEnchantments?: EnchantmentLevels | undefined
 }
 export type VitalsSnapshot = Vitals
 
@@ -173,12 +175,12 @@ const slotDurabilityPercent = (
 }
 
 const enchantmentEntries = (
-  enchantments: Readonly<Partial<Record<SupportedVanillaEnchantmentId, EnchantmentLevel>>>,
+  enchantments: EnchantmentLevels,
 ): ReadonlyArray<Readonly<{ id: SupportedVanillaEnchantmentId; level: EnchantmentLevel }>> | undefined => {
   const entries: Array<Readonly<{ id: SupportedVanillaEnchantmentId; level: EnchantmentLevel }>> = []
   for (const id of SUPPORTED_VANILLA_ENCHANTMENT_IDS) {
-    const level = enchantments[id]
-    if (typeof level !== 'undefined' && EnchantmentLevel.is(level) && level > ZERO) {
+    const level = enchantments[`minecraft:${id}`] ?? enchantments[id]
+    if (typeof level === 'number' && EnchantmentLevel.is(level) && level > ZERO) {
       entries.push({ id, level })
     }
   }
@@ -195,7 +197,7 @@ type EnchantmentField = 'enchantments' | 'storedEnchantments'
 const enchantmentLevelsOf = (
   slot: NonNullable<InventoryCarriedSlot | HotbarSlotSnapshot>,
   field: EnchantmentField,
-): Readonly<Partial<Record<SupportedVanillaEnchantmentId, EnchantmentLevel>>> | undefined => {
+): EnchantmentLevels | undefined => {
   if ('item' in slot) {
     return slot.components[field]
   }
