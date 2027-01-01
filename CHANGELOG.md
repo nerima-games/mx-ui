@@ -1,5 +1,11 @@
 # @nerima-games/mx-ui
 
+## 0.22.1
+
+### Patch Changes
+
+- Display vanilla enchantments stored with namespaced identifiers.
+
 ## 0.22.0
 
 ### Minor Changes
